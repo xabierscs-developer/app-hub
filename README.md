@@ -5,7 +5,8 @@ Infraestructura y contratos API de los proyectos del servidor Debian.
 ## Administración de aplicaciones
 
 El contrato compartido está en `platform/openapi.yaml`. `mic-appadministration`
-implementa esta API y `spa-appadministration` la consume para mostrar PRE y PRO.
+implementa esta API con Java 21 y Spring Boot y `spa-appadministration` la consume
+con React para mostrar PRE y PRO.
 La primera aplicación administrable es `libreria-punto-aparte`.
 
 Cada acción se dirige a una aplicación y un entorno. `start` arranca el conjunto,
@@ -17,6 +18,12 @@ El servicio resolverá los despliegues desde un catálogo configurado. Para esta
 aplicación utilizará `libreria-pre` con `.env.pre`, `compose.yaml` y
 `compose.pre.yaml`, y `libreria-pro` con `.env.pro` y `compose.yaml`.
 La ruta base de la API es `/api/administration/v1`.
+
+`POST /session` abre una sesión de administración y devuelve el token CSRF.
+`GET /session` recupera el token y `DELETE /session` cierra la sesión. Las acciones
+requieren una clave de idempotencia y permiten consultar la operación activa
+de cada despliegue. Los README de ambos repositorios contienen el arranque local
+y la configuración HTTPS para el servidor.
 
 ## Librería Punto Aparte
 

@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Administración de aplicaciones
-  version: 1.0.0
+  version: 1.1.0
   description: |
     Contrato compartido por mic-appadministration y spa-appadministration.
     Cada despliegue pertenece a una aplicación y un entorno independiente.
@@ -12,6 +12,76 @@ servers:
 security:
   - adminSession: []
 paths:
+  /session:
+    post:
+      operationId: loginAdministrator
+      summary: Abrir una sesión de administración de ocho horas
+      description: Requiere Origin igual al origen público configurado. La contraseña se configura en el servidor. Devuelve la cookie admin_session.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [password]
+              properties:
+                password:
+                  type: string
+                  format: password
+      responses:
+        '200':
+          description: Sesión abierta con cookie HttpOnly, SameSite=Strict y Secure en HTTPS
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          description: Cinco intentos fallidos por dirección de conexión durante un minuto
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    get:
+      operationId: getAdministratorSession
+      summary: Recuperar la sesión actual y su token CSRF
+      responses:
+        '200':
+          description: Sesión actual
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    delete:
+      operationId: logoutAdministrator
+      summary: Cerrar la sesión y borrar la cookie
+      description: Requiere Origin igual al origen público configurado.
+      parameters:
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Sesión cerrada
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /apps:
     get:
       operationId: listApplications
@@ -168,6 +238,15 @@ components:
       schema:
         $ref: '#/components/schemas/Environment'
   schemas:
+    Session:
+      type: object
+      required: [user, csrfToken]
+      properties:
+        user:
+          type: string
+          example: admin
+        csrfToken:
+          type: string
     Environment:
       type: string
       enum: [pre, pro]
@@ -189,6 +268,10 @@ components:
       type: object
       required: [appId, environment, state, services, observedAt]
       properties:
+        activeOperationId:
+          type: string
+          format: uuid
+          description: Operación en cola o en ejecución, si existe
         appId:
           type: string
         environment:
