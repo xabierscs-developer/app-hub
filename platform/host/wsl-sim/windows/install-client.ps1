@@ -6,7 +6,7 @@
    - exporta la CA local de Caddy a ~\.lab-server\caddy-root.crt (para curl --cacert / Playwright)
  Uso: powershell -ExecutionPolicy Bypass -File install-client.ps1 [-Distro Debian] [-ExportCa]
 #>
-param([string]$Distro = 'Debian', [switch]$ExportCa)
+param([string]$Distro = 'Debian', [string]$LabUser = 'admin', [switch]$ExportCa)
 $ErrorActionPreference = 'Stop'
 $ssh = Join-Path $HOME '.ssh'; New-Item -ItemType Directory -Force $ssh, (Join-Path $HOME '.lab-server') | Out-Null
 $key = Join-Path $ssh 'id_ed25519_lab'
@@ -18,7 +18,7 @@ if (-not (Test-Path $cfg) -or -not (Select-String -Path $cfg -Pattern '^Host lab
 Host lab-server
     HostName 127.0.0.1
     Port 2222
-    User xabierscs
+    User $LabUser
     IdentityFile $($key -replace '\\','/')
     IdentitiesOnly yes
     StrictHostKeyChecking accept-new

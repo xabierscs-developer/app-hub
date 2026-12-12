@@ -12,7 +12,7 @@ con variables/flags; los ficheros de produccion no se bifurcan (ver "Cambios en 
 
 | Capa | Detalle |
 |---|---|
-| Host | Debian 13 (WSL2, systemd), sshd en `127.0.0.1:2222` (solo clave), usuario `xabierscs` (grupos `sudo`, `docker`) |
+| Host | Debian 13 (WSL2, systemd), sshd en `127.0.0.1:2222` (solo clave), usuario `<usuario>` (grupos `sudo`, `docker`) |
 | Plataforma (`platform.service`) | Prometheus, node_exporter, cAdvisor, blackbox, Alertmanager, Loki, Alloy, Grafana, docker-socket-proxy; Caddy (CA interna) |
 | Apps PRO | `appadministration` (spa + mic + executor, `docker.sock` solo en el executor) y `libreria-pro` (spa + app + MySQL) |
 | PRE | `libreria-pre`: apagado; se enciende desde la API/panel (`/environments/pre/activate`) y vive en `pre.slice` |
@@ -30,7 +30,7 @@ URLs desde Windows (`*.localtest.me` resuelve a `127.0.0.1` por DNS publico; no 
 | `https://libreria.pre.int.localtest.me:8443/` | Libreria PRE (503 "PRE apagado" si esta apagado) |
 | `http://libreria.lab.localtest.me/` | Libreria PRO "publica" (el puerto 80 hace de cloudflared) |
 | `http://127.0.0.1:9090` / `:9093` / `:3000` | Prometheus / Alertmanager / Grafana (diagnostico, solo loopback) |
-| `ssh lab-server` | `xabierscs@127.0.0.1:2222` con `~/.ssh/id_ed25519_lab` |
+| `ssh lab-server` | `<usuario>@127.0.0.1:2222` con `~/.ssh/id_ed25519_lab` |
 
 Las credenciales de prueba son aleatorias y se guardan solo en `/srv/secrets` (root) y en
 `%USERPROFILE%\.lab-server\credentials.txt` (fuera de cualquier repo).
@@ -59,7 +59,7 @@ git clone /mnt/d/server/app-hub /srv/platform          # o desde GitHub; los dem
 for r in libreria-punto-aparte spa-libreriapuntoaparte mic-appadministration spa-appadministration exec-appadministration; do
   git clone /mnt/d/server/$r /srv/src/$r; done
 cd /srv/platform
-./platform/host/bootstrap.sh --admin-user xabierscs --admin-key-file /mnt/c/Users/<usuario>/.ssh/id_ed25519_lab.pub \
+./platform/host/bootstrap.sh --admin-user <usuario> --admin-key-file /mnt/c/Users/<usuario>/.ssh/id_ed25519_lab.pub \
     --daemon-json platform/host/wsl-sim/docker/daemon.json
 bash platform/host/wsl-sim/apply-host-sim.sh        # sin nftables/tailscaled, sshd :2222, platform.env, ops de host del executor
 # sops (age ya lo instala el bootstrap): binario de GitHub con checksum
