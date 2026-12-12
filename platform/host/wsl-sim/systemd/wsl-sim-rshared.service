@@ -1,0 +1,13 @@
+[Unit]
+Description=WSL sim: raiz compartida (rshared) como en un Debian normal; node_exporter monta / con rslave
+Before=docker.service
+DefaultDependencies=no
+After=local-fs.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/mount --make-rshared /
+
+[Install]
+WantedBy=multi-user.target

@@ -63,6 +63,12 @@ Detalle y comprobaciones en [`instalacion-desde-cero.md`](docs/runbooks/instalac
 9. `sudo systemctl start platform` (redes `edge`/`plat`, monitorización, apps PRO, Caddy); copia las plantillas `platform/monitoring/prometheus-targets.example/*.yml` a `/srv/data/platform/prometheus-targets/`.
 10. Abre `https://admin.<INTERNAL_DOMAIN>` desde la tailnet e inicia sesión como `admin` con `admin_password`.
 
+## Laboratorio en WSL2 (servidor simulado)
+
+[platform/host/wsl-sim/](platform/host/wsl-sim/README.md) convierte una distro WSL2 Debian en el servidor (bootstrap, monitorizacion,
+Caddy con TLS interno, apps PRO, PRE bajo demanda, backups, secretos SOPS) y usa Windows como cliente (ssh lab-server,
+https://admin.int.localtest.me:8443). Incluye el procedimiento exacto, las diferencias con un servidor real y como destruirlo.
+
 ## Validación local
 
 `make validate` (Docker): OpenAPI, `docker compose config`, catálogo, shellcheck, actionlint, yamllint.
