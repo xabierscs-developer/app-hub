@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/xabierscs-developer/app-hub/apps/app.schema.json",
+  "title": "Catálogo de aplicación (apps/<id>/app.yaml)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "repo", "dependsOn", "environments"],
+  "properties": {
+    "id": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"},
+    "name": {"type": "string", "minLength": 1},
+    "repo": {"type": "string", "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"},
+    "dependsOn": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"}
+    },
+    "environments": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "pro": {"$ref": "#/$defs/environment"},
+        "pre": {"$ref": "#/$defs/environment"}
+      }
+    }
+  },
+  "$defs": {
+    "composeFile": {"type": "string", "pattern": "^[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*\\.ya?ml$", "not": {"pattern": "\\.\\."}},
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["project", "dir", "files", "envFile", "autostart", "capabilities", "images", "health"],
+      "properties": {
+        "project": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$"},
+        "dir": {"type": "string", "pattern": "^(\\.|[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*)$"},
+        "files": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/composeFile"}},
+        "envFile": {"type": "string", "pattern": "^\\.env\\.(pro|pre)$"},
+        "autostart": {"type": "boolean"},
+        "selfManaged": {"type": "boolean", "default": false, "description": "La plataforma se despliega a sí misma: sin stop/restart/pause por la API normal; solo release controlado."},
+        "capabilities": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {"enum": ["pause"]}
+        },
+        "images": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["repo", "variable"],
+            "properties": {
+              "repo": {"type": "string", "pattern": "^ghcr\\.io/[a-z0-9._-]+/[a-z0-9._/-]+$"},
+              "variable": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]*$"}
+            }
+          }
+        },
+        "health": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["services", "timeoutSeconds"],
+          "properties": {
+            "services": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+            "timeoutSeconds": {"type": "integer", "minimum": 10, "maximum": 1800}
+          }
+        }
+      }
+    }
+  }
+}

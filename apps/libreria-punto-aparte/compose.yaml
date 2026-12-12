@@ -1,26 +1,67 @@
+# Librería Punto Aparte: spa (nginx) -> app (API Spring Boot) -> mysql.
+# Las imágenes llegan de GHCR por digest; este fichero NO construye (ver compose.build.yaml).
+# Variables obligatorias: ENV (pro|pre), LIBRERIA_API_IMAGE, LIBRERIA_SPA_IMAGE.
+name: libreria-${ENV:?Define ENV (pro|pre)}
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: '3'
+
+x-labels: &labels
+  platform.app: libreria
+  platform.env: ${ENV:?Define ENV (pro|pre)}
+
 services:
   mysql:
-    image: mysql:8.4
-    command: [--log-bin-trust-function-creators=1]
-    restart: unless-stopped
+    image: ${MYSQL_IMAGE:-mysql:8.4}
+    command:
+      - --log-bin-trust-function-creators=1
+      - --innodb-buffer-pool-size=${MYSQL_BUFFER_POOL:-512M}
+    restart: ${RESTART_POLICY:-unless-stopped}
+    # uid del usuario mysql de la imagen: el directorio de datos debe pertenecerle (chown 999:999)
+    user: '999:999'
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: ${MYSQL_MEM_LIMIT:-1g}
+    cpus: ${MYSQL_CPUS:-1.5}
+    pids_limit: 512
     environment:
       MYSQL_DATABASE: papeleria
       MYSQL_USER: papeleria
-      MYSQL_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD}
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Define MYSQL_ROOT_PASSWORD}
+      MYSQL_PASSWORD_FILE: /run/secrets/db_password
+      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/db_root_password
+    secrets: [db_password, db_root_password]
     volumes:
-      - mysql-data:/var/lib/mysql
+      - type: bind
+        source: ${DATA_DIR:-/srv/data}/${ENV}/libreria/mysql
+        target: /var/lib/mysql
+    networks: [back]
     healthcheck:
-      test: [CMD-SHELL, 'MYSQL_PWD="$$MYSQL_PASSWORD" mysql -h 127.0.0.1 -u "$$MYSQL_USER" "$$MYSQL_DATABASE" -e "SELECT 1"']
-      interval: 5s
+      test: [CMD-SHELL, 'MYSQL_PWD="$$(cat /run/secrets/db_password)" mysql -h 127.0.0.1 -u papeleria papeleria -e "SELECT 1"']
+      interval: 10s
       timeout: 5s
       retries: 30
       start_period: 30s
+    logging: *logging
+    labels:
+      <<: *labels
+      platform.component: mysql
+      platform.backup: mysql
+
   app:
-    image: ${LIBRERIA_IMAGE:-app-hub/libreria-punto-aparte:develop}
-    build:
-      context: ${LIBRERIA_SOURCE:-../../../libreria-punto-aparte}
-    restart: unless-stopped
+    image: ${LIBRERIA_API_IMAGE:?Define LIBRERIA_API_IMAGE (repo@sha256:digest)}
+    restart: ${RESTART_POLICY:-unless-stopped}
+    user: '10001:10001'
+    read_only: true
+    tmpfs:
+      - /tmp:size=128m,mode=1777
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: ${APP_MEM_LIMIT:-768m}
+    cpus: ${APP_CPUS:-1.5}
+    pids_limit: 256
     depends_on:
       mysql:
         condition: service_healthy
@@ -28,12 +69,69 @@ services:
       SERVER_ADDRESS: 0.0.0.0
       DB_URL: jdbc:mysql://mysql:3306/papeleria?connectionTimeZone=UTC&rewriteBatchedStatements=true
       DB_USER: papeleria
-      DB_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD}
-      PAPELERIA_ALLOWED_HOSTS: ${PAPELERIA_ALLOWED_HOSTS:-localhost:8080,127.0.0.1:8080,localhost:8081,127.0.0.1:8081}
-    ports:
-      - '127.0.0.1:${APP_PORT:-8081}:8080'
+      DB_PASSWORD_FILE: /run/secrets/db_password
+      PAPELERIA_ALLOWED_HOSTS: ${PAPELERIA_ALLOWED_HOSTS:-localhost:8080,127.0.0.1:8080}
+    secrets: [db_password]
+    expose: ['8080']
     volumes:
-      - backups:/backups
-volumes:
-  mysql-data:
-  backups:
+      - type: bind
+        source: ${DATA_DIR:-/srv/data}/${ENV}/libreria/backups
+        target: /backups
+    # edge: Prometheus (job apps) scrapea /actuator/prometheus en libreria-<env>-app-1:8080
+    networks: [front, back, edge]
+    healthcheck:
+      test: [CMD, curl, -fsS, 'http://127.0.0.1:8080/actuator/health/readiness']
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    logging: *logging
+    labels:
+      <<: *labels
+      platform.component: api
+
+  spa:
+    image: ${LIBRERIA_SPA_IMAGE:?Define LIBRERIA_SPA_IMAGE (repo@sha256:digest)}
+    restart: ${RESTART_POLICY:-unless-stopped}
+    user: '101:101'
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m,mode=1777
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: ${SPA_MEM_LIMIT:-64m}
+    cpus: ${SPA_CPUS:-0.5}
+    pids_limit: 128
+    depends_on:
+      app:
+        condition: service_healthy
+    # Único servicio accesible desde fuera: loopback y/o red edge (Caddy)
+    ports:
+      - '${APP_BIND:-127.0.0.1}:${APP_PORT:-8081}:8080'
+    networks: [front, edge]
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:8080/']
+      interval: 15s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    logging: *logging
+    labels:
+      <<: *labels
+      platform.component: spa
+
+networks:
+  front:
+    name: libreria-${ENV}-front
+  back:
+    name: libreria-${ENV}-back
+    internal: true
+  edge:
+    name: ${EDGE_NETWORK:-edge}
+    external: true
+
+secrets:
+  db_password:
+    file: ${SECRETS_DIR:-/srv/secrets}/${ENV}/libreria/db_password
+  db_root_password:
+    file: ${SECRETS_DIR:-/srv/secrets}/${ENV}/libreria/db_root_password

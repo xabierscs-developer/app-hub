@@ -1,0 +1,11 @@
+# Solo desarrollo local: construye las imágenes desde los repos hermanos.
+# docker compose --env-file .env.dev -f compose.yaml -f compose.build.yaml up -d --build
+services:
+  app:
+    image: ${LIBRERIA_API_IMAGE:-app-hub/libreria-punto-aparte:dev}
+    build:
+      context: ${LIBRERIA_SOURCE:-../../../libreria-punto-aparte}
+  spa:
+    image: ${LIBRERIA_SPA_IMAGE:-app-hub/spa-libreriapuntoaparte:dev}
+    build:
+      context: ${LIBRERIA_SPA_SOURCE:-../../../spa-libreriapuntoaparte}

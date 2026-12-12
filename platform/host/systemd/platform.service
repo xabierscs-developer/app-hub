@@ -1,0 +1,16 @@
+[Unit]
+Description=Plataforma (monitorizacion, edge y apps PRO). PRE no arranca aqui.
+After=network-online.target docker.service tailscaled.service
+Wants=network-online.target tailscaled.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/platform-up start
+ExecStop=/usr/local/sbin/platform-up stop
+TimeoutStartSec=600
+TimeoutStopSec=600
+
+[Install]
+WantedBy=multi-user.target

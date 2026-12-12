@@ -1,0 +1,56 @@
+// Logs de contenedores Docker -> Loki, con etiquetas app/env tomadas de platform.app / platform.env.
+// El acceso a Docker va por docker-socket-proxy (solo lectura de /containers), nunca el socket directo.
+discovery.docker "containers" {
+  host             = "tcp://docker-socket-proxy:2375"
+  refresh_interval = "15s"
+}
+
+discovery.relabel "containers" {
+  targets = discovery.docker.containers.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_label_platform_app"]
+    target_label  = "app"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_label_platform_env"]
+    target_label  = "env"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_project"]
+    target_label  = "compose_project"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label  = "service"
+  }
+}
+
+loki.source.docker "containers" {
+  host             = "tcp://docker-socket-proxy:2375"
+  targets          = discovery.relabel.containers.output
+  forward_to       = [loki.process.default.receiver]
+  refresh_interval = "15s"
+}
+
+loki.process "default" {
+  // Logs JSON de Spring/Logback: extrae el nivel como etiqueta (cardinalidad baja)
+  stage.json {
+    expressions = { level = "level" }
+  }
+  stage.labels {
+    values = { level = "" }
+  }
+  forward_to = [loki.write.local.receiver]
+}
+
+loki.write "local" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

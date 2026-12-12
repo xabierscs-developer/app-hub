@@ -1,0 +1,20 @@
+{
+	email {$ACME_EMAIL}
+	# Solo se confia en proxies de redes privadas (cloudflared en la red edge)
+	servers {
+		trusted_proxies static private_ranges
+		client_ip_headers CF-Connecting-IP X-Forwarded-For
+	}
+	metrics
+	order rate_limit before basicauth
+}
+
+# Metricas para Prometheus (solo alcanzable dentro de las redes Docker; puerto no publicado)
+http://:2020 {
+	bind 0.0.0.0
+	metrics /metrics
+	respond / 404
+}
+
+import snippets/*.caddy
+import sites/*.caddy

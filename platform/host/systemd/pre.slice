@@ -1,0 +1,16 @@
+# Tope global para PRE. Los composes PRE deben usar `cgroup_parent: pre.slice` (ver platform/README.md).
+# PRE no consume nada cuando esta apagado; este tope evita que un PRE desbocado afecte a PRO.
+[Unit]
+Description=Recursos acotados para el entorno PRE
+Before=slices.target
+
+[Slice]
+CPUAccounting=yes
+MemoryAccounting=yes
+TasksAccounting=yes
+CPUQuota=150%
+CPUWeight=20
+MemoryHigh=3G
+MemoryMax=4G
+MemorySwapMax=0
+TasksMax=4096

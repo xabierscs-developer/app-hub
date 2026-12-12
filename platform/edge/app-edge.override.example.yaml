@@ -1,0 +1,9 @@
+# Override de ejemplo para que una app se una a `edge` (Caddy la alcanza por nombre de contenedor).
+# Uso: docker compose -f apps/<app>/compose.yaml -f platform/edge/app-edge.override.example.yaml -p <proyecto> up -d
+# Ajusta el nombre de servicio (app / spa).
+services:
+  app:
+    networks: [default, edge]
+networks:
+  edge:
+    external: true

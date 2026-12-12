@@ -1,0 +1,67 @@
+# Workflow reutilizable de calidad: CodeQL, gitleaks y dependency-review.
+# CodeQL y dependency-review en repos privados requieren GitHub Advanced Security: desactívalos con run-*: false.
+name: quality
+on:
+  workflow_call:
+    inputs:
+      codeql-language:
+        description: java-kotlin | javascript-typescript | go | python | ...
+        type: string
+        required: true
+      run-codeql:
+        type: boolean
+        default: true
+      run-gitleaks:
+        type: boolean
+        default: true
+      run-dependency-review:
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  codeql:
+    if: inputs.run-codeql
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ inputs.codeql-language }}
+          build-mode: none
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: /language:${{ inputs.codeql-language }}
+
+  gitleaks:
+    if: inputs.run-gitleaks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  dependency-review:
+    if: inputs.run-dependency-review && github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/dependency-review-action@v5.0.1
+        with:
+          fail-on-severity: high

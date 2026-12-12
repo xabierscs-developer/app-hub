@@ -1,0 +1,169 @@
+# Workflow reutilizable: construye, escanea, publica y firma una imagen en GHCR.
+# Llamada: uses: xabierscs-developer/app-hub/.github/workflows/build-image.yaml@develop  (fijar luego a un tag vX.Y.Z)
+# Las acciones usan etiquetas de versión mayor; recomendado fijarlas por SHA de commit (Dependabot las mantiene).
+name: build-image
+on:
+  workflow_call:
+    inputs:
+      image-name:
+        description: Imagen completa sin tag, p. ej. ghcr.io/xabierscs-developer/mi-repo
+        type: string
+        required: true
+      context:
+        type: string
+        default: .
+      dockerfile:
+        type: string
+        default: Dockerfile
+      test-target:
+        description: Stage del Dockerfile a construir antes (p. ej. "test"); falla si no compila
+        type: string
+        default: ''
+      build-args:
+        description: Build args, uno por línea (KEY=value)
+        type: string
+        default: ''
+      build-contexts:
+        description: Contextos adicionales de BuildKit, uno por linea (nombre=ruta|url git, p. ej. contract=https://github.com/owner/repo.git#develop:platform)
+        type: string
+        default: ''
+      push:
+        description: Publicar en GHCR (false = solo construir y escanear)
+        type: boolean
+        default: true
+      sign:
+        description: Firmar con cosign keyless (OIDC)
+        type: boolean
+        default: true
+    outputs:
+      image:
+        description: Referencia inmutable repo@sha256:digest
+        value: ${{ jobs.build.outputs.image }}
+      digest:
+        description: sha256:digest
+        value: ${{ jobs.build.outputs.digest }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    outputs:
+      image: ${{ steps.out.outputs.image }}
+      digest: ${{ steps.push.outputs.digest }}
+    env:
+      IMAGE_INPUT: ${{ inputs.image-name }}
+      REF_NAME: ${{ github.ref_name }}
+      SHA: ${{ github.sha }}
+      DO_PUSH: ${{ inputs.push && github.event_name != 'pull_request' }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Normalizar nombres y tags
+        id: meta
+        run: |
+          image="${IMAGE_INPUT,,}"
+          branch="$(printf '%s' "$REF_NAME" | tr '/' '-' | tr -c 'A-Za-z0-9._-\n' '-')"
+          {
+            echo "image=${image}"
+            echo "tags<<EOF"
+            echo "${image}:sha-${SHA::12}"
+            echo "${image}:${branch}"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        if: env.DO_PUSH == 'true'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Construir stage de test
+        if: inputs.test-target != ''
+        uses: docker/build-push-action@v7
+        with:
+          context: ${{ inputs.context }}
+          file: ${{ inputs.context }}/${{ inputs.dockerfile }}
+          target: ${{ inputs.test-target }}
+          build-args: ${{ inputs.build-args }}
+          build-contexts: ${{ inputs.build-contexts }}
+          cache-from: type=gha,scope=${{ steps.meta.outputs.image }}
+          push: false
+
+      - name: Construir imagen local para escanear
+        uses: docker/build-push-action@v7
+        with:
+          context: ${{ inputs.context }}
+          file: ${{ inputs.context }}/${{ inputs.dockerfile }}
+          build-args: ${{ inputs.build-args }}
+          build-contexts: ${{ inputs.build-contexts }}
+          load: true
+          tags: local/scan:${{ github.sha }}
+          cache-from: type=gha,scope=${{ steps.meta.outputs.image }}
+          cache-to: type=gha,mode=max,scope=${{ steps.meta.outputs.image }}
+          provenance: false
+
+      - name: Detectar .trivyignore
+        id: ignore
+        run: |
+          if [ -f .trivyignore ]; then echo "file=.trivyignore" >> "$GITHUB_OUTPUT"; else echo "file=" >> "$GITHUB_OUTPUT"; fi
+
+      # Falla con CRITICAL/HIGH que tengan corrección disponible; excepciones justificadas en .trivyignore
+      - name: Trivy (CRITICAL/HIGH corregibles)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: local/scan:${{ github.sha }}
+          scanners: vuln
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '1'
+          trivyignores: ${{ steps.ignore.outputs.file }}
+          format: table
+
+      - name: Publicar con SBOM y provenance
+        id: push
+        if: env.DO_PUSH == 'true'
+        uses: docker/build-push-action@v7
+        with:
+          context: ${{ inputs.context }}
+          file: ${{ inputs.context }}/${{ inputs.dockerfile }}
+          build-args: ${{ inputs.build-args }}
+          build-contexts: ${{ inputs.build-contexts }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          cache-from: type=gha,scope=${{ steps.meta.outputs.image }}
+          sbom: true
+          provenance: mode=max
+
+      - uses: sigstore/cosign-installer@v4.1.4
+        if: env.DO_PUSH == 'true' && inputs.sign
+
+      - name: Firmar (cosign keyless)
+        if: env.DO_PUSH == 'true' && inputs.sign
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+          IMAGE: ${{ steps.meta.outputs.image }}
+        run: cosign sign --yes "${IMAGE}@${DIGEST}"
+
+      - name: Salida
+        id: out
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+          IMAGE: ${{ steps.meta.outputs.image }}
+        run: |
+          if [ -n "$DIGEST" ]; then
+            echo "image=${IMAGE}@${DIGEST}" >> "$GITHUB_OUTPUT"
+            echo "### Imagen publicada" >> "$GITHUB_STEP_SUMMARY"
+            echo "\`${IMAGE}@${DIGEST}\`" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "image=" >> "$GITHUB_OUTPUT"
+          fi

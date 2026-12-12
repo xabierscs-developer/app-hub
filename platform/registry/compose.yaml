@@ -1,0 +1,28 @@
+name: registry
+# OPCIONAL. No imprescindible: por defecto se usa GHCR (ver docs/ARQUITECTURA.md 2.3).
+# Activar solo si quieres evitar subir/bajar imagenes por Internet.
+#   docker compose -f platform/registry/compose.yaml --profile registry up -d
+services:
+  zot:
+    profiles: [registry]
+    image: ghcr.io/project-zot/zot-linux-amd64:v2.1.5
+    restart: unless-stopped
+    mem_limit: 128m
+    cpus: 0.5
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    user: '1000:1000'
+    volumes:
+      - ./config.json:/etc/zot/config.json:ro
+      - ${SECRETS_DIR:-/srv/secrets/platform}/zot_htpasswd:/etc/zot/htpasswd:ro
+      - ${DATA_DIR:-/srv/data/platform}/zot:/var/lib/registry
+    ports: ['127.0.0.1:5000:5000']
+    networks: [plat]
+    labels:
+      platform.app: zot
+      platform.env: platform
+
+networks:
+  plat:
+    external: true

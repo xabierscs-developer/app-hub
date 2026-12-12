@@ -1,0 +1,12 @@
+[Unit]
+Description=Backup de PRO (volcados + restic)
+After=docker.service
+Requires=docker.service
+ConditionPathExists=/etc/platform/restic.env
+
+[Service]
+Type=oneshot
+ExecStart=/srv/platform/platform/backup/backup.sh
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=4h

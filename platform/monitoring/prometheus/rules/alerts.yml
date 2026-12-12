@@ -1,0 +1,153 @@
+groups:
+  - name: host
+    rules:
+      - alert: HostDiskLow
+        expr: (node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs"} / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs"}) < 0.15
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: "Disco casi lleno en {{ $labels.mountpoint }}"
+          description: "Queda menos del 15% ({{ $value | humanizePercentage }})."
+      - alert: HostDiskCritical
+        expr: (node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs"} / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs"}) < 0.05
+        for: 5m
+        labels: {severity: critical}
+        annotations:
+          summary: "Disco CRITICO en {{ $labels.mountpoint }} (<5% libre)"
+      - alert: HostDiskFillingUp
+        expr: predict_linear(node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs"}[6h], 24 * 3600) < 0
+        for: 30m
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $labels.mountpoint }} se llenara en menos de 24 h"
+      - alert: HostMemoryLow
+        expr: node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes < 0.10
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: "Memoria disponible < 10%"
+      - alert: HostCpuHigh
+        expr: 1 - avg(rate(node_cpu_seconds_total{mode="idle"}[5m])) > 0.90
+        for: 15m
+        labels: {severity: warning}
+        annotations:
+          summary: "CPU > 90% durante 15 min"
+      - alert: HostTemperatureHigh
+        expr: max(node_hwmon_temp_celsius) > 80
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "Temperatura {{ $value }} C"
+      - alert: HostTemperatureCritical
+        expr: max(node_hwmon_temp_celsius) > 90
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: "Temperatura CRITICA {{ $value }} C"
+      - alert: HostRebootedRecently
+        expr: time() - node_boot_time_seconds < 600
+        labels: {severity: info}
+        annotations:
+          summary: "El host se reinicio hace menos de 10 min"
+      - alert: SmartDiskFailing
+        expr: smartctl_device_smart_status == 0
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: "SMART reporta fallo en {{ $labels.device }}"
+
+  - name: containers
+    rules:
+      - alert: ProContainerDown
+        # El servicio PRO existia hace 15 min y cAdvisor ya no lo ve (parado/eliminado)
+        expr: |
+          count by (container_label_com_docker_compose_project, container_label_com_docker_compose_service) (container_last_seen{container_label_platform_env="pro"} offset 15m)
+          unless
+          count by (container_label_com_docker_compose_project, container_label_com_docker_compose_service) (container_last_seen{container_label_platform_env="pro"})
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: "Contenedor PRO caido: {{ $labels.container_label_com_docker_compose_project }}/{{ $labels.container_label_com_docker_compose_service }}"
+      - alert: ContainerRestartingFrequently
+        expr: changes(container_start_time_seconds{container_label_platform_env=~"pro|platform"}[30m]) > 3
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $labels.name }} se ha reiniciado {{ $value }} veces en 30 min"
+      - alert: ContainerMemoryNearLimit
+        expr: |
+          (container_memory_working_set_bytes{container_label_platform_env=~"pro|platform"}
+           / (container_spec_memory_limit_bytes{container_label_platform_env=~"pro|platform"} > 0)) > 0.92
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $labels.name }} usa > 92% de su limite de memoria"
+      - alert: ContainerOOMKilled
+        expr: increase(container_oom_events_total{container_label_platform_env=~"pro|platform"}[10m]) > 0
+        labels: {severity: critical}
+        annotations:
+          summary: "OOM kill en {{ $labels.name }}"
+
+  - name: health
+    rules:
+      - alert: AppTargetDown
+        expr: up{job=~"apps|node|cadvisor|prometheus|loki|grafana|alertmanager|caddy"} == 0
+        for: 3m
+        labels: {severity: critical}
+        annotations:
+          summary: "Target {{ $labels.job }} {{ $labels.instance }} no responde (healthcheck/metricas)"
+      - alert: HttpProbeFailed
+        expr: probe_success == 0
+        for: 3m
+        labels: {severity: critical}
+        annotations:
+          summary: "Healthcheck HTTP falla: {{ $labels.instance }}"
+      - alert: JvmHeapHigh
+        expr: sum by (instance) (jvm_memory_used_bytes{area="heap"}) / sum by (instance) (jvm_memory_max_bytes{area="heap"}) > 0.95
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: "JVM de {{ $labels.instance }} con heap > 95% sostenido"
+  - name: certificates
+    rules:
+      - alert: CertificateExpiringSoon
+        expr: (probe_ssl_earliest_cert_expiry - time()) < 14 * 86400
+        for: 1h
+        labels: {severity: warning}
+        annotations:
+          summary: "Certificado de {{ $labels.instance }} caduca en menos de 14 dias"
+      - alert: CertificateExpiryCritical
+        expr: (probe_ssl_earliest_cert_expiry - time()) < 3 * 86400
+        labels: {severity: critical}
+        annotations:
+          summary: "Certificado de {{ $labels.instance }} caduca en menos de 3 dias"
+
+  - name: backup
+    rules:
+      - alert: BackupTooOld
+        expr: time() - backup_last_success_timestamp > 90000
+        for: 5m
+        labels: {severity: critical}
+        annotations:
+          summary: "El ultimo backup correcto tiene mas de 25 h"
+      - alert: BackupMetricMissing
+        expr: absent(backup_last_success_timestamp)
+        for: 26h
+        labels: {severity: warning}
+        annotations:
+          summary: "No hay metrica de backup (nunca se ha ejecutado o el textfile no se lee)"
+      - alert: BackupLastRunFailed
+        expr: backup_last_run_status == 0
+        labels: {severity: critical}
+        annotations:
+          summary: "La ultima ejecucion de backup fallo"
+      - alert: RestoreTestTooOld
+        expr: time() - restore_test_last_success_timestamp > 40 * 86400
+        labels: {severity: warning}
+        annotations:
+          summary: "La prueba de restauracion no pasa desde hace > 40 dias"
+      - alert: TrivyHighVulnerabilities
+        expr: trivy_scan_vulnerabilities > 0
+        for: 1h
+        labels: {severity: info}
+        annotations:
+          summary: "Trivy: {{ $value }} vulnerabilidades HIGH/CRITICAL con parche disponible"

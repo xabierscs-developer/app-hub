@@ -1,0 +1,27 @@
+id: <app-id>
+name: <Nombre legible>
+repo: xabierscs-developer/<repo-principal>
+dependsOn: []
+environments:
+  pro:
+    project: <app-id>-pro
+    dir: .
+    files: [compose.yaml]
+    envFile: .env.pro
+    autostart: true
+    capabilities: [pause]
+    images:
+      - repo: ghcr.io/xabierscs-developer/<repo-principal>
+        variable: <APP>_IMAGE
+    health: { services: [app], timeoutSeconds: 120 }
+  pre:
+    project: <app-id>-pre
+    dir: .
+    files: [compose.yaml, compose.pre.yaml]
+    envFile: .env.pre
+    autostart: false
+    capabilities: [pause]
+    images:
+      - repo: ghcr.io/xabierscs-developer/<repo-principal>
+        variable: <APP>_IMAGE
+    health: { services: [app], timeoutSeconds: 120 }

@@ -1,46 +1,68 @@
 # app-hub
 
-Infraestructura y contratos API de los proyectos del servidor Debian.
+Repositorio central de la plataforma privada sobre un host Debian: contratos API, catálogo y Compose de las
+aplicaciones, infraestructura del host (Caddy, monitorización, backups, secretos) y scripts de despliegue.
+El servidor se reconstruye desde este repo + backup de datos + repo de secretos.
 
-## Administración de aplicaciones
+## Repos y su rol
 
-El contrato compartido está en `platform/openapi.yaml`. `mic-appadministration`
-implementa esta API con Java 21 y Spring Boot y `spa-appadministration` la consume
-con React para mostrar PRE y PRO.
-La primera aplicación administrable es `libreria-punto-aparte`.
+| Repo | Rol |
+|---|---|
+| `app-hub` (este) | Contrato `platform/openapi.yaml` (v1.3.0), catálogo `apps/*/app.yaml`, Compose, `platform/` (host, edge, monitoring, backup, secrets), workflows reutilizables de CI/CD, `scripts/` |
+| `mic-appadministration` | API de administración (Java 21 / Spring Boot). Sin acceso a Docker; habla con el executor |
+| `spa-appadministration` | Panel React servido por nginx; consume la API |
+| `exec-appadministration` | Executor (Go): único servicio con `docker.sock`; operaciones cerradas sobre el catálogo |
+| `libreria-punto-aparte` | API de la librería (Java 21 + MySQL 8.4); id de catálogo `libreria` |
+| `spa-libreriapuntoaparte` | Frontend de la librería (nginx) |
+| `app-hub-secrets` (privado) | Secretos cifrados con SOPS + age; nada secreto vive aquí |
 
-Cada acción se dirige a una aplicación y un entorno. `start` arranca el conjunto,
-`stop` detiene la aplicación, `restart` reinicia la aplicación y `shutdown` detiene
-aplicación y MySQL. Las operaciones conservan los volúmenes y permiten consultar
-su resultado mediante el identificador devuelto y la cabecera `Location`.
+## Arquitectura
 
-El servicio resolverá los despliegues desde un catálogo configurado. Para esta
-aplicación utilizará `libreria-pre` con `.env.pre`, `compose.yaml` y
-`compose.pre.yaml`, y `libreria-pro` con `.env.pro` y `compose.yaml`.
-La ruta base de la API es `/api/administration/v1`.
-
-`POST /session` abre una sesión de administración y devuelve el token CSRF.
-`GET /session` recupera el token y `DELETE /session` cierra la sesión. Las acciones
-requieren una clave de idempotencia y permiten consultar la operación activa
-de cada despliegue. Los README de ambos repositorios contienen el arranque local
-y la configuración HTTPS para el servidor.
-
-## Librería Punto Aparte
-
-El código vive en el repositorio `libreria-punto-aparte`, situado junto a `app-hub`. Su Dockerfile construye el frontend React dentro del backend Java 21. Compose ejecuta la aplicación y MySQL 8.4 con volúmenes independientes por entorno. El contrato se encuentra en `apps/libreria-punto-aparte/openapi.yaml`.
-
-Desde `apps/libreria-punto-aparte`, copia `.env.pro.example` a `.env.pro` y `.env.pre.example` a `.env.pre`. Configura contraseñas distintas y aleatorias para cada entorno. Añade el dominio de Tailscale a `PAPELERIA_ALLOWED_HOSTS` cuando lo conozcas.
-
-```sh
-docker compose --env-file .env.pro up -d --build --wait
-docker compose --env-file .env.pre -f compose.yaml -f compose.pre.yaml up -d --build --wait
-docker compose --env-file .env.pre -f compose.yaml -f compose.pre.yaml stop
+```mermaid
+flowchart LR
+  GH[GitHub Actions + GHCR] -- tailnet, token CI --> CADDY
+  USR[Público] --> CF[Cloudflare Tunnel] --> CADDY
+  ADM[Administrador] -- Tailscale --> CADDY
+  subgraph Debian
+    CADDY[Caddy] --> SPA[spa admin] --> MIC[mic API] --> EXE[executor] --> DK[(Docker)]
+    CADDY --> MIC
+    CADDY --> LSPA[libreria spa] --> LAPP[libreria app] --> DB[(MySQL)]
+    PROM[Prometheus + Alertmanager] -. scrape .-> MIC & LAPP
+    PROM -- webhook bearer --> MIC
+    BKP[restic backup] -. volcados .-> DB
+  end
 ```
 
-PRO escucha en `127.0.0.1:8081`, PRE en `127.0.0.1:8082`. Configura Tailscale Serve en Debian para acceder mediante HTTPS. Al abrir la aplicación se solicita el nombre del operario. Se recuerda en el navegador y puede cambiarse desde el menú lateral. Los nombres se guardan en la tabla users y se utilizan en los movimientos y la auditoría. El acceso sigue pasando por la red privada. El puerto MySQL se mantiene en la red de Compose.
+PRO arranca con el sistema; PRE (`libreria-pre`) solo bajo demanda y acotado por `pre.slice`. `mic` **no** monta
+`docker.sock`: solo el `executor` lo hace. El panel y Grafana solo se ven desde la tailnet.
 
-`stop` conserva los datos y PRE permanece detenido tras reiniciar el servidor. PRO se reinicia automáticamente. Los nombres de proyecto `libreria-pre` y `libreria-pro` aíslan sus redes y volúmenes.
+## Documentación
 
-Las copias de la aplicación usan `mysqldump` y se descargan como SQL. Para activar las copias programadas, configura `/backups` en Ajustes. Conserva una copia adicional fuera del servidor y verifica la restauración en PRE.
+- [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md): decisiones, redes, seguridad y **estado de implementación** (qué está verificado y qué no).
+- [`docs/cicd.md`](docs/cicd.md): pipeline por digest, contrato del token CI, rollback.
+- [`docs/apps.md`](docs/apps.md): añadir una aplicación nueva (catálogo, Compose, edge, tokens).
+- [`platform/README.md`](platform/README.md): host, edge, monitorización, backup, secretos, alertas.
+- [`apps/appadministration/README.md`](apps/appadministration/README.md): panel (spa + mic + executor).
+- Runbooks en [`docs/runbooks/`](docs/runbooks/): [instalación desde cero](docs/runbooks/instalacion-desde-cero.md),
+  [actualización](docs/runbooks/actualizacion-de-plataforma.md), [rotación de secretos](docs/runbooks/rotacion-de-secretos.md),
+  [recuperación ante desastres](docs/runbooks/recuperacion-ante-desastres.md), [acceso de emergencia](docs/runbooks/acceso-de-emergencia.md),
+  [checklist de seguridad](docs/runbooks/checklist-seguridad.md).
 
-Las bases SQLite existentes requieren una importación de datos a MySQL antes del cambio de producción. Conserva el fichero original y ensaya la importación en PRE.
+## Quickstart: de un Debian limpio al panel (10 pasos)
+
+Detalle y comprobaciones en [`instalacion-desde-cero.md`](docs/runbooks/instalacion-desde-cero.md).
+
+1. Instala Debian 12/13 sin GUI (SSH); segundo disco en `/srv/backups`.
+2. `sudo git clone https://github.com/<org>/app-hub.git /srv/platform` y `cd /srv/platform`.
+3. `sudo ./platform/host/bootstrap.sh --admin-user <usuario> --admin-key-file <clave.pub>` (Docker, Tailscale, directorios con propietarios vía `prepare-dirs.sh`).
+4. `sudo tailscale up --ssh=false --hostname=minipc --advertise-tags=tag:server`; anota `tailscale ip -4`.
+5. Prueba SSH por la IP Tailscale desde otro equipo, luego `sudo platform-ssh-lockdown` y `sudo systemctl restart nftables`.
+6. Edita `/etc/platform/platform.env` (dominios, `TAILSCALE_IP`, `PRO_APPS`, upstreams) y copia `restic.env.example` a `/etc/platform/restic.env`.
+7. Secretos: `sudo ./platform/secrets/secrets-sync.sh --src /root/app-hub-secrets` (incluye `alertmanager_webhook_secret` = `webhook_secret`).
+8. Configura las apps: `apps/appadministration/.env.pro` y `apps/libreria-punto-aparte/.env.pro` desde sus `.env.*.example` (imágenes por digest, `DOCKER_GID`, `ADMIN_ORIGIN`).
+9. `sudo systemctl start platform` (redes `edge`/`plat`, monitorización, apps PRO, Caddy); copia las plantillas `platform/monitoring/prometheus-targets.example/*.yml` a `/srv/data/platform/prometheus-targets/`.
+10. Abre `https://admin.<INTERNAL_DOMAIN>` desde la tailnet e inicia sesión como `admin` con `admin_password`.
+
+## Validación local
+
+`make validate` (Docker): OpenAPI, `docker compose config`, catálogo, shellcheck, actionlint, yamllint.

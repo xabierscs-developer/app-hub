@@ -1,0 +1,48 @@
+# Panel de administracion: SOLO tailnet.
+# spa (nginx, estaticos) y mic (API) estan en la red `plat`; la spa tambien en `edge`. Caddy esta en `edge` y `plat`,
+# asi que alcanza ambos. Nombres de contenedor segun el proyecto Compose `appadministration`
+# (apps/appadministration/compose.yaml):
+#   ADMIN_UPSTREAM     = appadministration-spa-1:8080   (SPA)
+#   ADMIN_API_UPSTREAM = appadministration-mic-1:8090   (API REST + SSE; el actuator de mic, 8092, NO se enruta)
+admin.{$INTERNAL_DOMAIN} {
+	bind {$TAILSCALE_IP}
+	import tls_cloudflare
+	import security_headers
+	import log_json
+	import tailnet_only
+
+	# SSE (eventos y logs en vivo): sin buffering (flush inmediato) y SIN compresion.
+	@sse path /api/administration/v1/events /api/administration/v1/deployments/*/logs
+	handle @sse {
+		header Cache-Control "no-store"
+		reverse_proxy {$ADMIN_API_UPSTREAM} {
+			flush_interval -1
+			transport http {
+				response_header_timeout 1h
+				read_timeout 1h
+			}
+		}
+	}
+
+	# Login: limite estricto por IP (el resto del panel hace muchas peticiones legitimas)
+	@login path /api/administration/v1/session
+	handle @login {
+		import ratelimit_strict
+		import compress
+		reverse_proxy {$ADMIN_API_UPSTREAM}
+	}
+
+	handle /api/* {
+		import compress
+		header Cache-Control "no-store"
+		reverse_proxy {$ADMIN_API_UPSTREAM}
+	}
+
+	handle {
+		import compress
+		reverse_proxy {$ADMIN_UPSTREAM} {
+			health_uri /healthz
+			health_interval 30s
+		}
+	}
+}

@@ -1,0 +1,7 @@
+# Plantilla Prometheus file_sd. Copiar a /srv/data/platform/prometheus-targets/app-libreria.yml
+# (job `apps`, metrics_path /actuator/prometheus; Prometheus recarga el fichero solo).
+# Actuator de libreria: mismo puerto que la API (8080). El servicio `app` se une a la red `edge` para ser alcanzable.
+# PRE NO se declara aqui: esta apagado casi siempre y AppTargetDown (alerts.yml) saltaria. Anadelo solo mientras lo uses.
+- targets: ['libreria-pro-app-1:8080']
+  labels: {app: libreria, env: pro, component: api}
+# PRE (solo mientras lo uses): - {targets: ['libreria-pre-app-1:8080'], labels: {app: libreria, env: pre, component: api}}
