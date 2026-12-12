@@ -1,0 +1,5 @@
+# Plantilla Prometheus file_sd. Copiar a /srv/data/platform/prometheus-targets/app-appadministration.yml
+# mic expone el actuator en un puerto de gestion SEPARADO (8092, ADMIN_MANAGEMENT_PORT): no es el 8090 de la API
+# y no se publica fuera de la red `plat` (Prometheus y mic comparten `plat`).
+- targets: ['appadministration-mic-1:8092']
+  labels: {app: appadministration, env: pro, component: api}

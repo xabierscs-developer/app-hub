@@ -6,21 +6,83 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: validate-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  validate:
+  openapi:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - run: pip install openapi-spec-validator==0.7.2
       - run: python -m openapi_spec_validator apps/libreria-punto-aparte/openapi.yaml
-      - name: Validate Compose for PRO and PRE
+      - run: python -m openapi_spec_validator platform/openapi.yaml
+
+  compose:
+    runs-on: ubuntu-latest
+    env:
+      LIBRERIA_API_IMAGE: ghcr.io/example/api@sha256:0000000000000000000000000000000000000000000000000000000000000000
+      LIBRERIA_SPA_IMAGE: ghcr.io/example/spa@sha256:0000000000000000000000000000000000000000000000000000000000000000
+      ADMIN_MIC_IMAGE: ghcr.io/example/mic@sha256:0000000000000000000000000000000000000000000000000000000000000000
+      ADMIN_SPA_IMAGE: ghcr.io/example/aspa@sha256:0000000000000000000000000000000000000000000000000000000000000000
+      ADMIN_EXECUTOR_IMAGE: ghcr.io/example/exec@sha256:0000000000000000000000000000000000000000000000000000000000000000
+    steps:
+      - uses: actions/checkout@v7
+      - name: libreria PRO
         working-directory: apps/libreria-punto-aparte
         env:
-          DB_PASSWORD: compose-validation-only
-          MYSQL_ROOT_PASSWORD: compose-validation-only
+          ENV: pro
+        run: docker compose -f compose.yaml config --quiet
+      - name: libreria PRE
+        working-directory: apps/libreria-punto-aparte
+        env:
+          ENV: pre
+        run: docker compose -f compose.yaml -f compose.pre.yaml config --quiet
+      - name: libreria desarrollo (build)
+        working-directory: apps/libreria-punto-aparte
+        env:
+          ENV: pro
+        run: docker compose -f compose.yaml -f compose.build.yaml config --quiet
+      - name: appadministration PRO
+        working-directory: apps/appadministration
+        env:
+          APPHUB_HOST_PATH: /srv/platform
+          ADMIN_ORIGIN: https://admin.example.com
+          DOCKER_GID: '999'
+        run: docker compose config --quiet
+      - name: Ninguna app publica puertos salvo spa
+        env:
+          ENV: pro
         run: |
-          docker compose config --quiet
-          docker compose -f compose.yaml -f compose.pre.yaml config --quiet
+          cd apps/libreria-punto-aparte
+          published="$(docker compose -f compose.yaml config --format json | jq -r '[.services | to_entries[] | select(.value.ports != null) | .key] | sort | join(",")')"
+          [ "$published" = "spa" ] || { echo "servicios con puertos: $published"; exit 1; }
+
+  catalog:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: pip install pyyaml==6.0.2 jsonschema==4.23.0
+      - run: python scripts/validate-catalog.py
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: shellcheck
+        run: shellcheck -x scripts/*.sh
+      - name: actionlint
+        run: |
+          bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash)
+          ./actionlint -color
+      - name: yamllint
+        run: |
+          pip install yamllint==1.35.1
+          yamllint -c .yamllint.yaml .github apps/appadministration apps/libreria-punto-aparte/compose*.yaml apps/*/app.yaml docs/templates

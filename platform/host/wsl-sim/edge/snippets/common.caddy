@@ -1,0 +1,59 @@
+(security_headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "geolocation=(), camera=(), microphone=()"
+		Cross-Origin-Opener-Policy same-origin
+		-Server
+	}
+}
+
+(compress) {
+	encode zstd gzip
+}
+
+# Rate limit para sitios publicos: 120 peticiones/min por IP cliente
+(ratelimit_public) {
+	rate_limit {
+		zone public_{host} {
+			key {client_ip}
+			events 120
+			window 1m
+		}
+	}
+}
+
+# Rate limit estricto para login/webhooks
+(ratelimit_strict) {
+	rate_limit {
+		zone strict_{host} {
+			key {client_ip}
+			events 10
+			window 1m
+		}
+	}
+}
+
+# Solo tailnet (CGNAT de Tailscale e IPv6 ULA de Tailscale) y loopback
+(tailnet_only) {
+	# SIM: ademas de la tailnet, loopback y redes privadas (el origen llega NATeado por el bridge de Docker)
+	@not_tailnet not client_ip 100.64.0.0/10 fd7a:115c:a1e0::/48 127.0.0.1/32 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16
+	handle @not_tailnet {
+		respond "forbidden" 403
+	}
+}
+
+# TLS DNS-01 con Cloudflare (certificados validos sin exponer puerto 80)
+(tls_cloudflare) {
+	# SIM: CA local de Caddy (sin Cloudflare DNS-01)
+	tls internal
+}
+
+(log_json) {
+	log {
+		output stdout
+		format json
+	}
+}

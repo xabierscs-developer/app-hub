@@ -1,0 +1,127 @@
+# Workflow reutilizable: despliega por digest a PRE o PRO a través de la API de administración (tailnet).
+# Llamada: uses: xabierscs-developer/app-hub/.github/workflows/deploy.yaml@develop  (fijar luego a un tag vX.Y.Z)
+# Entornos de GitHub: `pre` y `production` (esta con "Required reviewers" => aprobación manual). Ver docs/cicd.md.
+# Variables (repo o entorno): ADMIN_API_URL, SMOKE_URL (y opcionalmente SMOKE_PATHS).
+# Secretos que debe pasar el llamador: TS_OAUTH_CLIENT_ID, TS_OAUTH_SECRET, DEPLOY_TOKEN_PRE, DEPLOY_TOKEN_PRO
+# (y opcional HUB_READ_TOKEN si app-hub es privado y el GITHUB_TOKEN del llamador no puede leerlo).
+name: deploy
+on:
+  workflow_call:
+    inputs:
+      app:
+        description: Id de la aplicación en el catálogo (p. ej. libreria)
+        type: string
+        required: true
+      env:
+        description: pre | pro
+        type: string
+        required: true
+      images:
+        description: Imágenes repo@sha256:digest separadas por espacios o saltos de línea
+        type: string
+        required: true
+      smoke-url:
+        description: URL base para el smoke test (si vacío, vars.SMOKE_URL)
+        type: string
+        default: ''
+      smoke-paths:
+        description: Rutas del smoke test separadas por espacios (si vacío, vars.SMOKE_PATHS o "/")
+        type: string
+        default: ''
+      hub-ref:
+        description: Ref de app-hub de la que se toman los scripts
+        type: string
+        default: develop
+      runner:
+        description: Etiqueta del runner. PRO debe usar siempre ubuntu-latest (ver docs/cicd.md)
+        type: string
+        default: ubuntu-latest
+    secrets:
+      TS_OAUTH_CLIENT_ID:
+        required: true
+      TS_OAUTH_SECRET:
+        required: true
+      DEPLOY_TOKEN_PRE:
+        required: false
+      DEPLOY_TOKEN_PRO:
+        required: false
+      HUB_READ_TOKEN:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: deploy ${{ inputs.app }} ${{ inputs.env }}
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 30
+    environment: ${{ inputs.env == 'pro' && 'production' || 'pre' }}
+    permissions:
+      contents: read
+    concurrency:
+      group: deploy-${{ inputs.app }}-${{ inputs.env }}
+      cancel-in-progress: false
+    env:
+      APP: ${{ inputs.app }}
+      TARGET_ENV: ${{ inputs.env }}
+      IMAGES: ${{ inputs.images }}
+      ADMIN_API_URL: ${{ vars.ADMIN_API_URL }}
+      SMOKE_BASE: ${{ inputs.smoke-url != '' && inputs.smoke-url || vars.SMOKE_URL }}
+      SMOKE_PATHS: ${{ inputs.smoke-paths != '' && inputs.smoke-paths || vars.SMOKE_PATHS }}
+      DEPLOY_TOKEN: ${{ inputs.env == 'pro' && secrets.DEPLOY_TOKEN_PRO || secrets.DEPLOY_TOKEN_PRE }}
+      GIT_SHA: ${{ github.sha }}
+      GIT_REF: ${{ github.ref }}
+    steps:
+      - name: Validar entradas
+        run: |
+          [[ "$TARGET_ENV" =~ ^(pre|pro)$ ]] || { echo "env debe ser pre o pro"; exit 1; }
+          [[ -n "$ADMIN_API_URL" ]] || { echo "Falta la variable ADMIN_API_URL"; exit 1; }
+          [[ -n "$SMOKE_BASE" ]] || { echo "Falta la variable SMOKE_URL"; exit 1; }
+          [[ -n "$DEPLOY_TOKEN" ]] || { echo "Falta el secreto DEPLOY_TOKEN_${TARGET_ENV^^}"; exit 1; }
+          echo "::add-mask::$DEPLOY_TOKEN"
+
+      - name: Scripts de app-hub
+        uses: actions/checkout@v7
+        with:
+          repository: xabierscs-developer/app-hub
+          ref: ${{ inputs.hub-ref }}
+          path: .app-hub
+          sparse-checkout: scripts
+          token: ${{ secrets.HUB_READ_TOKEN || github.token }}
+          persist-credentials: false
+
+      - name: Unirse al tailnet
+        uses: tailscale/github-action@v4
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+
+      - name: Release por digest
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          # Idempotency-Key derivado de github.sha + entorno + componente (reintentos seguros)
+          if [[ "$TARGET_ENV" == pre ]]; then export ROLLBACK_ON_FAILURE=0; fi
+          # shellcheck disable=SC2086
+          bash .app-hub/scripts/deploy.sh "$APP" "$TARGET_ENV" $IMAGES
+
+      - name: Smoke test
+        id: smoke
+        continue-on-error: true
+        env:
+          SMOKE_URL: ${{ env.SMOKE_BASE }}
+        run: |
+          bash .app-hub/scripts/wait-healthy.sh "$SMOKE_URL" 120 3
+          bash .app-hub/scripts/smoke-test.sh "$SMOKE_URL"
+
+      - name: Rollback a la release previa (solo PRO)
+        if: steps.smoke.outcome == 'failure' && inputs.env == 'pro'
+        run: bash .app-hub/scripts/deploy.sh rollback "$APP" "$TARGET_ENV"
+
+      - name: Marcar fallo si el smoke test falló
+        if: steps.smoke.outcome == 'failure'
+        run: |
+          echo "::error::Smoke test fallido en ${APP}:${TARGET_ENV}"
+          exit 1

@@ -1,0 +1,14 @@
+# Solo desarrollo local: construye las imágenes desde los repos hermanos.
+services:
+  mic:
+    image: ${ADMIN_MIC_IMAGE:-app-hub/mic-appadministration:dev}
+    build:
+      context: ../../../mic-appadministration
+  executor:
+    image: ${ADMIN_EXECUTOR_IMAGE:-app-hub/exec-appadministration:dev}
+    build:
+      context: ../../../exec-appadministration
+  spa:
+    image: ${ADMIN_SPA_IMAGE:-app-hub/spa-appadministration:dev}
+    build:
+      context: ../../../spa-appadministration

@@ -1,0 +1,79 @@
+name: edge
+# Caddy (TLS DNS-01 Cloudflare + rate limit) y cloudflared opcional.
+# Redes externas creadas por platform-up: docker network create edge / plat
+# Las apps (front) deben unirse a `edge` para ser alcanzables por nombre de contenedor.
+services:
+  caddy:
+    build:
+      context: .
+    image: app-hub/caddy-cf:2
+    restart: unless-stopped
+    mem_limit: 128m
+    cpus: 1.0
+    pids_limit: 256
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: [no-new-privileges:true]
+    tmpfs: [/tmp]
+    environment:
+      ACME_EMAIL: ${ACME_EMAIL:?Define ACME_EMAIL}
+      PUBLIC_DOMAIN: ${PUBLIC_DOMAIN:?Define PUBLIC_DOMAIN}
+      INTERNAL_DOMAIN: ${INTERNAL_DOMAIN:?Define INTERNAL_DOMAIN}
+      # Los sites hacen `bind {$TAILSCALE_IP}`: dentro del contenedor (bridge) esa IP no existe y Caddy no arrancaria.
+      # Se escucha en 0.0.0.0 dentro del contenedor; el host solo publica 443 en la IP de Tailscale (ports, abajo).
+      TAILSCALE_IP: 0.0.0.0
+      ADMIN_UPSTREAM: ${ADMIN_UPSTREAM:-appadministration-spa-1:8080}
+      ADMIN_API_UPSTREAM: ${ADMIN_API_UPSTREAM:-appadministration-mic-1:8090}
+      LIBRERIA_PRO_UPSTREAM: ${LIBRERIA_PRO_UPSTREAM:-libreria-pro-spa-1:8080}
+      LIBRERIA_PRE_UPSTREAM: ${LIBRERIA_PRE_UPSTREAM:-libreria-pre-spa-1:8080}
+    ports:
+      # 443 solo en la IP de Tailscale. El trafico publico entra por cloudflared (red edge, sin puertos).
+      - '${TAILSCALE_IP}:443:443/tcp'
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./snippets:/etc/caddy/snippets:ro
+      - ./sites:/etc/caddy/sites:ro
+      - ${DATA_DIR:-/srv/data/platform}/caddy/data:/data
+      - ${DATA_DIR:-/srv/data/platform}/caddy/config:/config
+    secrets:
+      - cloudflare_api_token
+    networks: [edge, plat]
+    healthcheck:
+      test: [CMD, caddy, validate, --config, /etc/caddy/Caddyfile]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+    labels:
+      platform.app: edge
+      platform.env: platform
+
+  cloudflared:
+    image: cloudflare/cloudflared:2025.11.1
+    profiles: [tunnel]
+    restart: unless-stopped
+    mem_limit: 96m
+    cpus: 0.5
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    command: [tunnel, --no-autoupdate, --metrics, '0.0.0.0:2000', run, --token-file, /run/secrets/tunnel_token]
+    secrets:
+      - tunnel_token
+    networks: [edge]
+    depends_on: [caddy]
+    labels:
+      platform.app: cloudflared
+      platform.env: platform
+
+networks:
+  edge:
+    external: true
+  plat:
+    external: true
+
+secrets:
+  cloudflare_api_token:
+    file: ${SECRETS_DIR:-/srv/secrets/platform}/cloudflare_api_token
+  tunnel_token:
+    file: ${SECRETS_DIR:-/srv/secrets/platform}/cloudflared_tunnel_token

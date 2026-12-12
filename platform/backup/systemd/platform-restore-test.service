@@ -1,0 +1,12 @@
+[Unit]
+Description=Prueba de restauracion en entorno PRE temporal
+After=docker.service
+Requires=docker.service
+ConditionPathExists=/etc/platform/restic.env
+
+[Service]
+Type=oneshot
+ExecStart=/srv/platform/platform/backup/restore-test.sh
+Nice=15
+IOSchedulingClass=idle
+TimeoutStartSec=2h

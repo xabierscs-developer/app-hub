@@ -1,0 +1,14 @@
+[Unit]
+Description=Limpieza semanal de Docker (imagenes/cache sin uso; NO volumenes)
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+# Solo recursos sin uso de mas de 7 dias. Nunca se tocan volumenes (datos).
+ExecStart=/usr/bin/docker image prune -af --filter "until=168h"
+ExecStart=/usr/bin/docker builder prune -af --filter "until=168h"
+ExecStart=/usr/bin/docker container prune -f --filter "until=168h"
+ExecStart=/usr/bin/docker network prune -f
+Nice=10
+IOSchedulingClass=idle

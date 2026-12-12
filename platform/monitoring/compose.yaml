@@ -1,0 +1,231 @@
+name: monitoring
+# Stack ligero (~1.5 GB RAM en total). Red `plat` externa (la crea platform-up). Sin puertos publicos:
+# solo 127.0.0.1 para depuracion local; el acceso a Grafana es via Caddy (tailnet).
+x-hardening: &hardening
+  restart: unless-stopped
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  read_only: true
+  tmpfs: [/tmp]
+  pids_limit: 512
+
+services:
+  prometheus:
+    <<: *hardening
+    image: prom/prometheus:v3.5.0
+    mem_limit: 640m
+    cpus: 1.0
+    user: '65534:65534'
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+      - --storage.tsdb.retention.size=4GB
+      - --storage.tsdb.wal-compression
+      - --web.enable-lifecycle
+      - --web.listen-address=:9090
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/rules:/etc/prometheus/rules:ro
+      - ${DATA_DIR:-/srv/data/platform}/prometheus-targets:/etc/prometheus/targets:ro
+      - ${DATA_DIR:-/srv/data/platform}/prometheus:/prometheus
+    ports: ['127.0.0.1:9090:9090']
+    networks: [plat, edge]
+    labels: {platform.app: prometheus, platform.env: platform}
+
+  node-exporter:
+    <<: *hardening
+    image: prom/node-exporter:v1.9.1
+    mem_limit: 64m
+    cpus: 0.3
+    pid: host
+    command:
+      - --path.rootfs=/host
+      - --collector.textfile.directory=/textfile
+      - --collector.filesystem.mount-points-exclude=^/(dev|proc|sys|run|var/lib/docker/.+|var/lib/containers/.+)($$|/)
+      - --no-collector.ipvs
+    volumes:
+      - /:/host:ro,rslave
+      - ${DATA_DIR:-/srv/data/platform}/textfile:/textfile:ro
+    networks: [plat]
+    labels: {platform.app: node-exporter, platform.env: platform}
+
+  cadvisor:
+    <<: *hardening
+    image: gcr.io/cadvisor/cadvisor:v0.52.1
+    mem_limit: 192m
+    cpus: 0.5
+    read_only: false
+    command:
+      - --docker_only=true
+      - --housekeeping_interval=30s
+      - --store_container_labels=false
+      - --whitelisted_container_labels=platform.app,platform.env,com.docker.compose.project,com.docker.compose.service
+      - --disable_metrics=percpu,sched,tcp,udp,advtcp,referenced_memory,cpu_topology,resctrl,hugetlb,process
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+    devices: [/dev/kmsg]
+    networks: [plat]
+    labels: {platform.app: cadvisor, platform.env: platform}
+
+  smartctl-exporter:
+    profiles: [smart]
+    image: prometheuscommunity/smartctl-exporter:v0.14.0
+    restart: unless-stopped
+    mem_limit: 48m
+    cpus: 0.2
+    # Necesita acceso a los dispositivos de bloque (SMART): es el unico servicio privilegiado
+    privileged: true
+    user: root
+    security_opt: [no-new-privileges:true]
+    networks: [plat]
+    labels: {platform.app: smartctl-exporter, platform.env: platform}
+
+  blackbox:
+    <<: *hardening
+    image: prom/blackbox-exporter:v0.27.0
+    mem_limit: 48m
+    cpus: 0.2
+    command: [--config.file=/etc/blackbox/blackbox.yml]
+    volumes:
+      - ./blackbox/blackbox.yml:/etc/blackbox/blackbox.yml:ro
+    networks: [plat, edge]
+    labels: {platform.app: blackbox, platform.env: platform}
+
+  alertmanager:
+    <<: *hardening
+    image: prom/alertmanager:v0.28.1
+    mem_limit: 64m
+    cpus: 0.2
+    user: '65534:65534'
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+      - --data.retention=120h
+    volumes:
+      - ./alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - ${DATA_DIR:-/srv/data/platform}/alertmanager:/alertmanager
+    secrets:
+      - alertmanager_webhook_secret
+    ports: ['127.0.0.1:9093:9093']
+    networks: [plat, edge]
+    labels: {platform.app: alertmanager, platform.env: platform}
+
+  ntfy:
+    <<: *hardening
+    profiles: [ntfy]
+    image: binwiederhier/ntfy:v2.14.0
+    mem_limit: 64m
+    cpus: 0.2
+    command: [serve]
+    environment:
+      NTFY_BASE_URL: ${NTFY_BASE_URL:-https://ntfy.int.example.com}
+      NTFY_CACHE_FILE: /var/cache/ntfy/cache.db
+      NTFY_AUTH_FILE: /var/cache/ntfy/auth.db
+      NTFY_AUTH_DEFAULT_ACCESS: deny-all
+      NTFY_BEHIND_PROXY: 'true'
+    volumes:
+      - ${DATA_DIR:-/srv/data/platform}/ntfy:/var/cache/ntfy
+    ports: ['127.0.0.1:2586:80']
+    networks: [plat]
+    labels: {platform.app: ntfy, platform.env: platform}
+
+  loki:
+    <<: *hardening
+    image: grafana/loki:3.5.1
+    mem_limit: 512m
+    cpus: 1.0
+    user: '10001:10001'
+    command: [-config.file=/etc/loki/loki.yaml]
+    volumes:
+      - ./loki/loki.yaml:/etc/loki/loki.yaml:ro
+      - ${DATA_DIR:-/srv/data/platform}/loki:/loki
+    networks: [plat]
+    labels: {platform.app: loki, platform.env: platform}
+
+  docker-socket-proxy:
+    <<: *hardening
+    image: tecnativa/docker-socket-proxy:0.3.0
+    read_only: false
+    mem_limit: 32m
+    cpus: 0.1
+    environment:
+      CONTAINERS: 1
+      POST: 0
+      EXEC: 0
+      IMAGES: 0
+      INFO: 0
+      # discovery.docker de Alloy lista las redes para etiquetar contenedores (solo lectura; POST sigue en 0)
+      NETWORKS: 1
+      VOLUMES: 0
+      SERVICES: 0
+      TASKS: 0
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks: [plat]
+    labels: {platform.app: docker-socket-proxy, platform.env: platform}
+
+  alloy:
+    <<: *hardening
+    image: grafana/alloy:v1.10.0
+    mem_limit: 256m
+    cpus: 0.5
+    # La imagen corre como root pero /var/lib/alloy es 0770 alloy:alloy; con cap_drop ALL root no puede entrar (sin DAC_OVERRIDE)
+    user: '473:473'
+    command:
+      - run
+      - /etc/alloy/config.alloy
+      - --storage.path=/var/lib/alloy/data
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --disable-reporting
+    volumes:
+      - ./alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - alloy-data:/var/lib/alloy/data
+    depends_on: [loki, docker-socket-proxy]
+    networks: [plat]
+    labels: {platform.app: alloy, platform.env: platform}
+
+  grafana:
+    <<: *hardening
+    image: grafana/grafana:12.1.0
+    mem_limit: 320m
+    cpus: 0.7
+    user: '472:472'
+    environment:
+      GF_SERVER_ROOT_URL: ${GRAFANA_ROOT_URL:-http://localhost:3000}
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana_admin_password
+      GF_SECURITY_COOKIE_SECURE: 'true'
+      GF_USERS_ALLOW_SIGN_UP: 'false'
+      GF_AUTH_ANONYMOUS_ENABLED: 'false'
+      GF_ANALYTICS_REPORTING_ENABLED: 'false'
+      GF_ANALYTICS_CHECK_FOR_UPDATES: 'false'
+      GF_NEWS_NEWS_FEED_ENABLED: 'false'
+      GF_PATHS_PROVISIONING: /etc/grafana/provisioning
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana-dashboards:ro
+      - ${DATA_DIR:-/srv/data/platform}/grafana:/var/lib/grafana
+    secrets:
+      - grafana_admin_password
+    ports: ['127.0.0.1:3000:3000']
+    depends_on: [prometheus, loki]
+    networks: [plat]
+    labels: {platform.app: grafana, platform.env: platform}
+
+volumes:
+  alloy-data:
+
+networks:
+  plat:
+    external: true
+  edge:
+    external: true
+
+secrets:
+  grafana_admin_password:
+    file: ${SECRETS_DIR:-/srv/secrets/platform}/grafana_admin_password
+  alertmanager_webhook_secret:
+    file: ${SECRETS_DIR:-/srv/secrets/platform}/alertmanager_webhook_secret

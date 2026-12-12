@@ -1,0 +1,11 @@
+[Unit]
+Description=Escaneo Trivy de las imagenes en ejecucion
+After=docker.service network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/platform-trivy-scan
+Nice=15
+IOSchedulingClass=idle
+TimeoutStartSec=3600

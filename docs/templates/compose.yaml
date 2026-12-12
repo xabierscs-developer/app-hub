@@ -1,0 +1,43 @@
+# Plantilla endurecida. Sustituye <app-id> y <APP>. Las imágenes llegan de GHCR por digest.
+name: <app-id>-${ENV:?Define ENV (pro|pre)}
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: '3'
+
+services:
+  app:
+    image: ${<APP>_IMAGE:?Define <APP>_IMAGE (repo@sha256:digest)}
+    restart: ${RESTART_POLICY:-unless-stopped}
+    user: '10001:10001'
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: ${APP_MEM_LIMIT:-512m}
+    cpus: ${APP_CPUS:-1.0}
+    pids_limit: 256
+    ports:
+      - '${APP_BIND:-127.0.0.1}:${APP_PORT:-8081}:8080'
+    networks: [front, edge]
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:8080/']
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    logging: *logging
+    labels:
+      platform.app: <app-id>
+      platform.env: ${ENV}
+      platform.component: app
+
+networks:
+  front:
+    name: <app-id>-${ENV}-front
+  edge:
+    name: ${EDGE_NETWORK:-edge}
+    external: true

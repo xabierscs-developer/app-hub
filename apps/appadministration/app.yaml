@@ -1,0 +1,23 @@
+id: appadministration
+name: Administración de aplicaciones
+repo: xabierscs-developer/mic-appadministration
+dependsOn: []
+environments:
+  pro:
+    project: appadministration
+    dir: .
+    files: [compose.yaml]
+    envFile: .env.pro
+    autostart: true
+    # La plataforma se despliega a sí misma: el executor NO la detiene/reinicia/pausa por la
+    # API normal (solo release controlado, ver docs/cicd.md).
+    selfManaged: true
+    capabilities: []
+    images:
+      - repo: ghcr.io/xabierscs-developer/mic-appadministration
+        variable: ADMIN_MIC_IMAGE
+      - repo: ghcr.io/xabierscs-developer/spa-appadministration
+        variable: ADMIN_SPA_IMAGE
+      - repo: ghcr.io/xabierscs-developer/exec-appadministration
+        variable: ADMIN_EXECUTOR_IMAGE
+    health: { services: [mic, executor, spa], timeoutSeconds: 240 }

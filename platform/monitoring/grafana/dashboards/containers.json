@@ -1,0 +1,210 @@
+{
+    "uid":  "containers",
+    "title":  "Contenedores por app y entorno",
+    "tags":  [
+                 "platform",
+                 "docker"
+             ],
+    "timezone":  "browser",
+    "schemaVersion":  39,
+    "version":  1,
+    "refresh":  "30s",
+    "time":  {
+                 "to":  "now",
+                 "from":  "now-6h"
+             },
+    "editable":  false,
+    "templating":  {
+                       "list":  [
+                                    {
+                                        "name":  "app",
+                                        "label":  "app",
+                                        "type":  "query",
+                                        "datasource":  {
+                                                           "type":  "prometheus",
+                                                           "uid":  "prometheus"
+                                                       },
+                                        "query":  {
+                                                      "refId":  "v",
+                                                      "query":  "label_values(container_last_seen{container_label_platform_app!=\"\"}, container_label_platform_app)"
+                                                  },
+                                        "definition":  "label_values(container_last_seen{container_label_platform_app!=\"\"}, container_label_platform_app)",
+                                        "refresh":  2,
+                                        "includeAll":  true,
+                                        "multi":  true,
+                                        "current":  {
+                                                        "text":  "All",
+                                                        "value":  "$__all"
+                                                    },
+                                        "allValue":  ".*",
+                                        "sort":  1
+                                    },
+                                    {
+                                        "name":  "env",
+                                        "label":  "env",
+                                        "type":  "query",
+                                        "datasource":  {
+                                                           "type":  "prometheus",
+                                                           "uid":  "prometheus"
+                                                       },
+                                        "query":  {
+                                                      "refId":  "v",
+                                                      "query":  "label_values(container_last_seen{container_label_platform_env!=\"\"}, container_label_platform_env)"
+                                                  },
+                                        "definition":  "label_values(container_last_seen{container_label_platform_env!=\"\"}, container_label_platform_env)",
+                                        "refresh":  2,
+                                        "includeAll":  true,
+                                        "multi":  true,
+                                        "current":  {
+                                                        "text":  "All",
+                                                        "value":  "$__all"
+                                                    },
+                                        "allValue":  ".*",
+                                        "sort":  1
+                                    }
+                                ]
+                   },
+    "panels":  [
+                   {
+                       "id":  1,
+                       "title":  "CPU por contenedor",
+                       "type":  "timeseries",
+                       "datasource":  {
+                                          "type":  "prometheus",
+                                          "uid":  "prometheus"
+                                      },
+                       "gridPos":  {
+                                       "y":  0,
+                                       "w":  12,
+                                       "x":  0,
+                                       "h":  8
+                                   },
+                       "targets":  [
+                                       {
+                                           "legendFormat":  "{{name}}",
+                                           "expr":  "sum by (name) (rate(container_cpu_usage_seconds_total{container_label_platform_app=~\"$app\",container_label_platform_env=~\"$env\"}[5m]))",
+                                           "refId":  "A"
+                                       }
+                                   ],
+                       "fieldConfig":  {
+                                           "defaults":  {
+                                                            "unit":  "short"
+                                                        },
+                                           "overrides":  [
+
+                                                         ]
+                                       }
+                   },
+                   {
+                       "id":  2,
+                       "title":  "Memoria por contenedor",
+                       "type":  "timeseries",
+                       "datasource":  {
+                                          "type":  "prometheus",
+                                          "uid":  "prometheus"
+                                      },
+                       "gridPos":  {
+                                       "y":  0,
+                                       "w":  12,
+                                       "x":  12,
+                                       "h":  8
+                                   },
+                       "targets":  [
+                                       {
+                                           "legendFormat":  "{{name}}",
+                                           "expr":  "container_memory_working_set_bytes{container_label_platform_app=~\"$app\",container_label_platform_env=~\"$env\"}",
+                                           "refId":  "A"
+                                       }
+                                   ],
+                       "fieldConfig":  {
+                                           "defaults":  {
+                                                            "unit":  "bytes"
+                                                        },
+                                           "overrides":  [
+
+                                                         ]
+                                       }
+                   },
+                   {
+                       "id":  3,
+                       "title":  "Red RX por contenedor",
+                       "type":  "timeseries",
+                       "datasource":  {
+                                          "type":  "prometheus",
+                                          "uid":  "prometheus"
+                                      },
+                       "gridPos":  {
+                                       "y":  8,
+                                       "w":  12,
+                                       "x":  0,
+                                       "h":  8
+                                   },
+                       "targets":  [
+                                       {
+                                           "legendFormat":  "{{name}}",
+                                           "expr":  "sum by (name) (rate(container_network_receive_bytes_total{container_label_platform_app=~\"$app\",container_label_platform_env=~\"$env\"}[5m]))",
+                                           "refId":  "A"
+                                       }
+                                   ],
+                       "fieldConfig":  {
+                                           "defaults":  {
+                                                            "unit":  "Bps"
+                                                        },
+                                           "overrides":  [
+
+                                                         ]
+                                       }
+                   },
+                   {
+                       "id":  4,
+                       "title":  "Reinicios (30 m)",
+                       "type":  "timeseries",
+                       "datasource":  {
+                                          "type":  "prometheus",
+                                          "uid":  "prometheus"
+                                      },
+                       "gridPos":  {
+                                       "y":  8,
+                                       "w":  12,
+                                       "x":  12,
+                                       "h":  8
+                                   },
+                       "targets":  [
+                                       {
+                                           "legendFormat":  "{{name}}",
+                                           "expr":  "changes(container_start_time_seconds{container_label_platform_app=~\"$app\",container_label_platform_env=~\"$env\"}[30m])",
+                                           "refId":  "A"
+                                       }
+                                   ],
+                       "fieldConfig":  {
+                                           "defaults":  {
+                                                            "unit":  "short"
+                                                        },
+                                           "overrides":  [
+
+                                                         ]
+                                       }
+                   },
+                   {
+                       "id":  5,
+                       "title":  "Logs",
+                       "type":  "logs",
+                       "datasource":  {
+                                          "type":  "loki",
+                                          "uid":  "loki"
+                                      },
+                       "gridPos":  {
+                                       "y":  16,
+                                       "w":  24,
+                                       "x":  0,
+                                       "h":  10
+                                   },
+                       "targets":  [
+                                       {
+                                           "refId":  "A",
+                                           "expr":  "{app=~\"$app\", env=~\"$env\"}"
+                                       }
+                                   ]
+                   }
+               ]
+}

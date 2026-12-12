@@ -1,0 +1,9 @@
+# Observabilidad: solo tailnet.
+grafana.{$INTERNAL_DOMAIN} {
+	bind {$TAILSCALE_IP}
+	import tls_cloudflare
+	import security_headers
+	import log_json
+	import tailnet_only
+	reverse_proxy grafana:3000
+}

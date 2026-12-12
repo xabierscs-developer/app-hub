@@ -1,0 +1,17 @@
+# Libreria PRE: solo tailnet. Si PRE esta apagado Caddy devuelve 502/503 (esperado).
+# Upstream = servicio `spa` del proyecto Compose libreria-pre (apps/libreria-punto-aparte), red `edge`, puerto 8080:
+# LIBRERIA_PRE_UPSTREAM=libreria-pre-spa-1:8080. La spa (nginx) sirve el frontend y proxea /api a `app`.
+libreria.pre.{$INTERNAL_DOMAIN} {
+	bind {$TAILSCALE_IP}
+	import tls_cloudflare
+	import security_headers
+	import compress
+	import log_json
+	import tailnet_only
+	reverse_proxy {$LIBRERIA_PRE_UPSTREAM} {
+		lb_try_duration 2s
+	}
+	handle_errors {
+		respond "PRE apagado o no disponible" 503
+	}
+}

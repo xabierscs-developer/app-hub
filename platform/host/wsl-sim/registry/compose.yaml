@@ -1,0 +1,13 @@
+name: registry-sim
+# Registro local de la simulacion (sustituye a GHCR). Solo loopback; "localhost:5000" es registro inseguro implicito en Docker.
+services:
+  registry:
+    image: registry:2
+    restart: unless-stopped
+    mem_limit: 128m
+    ports: ['127.0.0.1:5000:5000']
+    volumes:
+      - /srv/data/platform/registry-sim:/var/lib/registry
+    environment:
+      REGISTRY_STORAGE_DELETE_ENABLED: 'true'
+    labels: {platform.app: registry-sim, platform.env: platform}
