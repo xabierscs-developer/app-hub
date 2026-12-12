@@ -158,7 +158,8 @@ services:
       EXEC: 0
       IMAGES: 0
       INFO: 0
-      NETWORKS: 0
+      # discovery.docker de Alloy lista las redes para etiquetar contenedores (solo lectura; POST sigue en 0)
+      NETWORKS: 1
       VOLUMES: 0
       SERVICES: 0
       TASKS: 0
@@ -172,6 +173,8 @@ services:
     image: grafana/alloy:v1.10.0
     mem_limit: 256m
     cpus: 0.5
+    # La imagen corre como root pero /var/lib/alloy es 0770 alloy:alloy; con cap_drop ALL root no puede entrar (sin DAC_OVERRIDE)
+    user: '473:473'
     command:
       - run
       - /etc/alloy/config.alloy

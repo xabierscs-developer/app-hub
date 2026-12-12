@@ -14,6 +14,7 @@ WITH_FAIL2BAN=0
 WITH_CROWDSEC=0
 ENABLE_FIREWALL=0
 SRV=/srv
+DAEMON_JSON=""
 
 usage() {
   cat <<EOF
@@ -24,6 +25,7 @@ Uso: $0 --admin-user USER --admin-key-file FILE.pub [opciones]
   --with-crowdsec      instala CrowdSec desde su repo oficial
   --enable-firewall    activa nftables (HACERLO SOLO con Tailscale ya conectado)
   --srv DIR            raiz de datos (por defecto /srv)
+  --daemon-json FILE   daemon.json alterno (simulacion WSL: wsl-sim/docker/daemon.json); por defecto docker/daemon.json
 EOF
 }
 
@@ -40,6 +42,7 @@ while [[ $# -gt 0 ]]; do
     --with-crowdsec) WITH_CROWDSEC=1; shift ;;
     --enable-firewall) ENABLE_FIREWALL=1; shift ;;
     --srv) SRV="${2:?}"; shift 2 ;;
+    --daemon-json) DAEMON_JSON="${2:?}"; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *) usage; die "opcion desconocida: $1" ;;
   esac
@@ -66,7 +69,7 @@ install_file() { # origen destino modo
 log "Paquetes base"
 apt-get update -qq
 apt-get install -y -qq --no-install-recommends \
-  ca-certificates curl gnupg sudo git jq rsync unzip vim-tiny less htop iotop-nox \
+  ca-certificates curl gnupg sudo git jq rsync unzip vim-tiny less htop iotop-c \
   nftables unattended-upgrades apt-listchanges needrestart chrony \
   smartmontools lm-sensors restic gzip zstd openssh-server logrotate cron \
   apt-transport-https age
@@ -104,7 +107,8 @@ for d in pro pre platform; do install -d -m 0750 "$SRV/data/$d"; done
 install -d -m 0700 "$SRV/secrets"
 for d in pro pre platform; do install -d -m 0700 "$SRV/secrets/$d"; done
 install -d -m 0700 "$SRV/backups"
-install -d -m 0750 "$SRV/data/platform/textfile"
+# node_exporter (nobody) lee las metricas de backup/restore-test: el directorio debe ser atravesable (0755; los .prom son 0644)
+install -d -m 0755 "$SRV/data/platform/textfile"
 install -d -m 0750 /etc/platform
 # prometheus (nobody:65534), grafana (472), loki (10001) escriben en sus datos
 install -d -m 0750 -o 65534 -g 65534 "$SRV/data/platform/prometheus"
@@ -129,10 +133,12 @@ if ! command -v docker >/dev/null 2>&1 || ! docker compose version >/dev/null 2>
   apt-get update -qq
   apt-get install -y -qq docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 fi
+DAEMON_JSON="${DAEMON_JSON:-$HOST_DIR/docker/daemon.json}"
+[[ -r "$DAEMON_JSON" ]] || die "daemon.json no legible: $DAEMON_JSON"
 install -d -m 0755 /etc/docker
-if ! cmp -s "$HOST_DIR/docker/daemon.json" /etc/docker/daemon.json; then
-  log "Instalando daemon.json"
-  install -m 0644 "$HOST_DIR/docker/daemon.json" /etc/docker/daemon.json
+if ! cmp -s "$DAEMON_JSON" /etc/docker/daemon.json; then
+  log "Instalando daemon.json ($DAEMON_JSON)"
+  install -m 0644 "$DAEMON_JSON" /etc/docker/daemon.json
   systemctl restart docker
 fi
 systemctl enable --now docker

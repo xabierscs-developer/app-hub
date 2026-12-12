@@ -20,7 +20,9 @@ services:
       ACME_EMAIL: ${ACME_EMAIL:?Define ACME_EMAIL}
       PUBLIC_DOMAIN: ${PUBLIC_DOMAIN:?Define PUBLIC_DOMAIN}
       INTERNAL_DOMAIN: ${INTERNAL_DOMAIN:?Define INTERNAL_DOMAIN}
-      TAILSCALE_IP: ${TAILSCALE_IP:?Define TAILSCALE_IP}
+      # Los sites hacen `bind {$TAILSCALE_IP}`: dentro del contenedor (bridge) esa IP no existe y Caddy no arrancaria.
+      # Se escucha en 0.0.0.0 dentro del contenedor; el host solo publica 443 en la IP de Tailscale (ports, abajo).
+      TAILSCALE_IP: 0.0.0.0
       ADMIN_UPSTREAM: ${ADMIN_UPSTREAM:-appadministration-spa-1:8080}
       ADMIN_API_UPSTREAM: ${ADMIN_API_UPSTREAM:-appadministration-mic-1:8090}
       LIBRERIA_PRO_UPSTREAM: ${LIBRERIA_PRO_UPSTREAM:-libreria-pro-spa-1:8080}

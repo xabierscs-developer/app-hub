@@ -60,9 +60,13 @@ for dump in "${dumps[@]}"; do
       docker run -d --name "$cname" --network "$net" --label platform.env=pre \
         --cgroup-parent "$RESTORE_TEST_CGROUP_PARENT" --memory 768m --cap-drop ALL --cap-add CHOWN --cap-add SETUID --cap-add SETGID --cap-add DAC_OVERRIDE \
         -e MYSQL_ROOT_PASSWORD="$pw" "$RESTORE_TEST_MYSQL_IMAGE" >/dev/null
-      for _ in $(seq 1 60); do
-        docker exec -e MYSQL_PWD="$pw" "$cname" mysqladmin -uroot ping >/dev/null 2>&1 && break; sleep 2
+      # `mysqladmin ping` responde 0 tambien con el servidor temporal de la inicializacion (acceso denegado incluido): se
+      # espera a una consulta autenticada con la contrasena final, que solo funciona cuando arranca el servidor definitivo
+      ready=0
+      for _ in $(seq 1 90); do
+        docker exec -e MYSQL_PWD="$pw" "$cname" mysql -uroot -N -e "SELECT 1" >/dev/null 2>&1 && { ready=1; break; }; sleep 2
       done
+      [[ $ready -eq 1 ]] || { echo "MySQL de prueba no llego a estar listo" >&2; exit 1; }
       gunzip -c "$dump" | docker exec -i -e MYSQL_PWD="$pw" "$cname" mysql -uroot
       n="$(docker exec -e MYSQL_PWD="$pw" "$cname" mysql -uroot -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema NOT IN ('mysql','sys','information_schema','performance_schema')")"
       ;;

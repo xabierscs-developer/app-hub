@@ -7,6 +7,7 @@
 #   /srv/data/platform/appadministration           10001:10001 (mic: usuarios, auditoria, historial)
 #   /srv/data/platform/executor                    10002:10002 (executor: estado)
 #   /srv/data/platform/prometheus-targets          root, 0755  (file_sd; lo lee Prometheus como 65534)
+#   /srv/data/platform/textfile                    root, 0755  (metricas .prom de backup; las lee node_exporter como 65534)
 # Los secretos (/srv/secrets) los gestiona platform/secrets/secrets-sync.sh.
 set -euo pipefail
 
@@ -40,5 +41,6 @@ done
 mk 0750 10001:10001 "$SRV/data/platform/appadministration"
 mk 0750 10002:10002 "$SRV/data/platform/executor"
 mk 0755 0:0 "$SRV/data/platform/prometheus-targets"
+mk 0755 0:0 "$SRV/data/platform/textfile"   # node_exporter (nobody) lee backup.prom / restore_test.prom
 
 echo "[prepare-dirs] OK en $SRV/data (${ENVS})"

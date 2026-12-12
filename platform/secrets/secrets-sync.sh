@@ -6,6 +6,8 @@
 #   <env>/<app>/env.sops.env          dotenv cifrado           -> <dest>/.env
 #   <env>/<app>/.owner                (opcional, en claro) "uid:gid" propietario de los ficheros
 #   <env>/<app>/.mode                 (opcional, en claro) modo octal de los ficheros (defecto 0400; p. ej. 0440 con grupo compartido)
+#   <env>/<app>/.owner.<clave>        (opcional) propietario de UN fichero (sobrescribe .owner); igual .mode.<clave>
+#   <env>/_/                          (especial) sus ficheros van directos a <dest>/<env>/ (platform: /srv/secrets/platform/<clave>)
 # env = pro | pre | platform
 #
 # Uso: secrets-sync.sh --src DIR_REPO_SECRETOS [--dest /srv/secrets] [--env pro|pre|platform] [--app NOMBRE]
@@ -57,6 +59,7 @@ for envdir in "$SRC"/pro "$SRC"/pre "$SRC"/platform; do
     app="$(basename "$appdir")"
     [[ -z "$ONLY_APP" || "$ONLY_APP" == "$app" ]] || continue
     out="$DEST/$env_name/$app"
+    [[ "$app" == "_" ]] && out="$DEST/$env_name"   # directorio especial: ficheros planos en /srv/secrets/<env>/ (p. ej. platform)
     owner="root:root"
     [[ -r "$appdir/.owner" ]] && owner="$(tr -d '[:space:]' < "$appdir/.owner")"
     [[ "$owner" =~ ^[0-9a-z_-]+:[0-9a-z_-]+$ ]] || { echo "propietario invalido en $appdir/.owner" >&2; exit 1; }
@@ -70,8 +73,12 @@ for envdir in "$SRC"/pro "$SRC"/pre "$SRC"/platform; do
       [[ -e "$f" ]] || continue
       while IFS= read -r key; do
         [[ "$key" =~ ^[A-Za-z0-9_.-]+$ ]] || { echo "nombre de clave invalido '$key' en $f" >&2; exit 1; }
+        key_owner="$owner"; key_mode="$mode"
+        [[ -r "$appdir/.owner.$key" ]] && key_owner="$(tr -d '[:space:]' < "$appdir/.owner.$key")"
+        [[ -r "$appdir/.mode.$key" ]] && key_mode="$(tr -d '[:space:]' < "$appdir/.mode.$key")"
+        [[ "$key_owner" =~ ^[0-9a-z_-]+:[0-9a-z_-]+$ && "$key_mode" =~ ^[0-7]{3,4}$ ]] || { echo "propietario/modo invalido para $key" >&2; exit 1; }
         sops -d --output-type json "$f" | jq -j --arg k "$key" '.[$k] | if type=="string" then . else tostring end' \
-          | write_secret "$out/$key" "$owner" "$mode"
+          | write_secret "$out/$key" "$key_owner" "$key_mode"
         keep+=("$key")
         count=$((count + 1))
       done < <(sops -d --output-type json "$f" | jq -r 'keys[] | select(. != "sops")')
