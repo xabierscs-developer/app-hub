@@ -14,6 +14,10 @@ pro/appadministration/.owner  .mode              # "10001:10002" y "0440" (mic 1
 pre/...   platform/...                           # platform: grafana_admin_password, restic_password, ...
 ```
 
+`.owner.<clave>` / `.mode.<clave>` (opcionales) fijan propietario y modo de UN fichero y tienen prioridad sobre `.owner`/`.mode`.
+La carpeta especial `<env>/_/` escribe sus ficheros directamente en `/srv/secrets/<env>/` (para `platform`:
+`/srv/secrets/platform/grafana_admin_password`, `alertmanager_webhook_secret`, ... con propietarios distintos:
+`platform/_/.owner.grafana_admin_password` = `472:472`).
 ## Alta inicial
 
 ```bash
