@@ -3,3 +3,5 @@ services:
     restart: 'no'
   app:
     restart: 'no'
+  spa:
+    restart: 'no'

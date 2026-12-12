@@ -4,7 +4,7 @@ Infraestructura y contratos API de los proyectos del servidor Debian.
 
 ## Librería Punto Aparte
 
-El código vive en el repositorio `libreria-punto-aparte`, situado junto a `app-hub`. Su Dockerfile construye el frontend React dentro del backend Java 21. Compose ejecuta la aplicación y MySQL 8.4 con volúmenes independientes por entorno. El contrato se encuentra en `apps/libreria-punto-aparte/openapi.yaml`.
+El backend Java 21 vive en `libreria-punto-aparte` y la SPA React en `spa-libreriapuntoaparte`. Sitúa los dos repositorios junto a `app-hub`. Compose construye un contenedor para el backend, otro para la SPA con Nginx y un tercero para MySQL 8.4. Nginx sirve la interfaz y reenvía `/api/` al backend, conservando el host, las cookies y las descargas. Los volúmenes de datos son independientes por entorno. El contrato se encuentra en `apps/libreria-punto-aparte/openapi.yaml`.
 
 Desde `apps/libreria-punto-aparte`, copia `.env.pro.example` a `.env.pro` y `.env.pre.example` a `.env.pre`. Configura contraseñas distintas y aleatorias para cada entorno. Añade el dominio de Tailscale a `PAPELERIA_ALLOWED_HOSTS` cuando lo conozcas.
 
@@ -21,3 +21,11 @@ PRO escucha en `127.0.0.1:8081`, PRE en `127.0.0.1:8082`. Configura Tailscale Se
 Las copias de la aplicación usan `mysqldump` y se descargan como SQL. Para activar las copias programadas, configura `/backups` en Ajustes. Conserva una copia adicional fuera del servidor y verifica la restauración en PRE.
 
 Las bases SQLite existentes requieren una importación de datos a MySQL antes del cambio de producción. Conserva el fichero original y ensaya la importación en PRE.
+
+## Contrato de Librería compartido
+
+`apps/libreria-punto-aparte/openapi.yaml` es la fuente de los endpoints de Librería. El backend usa OpenAPI Generator para generar las interfaces Spring e implementarlas en sus controladores. La SPA genera el cliente TypeScript Fetch y los modelos y los importa desde `src/generated/app-hub`.
+
+Los dos proyectos fijan la misma revisión de app-hub. El backend la declara en `backend/pom.xml` y la SPA en `api-contract.json`. Las construcciones descargan esa revisión del contrato. Para cambiar la API, actualiza el contrato aquí y después la revisión en ambos consumidores. Las compilaciones y las pruebas detectan diferencias de rutas, parámetros y llamadas.
+
+`LIBRERIA_SOURCE` y `LIBRERIA_SPA_SOURCE` permiten elegir las carpetas de los checkouts. `LIBRERIA_IMAGE` y `LIBRERIA_SPA_IMAGE` permiten elegir las imágenes. El puerto público del entorno pertenece a la SPA. El backend y MySQL quedan dentro de la red de Compose.
