@@ -16,6 +16,7 @@ jobs:
           python-version: '3.12'
       - run: pip install openapi-spec-validator==0.7.2
       - run: python -m openapi_spec_validator apps/libreria-punto-aparte/openapi.yaml
+      - run: python -m openapi_spec_validator platform/openapi.yaml
       - name: Validate Compose for PRO and PRE
         working-directory: apps/libreria-punto-aparte
         env:

@@ -1,0 +1,308 @@
+openapi: 3.0.3
+info:
+  title: Administración de aplicaciones
+  version: 1.0.0
+  description: |
+    Contrato compartido por mic-appadministration y spa-appadministration.
+    Cada despliegue pertenece a una aplicación y un entorno independiente.
+    Las acciones conservan los volúmenes de datos. Se requiere una sesión de
+    administración válida y protección CSRF para las escrituras.
+servers:
+  - url: /api/administration/v1
+security:
+  - adminSession: []
+paths:
+  /apps:
+    get:
+      operationId: listApplications
+      summary: Listar aplicaciones con sus despliegues PRE y PRO
+      responses:
+        '200':
+          description: Catálogo de aplicaciones administrables
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Application'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /apps/{appId}/environments/{environment}:
+    parameters:
+      - $ref: '#/components/parameters/AppId'
+      - $ref: '#/components/parameters/Environment'
+    get:
+      operationId: getDeployment
+      summary: Consultar el estado observado de un despliegue
+      responses:
+        '200':
+          description: Estado del despliegue
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Deployment'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /apps/{appId}/environments/{environment}/operations:
+    parameters:
+      - $ref: '#/components/parameters/AppId'
+      - $ref: '#/components/parameters/Environment'
+    post:
+      operationId: createDeploymentOperation
+      summary: Arrancar, parar, reiniciar o apagar un despliegue
+      description: |
+        La operación se ejecuta en segundo plano. Solo se permite una operación
+        activa por despliegue. Idempotency-Key identifica un intento lógico y
+        sus reintentos durante al menos 24 horas, dentro del mismo administrador
+        y despliegue. Repetir clave y cuerpo devuelve la misma operación.
+        Reutilizar la clave con otro cuerpo devuelve 409. La comprobación de
+        idempotencia precede a la comprobación de operación activa.
+        El servidor registra el administrador autenticado que solicita la acción.
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: Token vinculado a la sesión de administración
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OperationRequest'
+      responses:
+        '202':
+          description: Operación aceptada o recuperada por idempotencia
+          headers:
+            Location:
+              description: URL de consulta de la operación
+              schema:
+                type: string
+                format: uri-reference
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Operation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Operación activa, estado incompatible con la acción o clave de idempotencia reutilizada con otro cuerpo
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /apps/{appId}/environments/{environment}/operations/{operationId}:
+    parameters:
+      - $ref: '#/components/parameters/AppId'
+      - $ref: '#/components/parameters/Environment'
+      - name: operationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      operationId: getDeploymentOperation
+      summary: Consultar el resultado de una operación del despliegue
+      responses:
+        '200':
+          description: Progreso o resultado final de la operación
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Operation'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+components:
+  securitySchemes:
+    adminSession:
+      type: apiKey
+      in: cookie
+      name: admin_session
+      description: Sesión de administrador mediante cookie Secure, HttpOnly y SameSite=Strict
+  parameters:
+    AppId:
+      name: appId
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$'
+        example: libreria-punto-aparte
+    Environment:
+      name: environment
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Environment'
+  schemas:
+    Environment:
+      type: string
+      enum: [pre, pro]
+    Application:
+      type: object
+      required: [id, name, deployments]
+      properties:
+        id:
+          type: string
+          example: libreria-punto-aparte
+        name:
+          type: string
+          example: Librería Punto Aparte
+        deployments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Deployment'
+    Deployment:
+      type: object
+      required: [appId, environment, state, services, observedAt]
+      properties:
+        appId:
+          type: string
+        environment:
+          $ref: '#/components/schemas/Environment'
+        state:
+          type: string
+          description: running con todos los servicios saludables, stopped con todos detenidos, degraded con estado parcial o unhealthy, unknown si no se puede observar
+          enum: [running, stopped, degraded, unknown]
+        services:
+          type: array
+          items:
+            type: object
+            required: [name, state]
+            properties:
+              name:
+                type: string
+                example: app
+              state:
+                type: string
+                enum: [running, starting, stopped, unhealthy, unknown]
+        observedAt:
+          type: string
+          format: date-time
+    OperationRequest:
+      type: object
+      additionalProperties: false
+      required: [action]
+      properties:
+        action:
+          type: string
+          enum: [start, stop, restart, shutdown]
+          description: |
+            start arranca todos los servicios del entorno y espera su salud.
+            stop detiene únicamente la aplicación y mantiene MySQL activo.
+            restart reinicia la aplicación y espera su salud, con MySQL saludable.
+            shutdown detiene la aplicación y MySQL conservando los volúmenes.
+            start, stop y shutdown aceptan estados ya alcanzados como éxito.
+            restart exige que la aplicación esté arrancada, en otro caso devuelve 409.
+    Operation:
+      type: object
+      required: [id, appId, environment, action, status, requestedBy, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        appId:
+          type: string
+        environment:
+          $ref: '#/components/schemas/Environment'
+        action:
+          type: string
+          enum: [start, stop, restart, shutdown]
+        status:
+          type: string
+          description: Transición de queued a running y después succeeded o failed. Un fallo parcial o tiempo agotado termina en failed y permite consultar el estado observado.
+          enum: [queued, running, succeeded, failed]
+        requestedBy:
+          type: string
+          description: Identificador del administrador autenticado
+        createdAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type: string
+          format: date-time
+          description: Presente cuando el estado es succeeded o failed
+        error:
+          $ref: '#/components/schemas/Problem'
+    Problem:
+      type: object
+      required: [type, title, status, detail]
+      properties:
+        type:
+          type: string
+          format: uri-reference
+        title:
+          type: string
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+        detail:
+          type: string
+        instance:
+          type: string
+          format: uri-reference
+  responses:
+    BadRequest:
+      description: Cuerpo, parámetros o cabeceras inválidos
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Unauthorized:
+      description: Sesión ausente o caducada
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Forbidden:
+      description: Permisos insuficientes o protección CSRF rechazada
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotFound:
+      description: Aplicación, entorno u operación inexistente en ese despliegue
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Unavailable:
+      description: Motor de administración temporalmente inaccesible
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'

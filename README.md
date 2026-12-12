@@ -2,6 +2,22 @@
 
 Infraestructura y contratos API de los proyectos del servidor Debian.
 
+## Administración de aplicaciones
+
+El contrato compartido está en `platform/openapi.yaml`. `mic-appadministration`
+implementa esta API y `spa-appadministration` la consume para mostrar PRE y PRO.
+La primera aplicación administrable es `libreria-punto-aparte`.
+
+Cada acción se dirige a una aplicación y un entorno. `start` arranca el conjunto,
+`stop` detiene la aplicación, `restart` reinicia la aplicación y `shutdown` detiene
+aplicación y MySQL. Las operaciones conservan los volúmenes y permiten consultar
+su resultado mediante el identificador devuelto y la cabecera `Location`.
+
+El servicio resolverá los despliegues desde un catálogo configurado. Para esta
+aplicación utilizará `libreria-pre` con `.env.pre`, `compose.yaml` y
+`compose.pre.yaml`, y `libreria-pro` con `.env.pro` y `compose.yaml`.
+La ruta base de la API es `/api/administration/v1`.
+
 ## Librería Punto Aparte
 
 El código vive en el repositorio `libreria-punto-aparte`, situado junto a `app-hub`. Su Dockerfile construye el frontend React dentro del backend Java 21. Compose ejecuta la aplicación y MySQL 8.4 con volúmenes independientes por entorno. El contrato se encuentra en `apps/libreria-punto-aparte/openapi.yaml`.
