@@ -2,10 +2,11 @@ openapi: 3.0.3
 info:
   title: Librería Punto Aparte
   version: 1.0.0
-  description: 'API de clientes, saldos prepago, movimientos, importaciones y administración.
-    Importes enteros en céntimos. Despliegue privado sobre MySQL. Las operaciones
-    de escritura requieren X-Requested-With: papeleria-ui. El host y el origen deben
-    estar permitidos en la configuración del servidor.'
+  description: 'API de clientes, saldos prepago, movimientos e importaciones sobre
+    MySQL. En el primer acceso se solicita el nombre del operario. POST /operators
+    registra o selecciona ese nombre y devuelve una cookie HttpOnly. Los movimientos
+    y la auditoría guardan el identificador estable y el nombre del operario. Las
+    escrituras requieren X-Requested-With: papeleria-ui y un host y origen permitidos.'
 servers:
 - url: http://localhost:8081/api/v1
   description: PRO local
@@ -29,7 +30,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host, origen o PIN no autorizado
+          description: Host u origen no autorizado
           content:
             application/problem+json:
               schema:
@@ -54,6 +55,12 @@ paths:
                 $ref: '#/components/schemas/Problem'
         '500':
           description: Error interno
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '428':
+          description: Es necesario indicar el operario
           content:
             application/problem+json:
               schema:
@@ -119,7 +126,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host, origen o PIN no autorizado
+          description: Host u origen no autorizado
           content:
             application/problem+json:
               schema:
@@ -144,6 +151,12 @@ paths:
                 $ref: '#/components/schemas/Problem'
         '500':
           description: Error interno
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '428':
+          description: Es necesario indicar el operario
           content:
             application/problem+json:
               schema:
@@ -181,7 +194,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host, origen o PIN no autorizado
+          description: Host u origen no autorizado
           content:
             application/problem+json:
               schema:
@@ -206,6 +219,12 @@ paths:
                 $ref: '#/components/schemas/Problem'
         '500':
           description: Error interno
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '428':
+          description: Es necesario indicar el operario
           content:
             application/problem+json:
               schema:
@@ -233,7 +252,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host, origen o PIN no autorizado
+          description: Host u origen no autorizado
           content:
             application/problem+json:
               schema:
@@ -258,6 +277,12 @@ paths:
                 $ref: '#/components/schemas/Problem'
         '500':
           description: Error interno
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '428':
+          description: Es necesario indicar el operario
           content:
             application/problem+json:
               schema:
@@ -285,7 +310,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host, origen o PIN no autorizado
+          description: Host u origen no autorizado
           content:
             application/problem+json:
               schema:
@@ -310,6 +335,12 @@ paths:
                 $ref: '#/components/schemas/Problem'
         '500':
           description: Error interno
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '428':
+          description: Es necesario indicar el operario
           content:
             application/problem+json:
               schema:
@@ -357,7 +388,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host, origen o PIN no autorizado
+          description: Host u origen no autorizado
           content:
             application/problem+json:
               schema:
@@ -386,8 +417,8 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
-        '423':
-          description: PIN bloqueado temporalmente
+        '428':
+          description: Es necesario indicar el operario
           content:
             application/problem+json:
               schema:
@@ -406,8 +437,6 @@ paths:
           type: string
           enum:
           - papeleria-ui
-      security:
-      - Pin: []
   /customers/{id}/reactivate:
     post:
       operationId: reactivateCustomer
@@ -425,7 +454,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host, origen o PIN no autorizado
+          description: Host u origen no autorizado
           content:
             application/problem+json:
               schema:
@@ -454,8 +483,8 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
-        '423':
-          description: PIN bloqueado temporalmente
+        '428':
+          description: Es necesario indicar el operario
           content:
             application/problem+json:
               schema:
@@ -474,8 +503,6 @@ paths:
           type: string
           enum:
           - papeleria-ui
-      security:
-      - Pin: []
   /customers/{id}/topups:
     post:
       operationId: createTopups
@@ -493,7 +520,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host, origen o PIN no autorizado
+          description: Host u origen no autorizado
           content:
             application/problem+json:
               schema:
@@ -534,6 +561,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/LedgerEntry'
+        '428':
+          description: Es necesario indicar el operario
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
       parameters:
       - name: id
         in: path
@@ -577,7 +610,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host, origen o PIN no autorizado
+          description: Host u origen no autorizado
           content:
             application/problem+json:
               schema:
@@ -618,6 +651,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/LedgerEntry'
+        '428':
+          description: Es necesario indicar el operario
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
       parameters:
       - name: id
         in: path
@@ -661,7 +700,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host, origen o PIN no autorizado
+          description: Host u origen no autorizado
           content:
             application/problem+json:
               schema:
@@ -702,8 +741,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/LedgerEntry'
-        '423':
-          description: PIN bloqueado temporalmente
+        '428':
+          description: Es necesario indicar el operario
           content:
             application/problem+json:
               schema:
@@ -734,8 +773,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RefundInput'
-      security:
-      - Pin: []
   /customers/{id}/adjustments:
     post:
       operationId: createAdjustments
@@ -753,7 +790,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host, origen o PIN no autorizado
+          description: Host u origen no autorizado
           content:
             application/problem+json:
               schema:
@@ -794,8 +831,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/LedgerEntry'
-        '423':
-          description: PIN bloqueado temporalmente
+        '428':
+          description: Es necesario indicar el operario
           content:
             application/problem+json:
               schema:
@@ -826,8 +863,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/AdjustInput'
-      security:
-      - Pin: []
   /ledger:
     get:
       operationId: listLedger
@@ -845,7 +880,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host, origen o PIN no autorizado
+          description: Host u origen no autorizado
           content:
             application/problem+json:
               schema:
@@ -870,6 +905,12 @@ paths:
                 $ref: '#/components/schemas/Problem'
         '500':
           description: Error interno
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '428':
+          description: Es necesario indicar el operario
           content:
             application/problem+json:
               schema:
@@ -946,7 +987,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host, origen o PIN no autorizado
+          description: Host u origen no autorizado
           content:
             application/problem+json:
               schema:
@@ -975,6 +1016,12 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        '428':
+          description: Es necesario indicar el operario
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
       parameters:
       - name: id
         in: path
@@ -999,7 +1046,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host, origen o PIN no autorizado
+          description: Host u origen no autorizado
           content:
             application/problem+json:
               schema:
@@ -1034,8 +1081,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/LedgerEntry'
-        '423':
-          description: PIN bloqueado temporalmente
+        '428':
+          description: Es necesario indicar el operario
           content:
             application/problem+json:
               schema:
@@ -1066,8 +1113,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ReasonInput'
-      security:
-      - Pin: []
   /ledger/{id}/receipt:
     get:
       operationId: getReceipt
@@ -1102,7 +1147,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host, origen o PIN no autorizado
+          description: Host u origen no autorizado
           content:
             application/problem+json:
               schema:
@@ -1127,6 +1172,12 @@ paths:
                 $ref: '#/components/schemas/Problem'
         '500':
           description: Error interno
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '428':
+          description: Es necesario indicar el operario
           content:
             application/problem+json:
               schema:
@@ -1155,7 +1206,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host, origen o PIN no autorizado
+          description: Host u origen no autorizado
           content:
             application/problem+json:
               schema:
@@ -1184,77 +1235,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
-  /security/pin:
-    post:
-      operationId: setPin
-      responses:
-        '200':
-          description: Operación completada
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  pinSet:
-                    type: boolean
-        '400':
-          description: Solicitud inválida
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-        '403':
-          description: Host, origen o PIN no autorizado
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-        '404':
-          description: Recurso inexistente
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-        '409':
-          description: Conflicto de versión, saldo o idempotencia
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-        '422':
-          description: Regla de negocio incumplida
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-        '500':
-          description: Error interno
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-        '423':
-          description: PIN bloqueado temporalmente
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-      parameters:
-      - name: X-Requested-With
-        in: header
-        required: true
-        schema:
-          type: string
-          enum:
-          - papeleria-ui
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/PinInput'
-      description: El primer PIN se crea sin currentPin. Cambiarlo requiere el PIN
-        actual.
+      security: []
   /settings:
     get:
       operationId: getSettings
@@ -1272,7 +1253,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host, origen o PIN no autorizado
+          description: Host u origen no autorizado
           content:
             application/problem+json:
               schema:
@@ -1297,6 +1278,12 @@ paths:
                 $ref: '#/components/schemas/Problem'
         '500':
           description: Error interno
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '428':
+          description: Es necesario indicar el operario
           content:
             application/problem+json:
               schema:
@@ -1317,7 +1304,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host, origen o PIN no autorizado
+          description: Host u origen no autorizado
           content:
             application/problem+json:
               schema:
@@ -1346,8 +1333,8 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
-        '423':
-          description: PIN bloqueado temporalmente
+        '428':
+          description: Es necesario indicar el operario
           content:
             application/problem+json:
               schema:
@@ -1366,8 +1353,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/Settings'
-      security:
-      - Pin: []
   /health:
     get:
       operationId: getHealth
@@ -1385,7 +1370,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host, origen o PIN no autorizado
+          description: Host u origen no autorizado
           content:
             application/problem+json:
               schema:
@@ -1414,6 +1399,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+      security: []
   /backup:
     get:
       operationId: getBackupStatus
@@ -1431,7 +1417,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host, origen o PIN no autorizado
+          description: Host u origen no autorizado
           content:
             application/problem+json:
               schema:
@@ -1456,6 +1442,12 @@ paths:
                 $ref: '#/components/schemas/Problem'
         '500':
           description: Error interno
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '428':
+          description: Es necesario indicar el operario
           content:
             application/problem+json:
               schema:
@@ -1480,7 +1472,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host, origen o PIN no autorizado
+          description: Host u origen no autorizado
           content:
             application/problem+json:
               schema:
@@ -1509,8 +1501,8 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
-        '423':
-          description: PIN bloqueado temporalmente
+        '428':
+          description: Es necesario indicar el operario
           content:
             application/problem+json:
               schema:
@@ -1523,8 +1515,6 @@ paths:
           type: string
           enum:
           - papeleria-ui
-      security:
-      - Pin: []
   /backup/download:
     post:
       operationId: downloadBackup
@@ -1543,7 +1533,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host, origen o PIN no autorizado
+          description: Host u origen no autorizado
           content:
             application/problem+json:
               schema:
@@ -1572,8 +1562,8 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
-        '423':
-          description: PIN bloqueado temporalmente
+        '428':
+          description: Es necesario indicar el operario
           content:
             application/problem+json:
               schema:
@@ -1586,8 +1576,6 @@ paths:
           type: string
           enum:
           - papeleria-ui
-      security:
-      - Pin: []
   /dashboard/summary:
     get:
       operationId: getDashboardSummary
@@ -1606,7 +1594,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host, origen o PIN no autorizado
+          description: Host u origen no autorizado
           content:
             application/problem+json:
               schema:
@@ -1631,6 +1619,12 @@ paths:
                 $ref: '#/components/schemas/Problem'
         '500':
           description: Error interno
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '428':
+          description: Es necesario indicar el operario
           content:
             application/problem+json:
               schema:
@@ -1668,7 +1662,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host, origen o PIN no autorizado
+          description: Host u origen no autorizado
           content:
             application/problem+json:
               schema:
@@ -1693,6 +1687,12 @@ paths:
                 $ref: '#/components/schemas/Problem'
         '500':
           description: Error interno
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '428':
+          description: Es necesario indicar el operario
           content:
             application/problem+json:
               schema:
@@ -1761,7 +1761,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host, origen o PIN no autorizado
+          description: Host u origen no autorizado
           content:
             application/problem+json:
               schema:
@@ -1786,6 +1786,12 @@ paths:
                 $ref: '#/components/schemas/Problem'
         '500':
           description: Error interno
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '428':
+          description: Es necesario indicar el operario
           content:
             application/problem+json:
               schema:
@@ -1868,7 +1874,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host, origen o PIN no autorizado
+          description: Host u origen no autorizado
           content:
             application/problem+json:
               schema:
@@ -1899,6 +1905,12 @@ paths:
                 $ref: '#/components/schemas/Problem'
         '413':
           description: El fichero supera 50 MB
+        '428':
+          description: Es necesario indicar el operario
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
       parameters:
       - name: X-Requested-With
         in: header
@@ -1943,7 +1955,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host, origen o PIN no autorizado
+          description: Host u origen no autorizado
           content:
             application/problem+json:
               schema:
@@ -1968,6 +1980,12 @@ paths:
                 $ref: '#/components/schemas/Problem'
         '500':
           description: Error interno
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '428':
+          description: Es necesario indicar el operario
           content:
             application/problem+json:
               schema:
@@ -1990,7 +2008,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host, origen o PIN no autorizado
+          description: Host u origen no autorizado
           content:
             application/problem+json:
               schema:
@@ -2015,6 +2033,12 @@ paths:
                 $ref: '#/components/schemas/Problem'
         '500':
           description: Error interno
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '428':
+          description: Es necesario indicar el operario
           content:
             application/problem+json:
               schema:
@@ -2050,7 +2074,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host, origen o PIN no autorizado
+          description: Host u origen no autorizado
           content:
             application/problem+json:
               schema:
@@ -2079,8 +2103,8 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
-        '423':
-          description: PIN bloqueado temporalmente
+        '428':
+          description: Es necesario indicar el operario
           content:
             application/problem+json:
               schema:
@@ -2091,11 +2115,6 @@ paths:
         required: true
         schema:
           type: string
-      - name: X-Pin
-        in: header
-        required: false
-        schema:
-          type: string
       - name: X-Requested-With
         in: header
         required: true
@@ -2103,7 +2122,6 @@ paths:
           type: string
           enum:
           - papeleria-ui
-      description: El PIN es obligatorio cuando la importación es de movimientos.
   /imports/{id}/errors.csv:
     get:
       operationId: downloadImportErrors
@@ -2122,7 +2140,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host, origen o PIN no autorizado
+          description: Host u origen no autorizado
           content:
             application/problem+json:
               schema:
@@ -2147,6 +2165,12 @@ paths:
                 $ref: '#/components/schemas/Problem'
         '500':
           description: Error interno
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '428':
+          description: Es necesario indicar el operario
           content:
             application/problem+json:
               schema:
@@ -2179,7 +2203,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host, origen o PIN no autorizado
+          description: Host u origen no autorizado
           content:
             application/problem+json:
               schema:
@@ -2208,6 +2232,12 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        '428':
+          description: Es necesario indicar el operario
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
       parameters:
       - name: file
         in: path
@@ -2216,6 +2246,43 @@ paths:
           type: string
       description: customers.csv, customers.xlsx, movements.csv o movements.xlsx.
         XLSX usa su MIME correspondiente.
+  /operators:
+    post:
+      operationId: identifyOperator
+      summary: Indicar o cambiar el operario del navegador
+      security: []
+      parameters:
+      - name: X-Requested-With
+        in: header
+        required: true
+        schema:
+          type: string
+          enum:
+          - papeleria-ui
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OperatorInput'
+      responses:
+        '200':
+          description: Operario seleccionado. La cookie se envía en las siguientes
+            peticiones y se sustituye al cambiar de operario.
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+              description: papeleria_operator=<UUID>; Path=/; Max-Age=31536000; HttpOnly;
+                SameSite=Lax. Secure en conexiones HTTPS.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '400':
+          description: Nombre inválido
+        '403':
+          description: Host, origen o cabecera de escritura no permitido
 components:
   schemas:
     Problem:
@@ -2231,9 +2298,6 @@ components:
           type: string
         code:
           type: string
-        retryAfterSeconds:
-          type: integer
-          format: int64
       required:
       - status
       - title
@@ -2386,7 +2450,8 @@ components:
           format: int64
           description: Importe con signo en céntimos. Debe ser distinto de cero.
           not:
-            enum: [0]
+            enum:
+            - 0
         note:
           type: string
           minLength: 1
@@ -2403,34 +2468,24 @@ components:
           maxLength: 500
       required:
       - reason
-    PinInput:
-      type: object
-      properties:
-        pin:
-          type: string
-          pattern: ^[0-9]{4,8}$
-        currentPin:
-          type: string
-          nullable: true
-      required:
-      - pin
     Settings:
       type: object
       additionalProperties:
         type: string
     Me:
       type: object
+      required:
+      - operatorRequired
       properties:
+        id:
+          type: string
+          format: uuid
         login:
           type: string
         name:
           type: string
-        pinSet:
+        operatorRequired:
           type: boolean
-      required:
-      - login
-      - name
-      - pinSet
     Suggestion:
       type: object
       properties:
@@ -2530,10 +2585,24 @@ components:
       - page
       - size
       - totals
+    OperatorInput:
+      type: object
+      required:
+      - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Nombre del operario. Se eliminan espacios exteriores y se agrupan
+            los espacios interiores. Los nombres iguales sin distinguir mayúsculas
+            reutilizan el registro existente.
   securitySchemes:
-    Pin:
+    OperatorCookie:
       type: apiKey
-      in: header
-      name: X-Pin
-      description: PIN de 4 a 8 dígitos para operaciones sensibles. El acceso general
-        se controla mediante la red privada y Tailscale.
+      in: cookie
+      name: papeleria_operator
+      description: Identificación por nombre declarada por el operario. Se establece
+        mediante POST /operators y se recuerda en el navegador durante un año.
+security:
+- OperatorCookie: []

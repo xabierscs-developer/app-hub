@@ -14,7 +14,7 @@ docker compose --env-file .env.pre -f compose.yaml -f compose.pre.yaml up -d --b
 docker compose --env-file .env.pre -f compose.yaml -f compose.pre.yaml stop
 ```
 
-PRO escucha en `127.0.0.1:8081`, PRE en `127.0.0.1:8082`. Configura Tailscale Serve en Debian para acceder mediante HTTPS. La aplicación conserva su modelo de acceso a través de la red privada y PIN para operaciones sensibles. El puerto MySQL se mantiene en la red de Compose.
+PRO escucha en `127.0.0.1:8081`, PRE en `127.0.0.1:8082`. Configura Tailscale Serve en Debian para acceder mediante HTTPS. Al abrir la aplicación se solicita el nombre del operario. Se recuerda en el navegador y puede cambiarse desde el menú lateral. Los nombres se guardan en la tabla users y se utilizan en los movimientos y la auditoría. El acceso sigue pasando por la red privada. El puerto MySQL se mantiene en la red de Compose.
 
 `stop` conserva los datos y PRE permanece detenido tras reiniciar el servidor. PRO se reinicia automáticamente. Los nombres de proyecto `libreria-pre` y `libreria-pro` aíslan sus redes y volúmenes.
 
