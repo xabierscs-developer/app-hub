@@ -1,0 +1,26 @@
+name: Validate contracts and deployment
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install openapi-spec-validator==0.7.2
+      - run: python -m openapi_spec_validator apps/libreria-punto-aparte/openapi.yaml
+      - name: Validate Compose for PRO and PRE
+        working-directory: apps/libreria-punto-aparte
+        env:
+          DB_PASSWORD: compose-validation-only
+          MYSQL_ROOT_PASSWORD: compose-validation-only
+        run: |
+          docker compose config --quiet
+          docker compose -f compose.yaml -f compose.pre.yaml config --quiet

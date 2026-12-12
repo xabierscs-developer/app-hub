@@ -1,0 +1,39 @@
+services:
+  mysql:
+    image: mysql:8.4
+    command: [--log-bin-trust-function-creators=1]
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: papeleria
+      MYSQL_USER: papeleria
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Define MYSQL_ROOT_PASSWORD}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: [CMD-SHELL, 'MYSQL_PWD="$$MYSQL_PASSWORD" mysql -h 127.0.0.1 -u "$$MYSQL_USER" "$$MYSQL_DATABASE" -e "SELECT 1"']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+  app:
+    image: ${LIBRERIA_IMAGE:-app-hub/libreria-punto-aparte:develop}
+    build:
+      context: ${LIBRERIA_SOURCE:-../../../libreria-punto-aparte}
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SERVER_ADDRESS: 0.0.0.0
+      DB_URL: jdbc:mysql://mysql:3306/papeleria?connectionTimeZone=UTC&rewriteBatchedStatements=true
+      DB_USER: papeleria
+      DB_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD}
+      PAPELERIA_ALLOWED_HOSTS: ${PAPELERIA_ALLOWED_HOSTS:-localhost:8080,127.0.0.1:8080,localhost:8081,127.0.0.1:8081}
+    ports:
+      - '127.0.0.1:${APP_PORT:-8081}:8080'
+    volumes:
+      - backups:/backups
+volumes:
+  mysql-data:
+  backups:

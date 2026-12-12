@@ -1,0 +1,5 @@
+services:
+  mysql:
+    restart: 'no'
+  app:
+    restart: 'no'
