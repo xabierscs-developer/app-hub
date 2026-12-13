@@ -6,8 +6,6 @@ Principio: se rota en el repo `app-hub-secrets` (SOPS), se sincroniza con `secre
 | Secreto | Frecuencia | Impacto |
 |---|---|---|
 | Contrasenas de BD / admin de apps | 6-12 meses o ante sospecha | reinicio de la app |
-| Token Cloudflare (DNS) | 12 meses | Caddy (renovaciones) |
-| Token del tunnel | ante sospecha | cloudflared |
 | `restic_password` | solo si se compromete | ver abajo |
 | Clave age | ante perdida de un dispositivo | re-cifrar todo |
 | Tokens de despliegue CI | 6 meses | GitHub Environments |
@@ -41,4 +39,4 @@ Orden: 1) ALTER USER con la nueva, 2) actualiza secreto + sync, 3) recrea app y 
 2. Instala la clave nueva en el servidor; `secrets-sync.sh` de nuevo.
 
 ## Compromiso confirmado
-Rota TODO lo accesible por el componente afectado, revoca en origen (Cloudflare, GitHub, Tailscale), revisa logs (`journalctl`, Loki) y `docker ps` por contenedores ajenos, y anota el incidente.
+Rota TODO lo accesible por el componente afectado, revoca en origen (GitHub, Tailscale), revisa logs (`journalctl`, Loki) y `docker ps` por contenedores ajenos, y anota el incidente.

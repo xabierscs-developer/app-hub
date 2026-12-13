@@ -34,4 +34,4 @@ Todo se puede operar por SSH con `docker compose` (ver `platform-up`). El panel 
 Aisla el host: `sudo tailscale down` y trabaja desde la consola (no pares nftables: abriria la entrada). Conserva logs (`journalctl --since -2d > /srv/backups/incidente.log`) y sigue `rotacion-de-secretos.md`.
 
 ## Que tener preparado (fuera del servidor)
-Contrasena de consola del admin, clave age y `restic_password` en gestor offline, acceso a la consola Tailscale, Cloudflare y GitHub (con 2FA y codigos de recuperacion).
+Contrasena de consola del admin, clave age y `restic_password` en gestor offline, acceso a la consola Tailscale y GitHub (con 2FA y codigos de recuperacion).

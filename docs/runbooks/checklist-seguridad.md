@@ -24,18 +24,17 @@ Revisalo tras instalar y cada trimestre. Cada punto lleva su comprobacion.
 - [ ] Imagenes fijadas por version/digest; ultimo informe Trivy sin criticos: `ls -t /srv/data/platform/trivy | head -1`
 
 ## Exposicion y TLS
-- [ ] Admin, Grafana y PRE solo desde tailnet: desde fuera de la tailnet `curl -sk https://admin.int.<dominio>` no conecta
-- [ ] Cabeceras de seguridad en la web publica: `curl -sI https://libreria.<dominio> | grep -Ei 'strict-transport|x-content-type|x-frame'`
+- [ ] Todo (panel, Grafana, finance, libreria) solo desde tailnet: desde fuera de la tailnet `curl -sk https://<TS_HOSTNAME>` y los puertos 3443/8443/8444/9443/9444 no conectan
+- [ ] Cabeceras de seguridad: `curl -sI https://<TS_HOSTNAME>:9443 | grep -Ei 'strict-transport|x-content-type|x-frame'` (desde la tailnet)
 - [ ] Rate limit activo: rafaga de 200 peticiones devuelve 429
 - [ ] Certificados validos > 14 dias (alertas `CertificateExpiringSoon` sin disparar)
-- [ ] Cloudflare: WAF/bot fight activos, token con permisos minimos (solo DNS de esa zona)
 - [ ] Tailscale: ACL por tags, aprobacion de dispositivos, MFA
 
 ## Secretos y accesos
 - [ ] Nada secreto en Git: `gitleaks detect` en app-hub y repos de app
 - [ ] Secretos distintos PRO/PRE; rotados segun `rotacion-de-secretos.md`
 - [ ] Clave age y `restic_password` guardadas fuera de linea; dos personas/dispositivos saben donde
-- [ ] 2FA en GitHub, Cloudflare, Tailscale y registrador del dominio
+- [ ] 2FA en GitHub y Tailscale
 
 ## Backups y monitorizacion
 - [ ] Backup < 25 h: Prometheus `time() - backup_last_success_timestamp`

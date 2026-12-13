@@ -46,7 +46,7 @@ Valida: `ENV=pro <APP>_IMAGE=x/y@sha256:<64 ceros> docker compose -f compose.yam
 2. Copia `dependabot.yml` y `CODEOWNERS` a `.github/`.
 3. Configura entornos, secretos y variables como en `docs/cicd.md` (§ Configuración).
 4. Crea los directorios/secretos en el servidor (`/srv/data/<env>/<id>`, `/srv/secrets/<env>/<id>`), con los propietarios que pida el compose (p. ej. MySQL `999:999`).
-5. Añade el sitio en `platform/edge/sites/` (Caddy) apuntando a `<proyecto>-<servicio>-1:<puerto>` en la red `edge`.
+5. Añade el sitio en `platform/edge/sites/` (Caddy) apuntando a `<proyecto>-<servicio>-1:<puerto>` en la red `edge`. Cada app tiene su propio puerto: declara `{$TS_HOSTNAME}:<puerto>` con `bind {$TAILSCALE_IP}` e `import tls_tailnet`, y publica ese puerto en `platform/edge/compose.yaml` (`${TAILSCALE_IP}:<puerto>:<puerto>`). Puertos usados: 443, 3443, 8443, 8444, 9443, 9444.
 6. Crea los tokens CI (`release:pre`, `release:pro`) para el nuevo `deploymentIds`.
 
 ## 4. Primer despliegue

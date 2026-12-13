@@ -28,10 +28,10 @@ push_and_record() { # id repo var
 docker compose -f "$HUB/platform/host/wsl-sim/registry/compose.yaml" up -d >/dev/null
 for _ in $(seq 1 30); do curl -fsS "http://$REG/v2/" >/dev/null 2>&1 && break; sleep 1; done
 
-# Caddy (xcaddy: cloudflare + ratelimit) con el Dockerfile de produccion; `compose up` no lo reconstruye si la imagen existe
+# Caddy (xcaddy: ratelimit) con el Dockerfile de produccion; `compose up` no lo reconstruye si la imagen existe
 if want caddy; then
-  docker build --network host -t app-hub/caddy-cf:2 "$HUB/platform/edge"
-  echo "[build] caddy -> app-hub/caddy-cf:2"
+  docker build --network host -t app-hub/caddy:2 "$HUB/platform/edge"
+  echo "[build] caddy -> app-hub/caddy:2"
 fi
 if want libreria-api; then
   docker build --network host -t "$NS/libreria-punto-aparte:$TAG" "$SRC/libreria-punto-aparte"

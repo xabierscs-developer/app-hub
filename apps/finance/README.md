@@ -1,6 +1,6 @@
 # finance
 
-Finanzas personales (id de catalogo `finance`). **Privada: solo tailnet**, no se publica por Cloudflare.
+Finanzas personales (id de catalogo `finance`). **Privada: solo tailnet** (sin exposicion publica).
 Contrato de la API propia: [`openapi.yaml`](openapi.yaml) (no usa ids de plataforma).
 
 ## Componentes
@@ -15,8 +15,8 @@ Repos: `mic-finance` (API) y `spa-finance` (frontend); cada uno despliega solo s
 
 | Entorno | Proyecto | `APP_PORT` | URL (tailnet) | Reinicio |
 |---|---|---|---|---|
-| PRO | `finance-pro` | 8083 | `https://finance.<INTERNAL_DOMAIN>` | `unless-stopped`, arranca con el sistema (`PRO_APPS`) |
-| PRE | `finance-pre` | 8084 | `https://finance.pre.<INTERNAL_DOMAIN>` | `no`, bajo demanda, `pre.slice` |
+| PRO | `finance-pro` | 8083 | `https://<TS_HOSTNAME>:8443` | `unless-stopped`, arranca con el sistema (`PRO_APPS`) |
+| PRE | `finance-pre` | 8084 | `https://<TS_HOSTNAME>:8444` | `no`, bajo demanda, `pre.slice` |
 
 ## Variables (`.env.pro` / `.env.pre`, desde `*.example`)
 
@@ -24,10 +24,13 @@ Repos: `mic-finance` (API) y `spa-finance` (frontend); cada uno despliega solo s
 |---|---|
 | `ENV` | `pro` / `pre` |
 | `FINANCE_API_IMAGE`, `FINANCE_SPA_IMAGE` | Imagenes por digest (las escribe el executor) |
-| `FINANCE_ORIGIN` | Origen exacto del navegador (`https://finance.<INTERNAL_DOMAIN>`; `finance.pre.` en PRE); la API lo usa para CSRF/CORS |
+| `FINANCE_ORIGIN` | Origen exacto del navegador (`https://<TS_HOSTNAME>:8443`; `:8444` en PRE); la API lo usa para CSRF/CORS |
 | `FINANCE_ADMIN_EMAIL` | Email del usuario administrador inicial |
 | `FINANCE_SEED_DEMO` | `false` en PRO. En PRE lo fuerza `compose.pre.yaml` a `true` |
 | `APP_BIND`, `APP_PORT`, `EDGE_NETWORK`, `DATA_DIR`, `SECRETS_DIR`, `RESTART_POLICY` | Como en el resto de apps |
+| `FINANCE_COOKIE_NAME` | Nombre de la cookie de sesion (defecto `finance_session`). En PRE lo fuerza `compose.pre.yaml` a `finance_pre_session` |
+
+Las cookies del navegador no aislan por puerto: PRO y PRE comparten host (`<TS_HOSTNAME>`), por eso cada entorno usa un nombre de cookie distinto y no se pisan la sesion.
 
 Fijas en el compose: `FINANCE_COOKIE_SECURE=true`, `FINANCE_BACKUP_DIR=/backups`, `FINANCE_MANAGEMENT_PORT=8081`, `DB_URL`, `DB_USER=finance`.
 
@@ -50,7 +53,7 @@ La contrasena de admin solo se usa para crear el usuario inicial; cambiala desde
 3. Anade `finance:finance-pro` a `PRO_APPS` y `FINANCE_PRO_UPSTREAM` / `FINANCE_PRE_UPSTREAM` en `/etc/platform/platform.env` (ver `platform.env.example`); recrea Caddy.
 4. Copia `prometheus-target.example.yml` a `/srv/data/platform/prometheus-targets/app-finance.yml`.
 5. Crea los tokens CI (`docs/cicd.md`): `release:pre` con `deploymentIds: ["finance:pre"]` y `release:pro` con `["finance:pro"]`.
-6. Push a `develop` en cada repo -> PRE; merge a `main` + aprobacion -> PRO. Comprueba `https://finance.pre.<INTERNAL_DOMAIN>/healthz`.
+6. Push a `develop` en cada repo -> PRE; merge a `main` + aprobacion -> PRO. Comprueba `https://<TS_HOSTNAME>:8444/healthz`.
 
 Desarrollo local: `compose.build.yaml` construye desde `../../../mic-finance` y `../../../spa-finance`.
 

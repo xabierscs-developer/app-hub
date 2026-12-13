@@ -1,6 +1,6 @@
 # Recuperacion ante desastres
 
-Antes de nada: ten a mano (fuera del servidor) la clave age, `restic_password`, token de Tailscale/Cloudflare y el repo `app-hub-secrets`. Sin clave age y sin password de restic no hay recuperacion.
+Antes de nada: ten a mano (fuera del servidor) la clave age, `restic_password`, token de Tailscale y el repo `app-hub-secrets`. Sin clave age y sin password de restic no hay recuperacion.
 
 | Escenario | Ruta |
 |---|---|

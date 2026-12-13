@@ -23,7 +23,6 @@ El servidor se reconstruye desde este repo + backup de datos + repo de secretos.
 ```mermaid
 flowchart LR
   GH[GitHub Actions + GHCR] -- tailnet, token CI --> CADDY
-  USR[Público] --> CF[Cloudflare Tunnel] --> CADDY
   ADM[Administrador] -- Tailscale --> CADDY
   subgraph Debian
     CADDY[Caddy] --> SPA[spa admin] --> MIC[mic API] --> EXE[executor] --> DK[(Docker)]
@@ -37,7 +36,7 @@ flowchart LR
 ```
 
 PRO arranca con el sistema; PRE (`libreria-pre`) solo bajo demanda y acotado por `pre.slice`. `mic` **no** monta
-`docker.sock`: solo el `executor` lo hace. El panel y Grafana solo se ven desde la tailnet.
+`docker.sock`: solo el `executor` lo hace. No hay exposicion publica: todo (panel, Grafana, finance, libreria) se ve solo desde la tailnet, con un nombre MagicDNS y un puerto por app (443 panel, 3443 Grafana, 8443/8444 finance PRO/PRE, 9443/9444 libreria PRO/PRE). Guia completa: [`docs/guia-despliegue.md`](docs/guia-despliegue.md).
 
 ## Documentación
 
@@ -61,17 +60,17 @@ Detalle y comprobaciones en [`instalacion-desde-cero.md`](docs/runbooks/instalac
 3. `sudo ./platform/host/bootstrap.sh --admin-user <usuario> --admin-key-file <clave.pub>` (Docker, Tailscale, directorios con propietarios vía `prepare-dirs.sh`).
 4. `sudo tailscale up --ssh=false --hostname=minipc --advertise-tags=tag:server`; anota `tailscale ip -4`.
 5. Prueba SSH por la IP Tailscale desde otro equipo, luego `sudo platform-ssh-lockdown` y `sudo systemctl restart nftables`.
-6. Edita `/etc/platform/platform.env` (dominios, `TAILSCALE_IP`, `PRO_APPS`, upstreams) y copia `restic.env.example` a `/etc/platform/restic.env`.
+6. Activa MagicDNS y HTTPS Certificates en la consola de Tailscale y edita `/etc/platform/platform.env` (`TS_HOSTNAME`, `TAILSCALE_IP`, `PRO_APPS`, upstreams) y copia `restic.env.example` a `/etc/platform/restic.env`.
 7. Secretos: `sudo ./platform/secrets/secrets-sync.sh --src /root/app-hub-secrets` (incluye `alertmanager_webhook_secret` = `webhook_secret`).
 8. Configura las apps: `apps/appadministration/.env.pro` y `apps/libreria-punto-aparte/.env.pro` desde sus `.env.*.example` (imágenes por digest, `DOCKER_GID`, `ADMIN_ORIGIN`).
 9. `sudo systemctl start platform` (redes `edge`/`plat`, monitorización, apps PRO, Caddy); copia las plantillas `platform/monitoring/prometheus-targets.example/*.yml` a `/srv/data/platform/prometheus-targets/`.
-10. Abre `https://admin.<INTERNAL_DOMAIN>` desde la tailnet e inicia sesión como `admin` con `admin_password`.
+10. Abre `https://<TS_HOSTNAME>` desde la tailnet e inicia sesión como `admin` con `admin_password`.
 
 ## Laboratorio en WSL2 (servidor simulado)
 
 [platform/host/wsl-sim/](platform/host/wsl-sim/README.md) convierte una distro WSL2 Debian en el servidor (bootstrap, monitorizacion,
 Caddy con TLS interno, apps PRO, PRE bajo demanda, backups, secretos SOPS) y usa Windows como cliente (ssh lab-server,
-https://admin.int.localtest.me:8443). Incluye el procedimiento exacto, las diferencias con un servidor real y como destruirlo.
+https://lab.localtest.me:7443). Incluye el procedimiento exacto, las diferencias con un servidor real y como destruirlo.
 
 ## Validación local
 

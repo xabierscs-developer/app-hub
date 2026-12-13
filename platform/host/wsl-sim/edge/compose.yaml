@@ -1,12 +1,12 @@
 name: edge
-# SIMULACION WSL2: mismo Caddy que produccion (imagen app-hub/caddy-cf:2 construida con ../../../edge/Dockerfile),
-# pero con snippets sim (tls internal, tailnet_only ampliado) y puerto 80 en loopback como sustituto de cloudflared.
+# SIMULACION WSL2: mismo Caddy que produccion (imagen app-hub/caddy:2 construida con ../../../edge/Dockerfile),
+# pero con snippets sim (tls internal, tailnet_only ampliado) y los mismos puertos que el edge real (el 443 se publica en SIM_ADMIN_PORT por estar ocupado).
 # Las sites de produccion (platform/edge/sites) se montan SIN cambios.
 services:
   caddy:
     build:
       context: ../../../edge
-    image: app-hub/caddy-cf:2
+    image: app-hub/caddy:2
     restart: unless-stopped
     mem_limit: 128m
     cpus: 1.0
@@ -17,9 +17,7 @@ services:
     security_opt: [no-new-privileges:true]
     tmpfs: [/tmp]
     environment:
-      ACME_EMAIL: ${ACME_EMAIL:?Define ACME_EMAIL}
-      PUBLIC_DOMAIN: ${PUBLIC_DOMAIN:?Define PUBLIC_DOMAIN}
-      INTERNAL_DOMAIN: ${INTERNAL_DOMAIN:?Define INTERNAL_DOMAIN}
+      TS_HOSTNAME: ${TS_HOSTNAME:?Define TS_HOSTNAME}
       # Dentro del contenedor se escucha en todas las interfaces; la publicacion del puerto limita el host a ${TAILSCALE_IP}
       TAILSCALE_IP: 0.0.0.0
       ADMIN_UPSTREAM: ${ADMIN_UPSTREAM:-appadministration-spa-1:8080}
@@ -29,9 +27,13 @@ services:
       FINANCE_PRO_UPSTREAM: ${FINANCE_PRO_UPSTREAM:-finance-pro-spa-1:8080}
       FINANCE_PRE_UPSTREAM: ${FINANCE_PRE_UPSTREAM:-finance-pre-spa-1:8080}
     ports:
-      # 443 del host esta ocupado en esta maquina (Tailscale de Windows, red mirrored): puerto HTTPS configurable
-      - '${TAILSCALE_IP}:${SIM_HTTPS_PORT:-443}:443/tcp'
-      - '127.0.0.1:80:80/tcp'
+      # 443 del host esta ocupado en esta maquina (Tailscale de Windows, red mirrored): el panel sale por SIM_ADMIN_PORT
+      - '${TAILSCALE_IP}:${SIM_ADMIN_PORT:-7443}:443/tcp'
+      - '${TAILSCALE_IP}:3443:3443/tcp'
+      - '${TAILSCALE_IP}:8443:8443/tcp'
+      - '${TAILSCALE_IP}:8444:8444/tcp'
+      - '${TAILSCALE_IP}:9443:9443/tcp'
+      - '${TAILSCALE_IP}:9444:9444/tcp'
     volumes:
       - ../../../edge/Caddyfile:/etc/caddy/Caddyfile:ro
       - ./snippets:/etc/caddy/snippets:ro

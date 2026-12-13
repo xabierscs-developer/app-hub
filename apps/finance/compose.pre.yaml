@@ -19,6 +19,7 @@ services:
     cpu_shares: 256
     environment:
       FINANCE_SEED_DEMO: 'true'
+      FINANCE_COOKIE_NAME: finance_pre_session
   spa:
     restart: 'no'
     cgroup_parent: pre.slice
