@@ -71,7 +71,7 @@ ip -br a                                     # confirma la IP
 ```
 
 Reserva en el router una **IP fija** para el servidor (reserva DHCP por MAC). No abras ningún puerto en el router: el
-acceso se hara solo por Tailscale (conexion saliente); no hay exposicion publica.
+acceso se hará solo por Tailscale (conexión saliente); no hay exposición pública.
 
 ### 1.4 Acceso SSH por clave
 
@@ -165,7 +165,7 @@ secreto: serán `TS_OAUTH_CLIENT_ID` y `TS_OAUTH_SECRET`.
 
 ### 2.4 MagicDNS, HTTPS y nombre del servidor
 
-No hay dominio propio ni exposicion publica: todo se sirve con UN nombre MagicDNS y UN PUERTO POR APP, solo en la tailnet.
+No hay dominio propio ni exposición pública: todo se sirve con UN nombre MagicDNS y UN PUERTO POR APP, solo en la tailnet.
 
 1. En la consola de Tailscale, **DNS**: activa **MagicDNS** y, en el mismo apartado, **HTTPS Certificates**. Sin esto Caddy no obtiene certificados.
 2. En el servidor averigua el nombre completo (sin punto final) y la IP:
@@ -173,7 +173,7 @@ No hay dominio propio ni exposicion publica: todo se sirve con UN nombre MagicDN
 ```bash
 tailscale status --json | jq -r .Self.DNSName | sed 's/\.$//'    # -> TS_HOSTNAME, p. ej. minipc.tail1234.ts.net
 tailscale ip -4                                                   # -> TAILSCALE_IP
-tailscale cert "$(tailscale status --json | jq -r .Self.DNSName | sed 's/\.$//')"   # prueba opcional de emision
+tailscale cert "$(tailscale status --json | jq -r .Self.DNSName | sed 's/\.$//')"   # prueba opcional de emisión
 ```
 
 3. Caddy pide los certificados al `tailscaled` del host con `get_certificate tailscale`: el compose del edge monta el
@@ -183,12 +183,12 @@ URLs y puertos (Caddy escucha en la IP de Tailscale):
 
 | App | URL | Origen / host que debe permitir la app |
 |---|---|---|
-| Panel de administracion (+ `/api`) | `https://<TS_HOSTNAME>` (443) | `ADMIN_ORIGIN=https://<TS_HOSTNAME>` |
+| Panel de administración (+ `/api`) | `https://<TS_HOSTNAME>` (443) | `ADMIN_ORIGIN=https://<TS_HOSTNAME>` |
 | Grafana | `https://<TS_HOSTNAME>:3443` | `GRAFANA_ROOT_URL=https://<TS_HOSTNAME>:3443` |
 | Finance PRO | `https://<TS_HOSTNAME>:8443` | `FINANCE_ORIGIN=https://<TS_HOSTNAME>:8443` |
 | Finance PRE | `https://<TS_HOSTNAME>:8444` | `FINANCE_ORIGIN=https://<TS_HOSTNAME>:8444` |
-| Libreria PRO | `https://<TS_HOSTNAME>:9443` | `PAPELERIA_ALLOWED_HOSTS=<TS_HOSTNAME>:9443` |
-| Libreria PRE | `https://<TS_HOSTNAME>:9444` | `PAPELERIA_ALLOWED_HOSTS=<TS_HOSTNAME>:9444` |
+| Librería PRO | `https://<TS_HOSTNAME>:9443` | `PAPELERIA_ALLOWED_HOSTS=<TS_HOSTNAME>:9443` |
+| Librería PRE | `https://<TS_HOSTNAME>:9444` | `PAPELERIA_ALLOWED_HOSTS=<TS_HOSTNAME>:9444` |
 
 > **Cookies.** Las cookies del navegador no aislan por puerto, y PRO y PRE comparten host. Cada app usa un nombre de
 > cookie distinto en PRE: finance con `FINANCE_COOKIE_NAME` (`finance_session` en PRO, `finance_pre_session` forzado en
@@ -197,6 +197,7 @@ URLs y puertos (Caddy escucha en la IP de Tailscale):
 > vuelven a compartir cookie (solo habría que volver a indicar el operario al cambiar de entorno).
 
 Valores para CI: `ADMIN_API_URL=https://<TS_HOSTNAME>/api/administration/v1`; `SMOKE_URL` = URL de la tabla de la app y entorno.
+
 ### 2.5 Configuración de la plataforma
 
 ```bash
@@ -222,7 +223,7 @@ sudo cp /srv/platform/platform/backup/restic.env.example /etc/platform/restic.en
 sudo chmod 0600 /etc/platform/restic.env && sudoedit /etc/platform/restic.env
 ```
 
-### 2.5 bis. Secretos: repo privado, SOPS y age
+### 2.6 Secretos: repo privado, SOPS y age
 
 Los secretos viven cifrados en un repositorio **privado** `app-hub-secrets`; el servidor los descifra a `/srv/secrets/`.
 
@@ -379,7 +380,8 @@ y `.mode` = `0440`. Luego `secrets-sync.sh`.
 ```bash
 cd /srv/platform/apps/libreria-punto-aparte
 sudo cp .env.pro.example .env.pro && sudo cp .env.pre.example .env.pre
-sudoedit .env.pro .env.pre            PAPELERIA_ALLOWED_HOSTS: <TS_HOSTNAME>:9443 (PRO) y <TS_HOSTNAME>:9444 (PRE)
+sudoedit .env.pro .env.pre
+#   PRO: PAPELERIA_ALLOWED_HOSTS=<TS_HOSTNAME>:9443      PRE: PAPELERIA_ALLOWED_HOSTS=<TS_HOSTNAME>:9444
 sudo cp prometheus-target.example.yml /srv/data/platform/prometheus-targets/app-libreria.yml
 ```
 
@@ -441,8 +443,25 @@ sudo reboot                           # al volver: plataforma y PRO arriba, PRE 
 systemctl list-timers | grep -E 'backup|trivy|prune'
 ```
 
-Desde fuera de la tailnet (p. ej. con Tailscale parado en el portatil) ninguna de las URLs de la secc. 2.4 debe responder: no hay exposicion publica, basta comprobar que nada abre fuera de la tailnet. El firewall (`nftables.conf`) no necesita cambios para los puertos 3443, 8443, 8444, 9443 y 9444: acepta todo lo que entra por `tailscale0` y descarta lo DNATeado de otras interfaces; Docker publica solo en `TAILSCALE_IP`.
+Desde fuera de la tailnet (p. ej. con Tailscale parado en el portátil) ninguna de las URLs de la secc. 2.4 debe responder:
+no hay exposición pública. El firewall (`nftables.conf`) no necesita cambios para los puertos 3443, 8443, 8444, 9443 y
+9444: acepta todo lo que entra por `tailscale0` y descarta lo DNATeado de otras interfaces; Docker publica solo en
+`TAILSCALE_IP`.
+
 Finance PRE trae datos de demostración: entra con `FINANCE_ADMIN_EMAIL` y la contraseña de `pre/finance/admin_password`.
+
+### Primera comprobación en el Debian: certificados de Tailscale
+
+Es lo único del edge que no se ha podido probar sin un servidor real. Tras `systemctl start platform`:
+
+```bash
+docker logs edge-caddy-1 --tail 50 | grep -iE 'tailscale|certificate|error'
+curl -vI https://<TS_HOSTNAME>/ 2>&1 | grep -iE 'subject|issuer|HTTP/'      # desde otro equipo de la tailnet
+```
+
+Si Caddy no consigue el certificado (`permission denied` o similar sobre `tailscaled.sock`), prueba en el host
+`sudo tailscale set --operator=root` y reinicia el edge (`docker restart edge-caddy-1`). Confirma también que
+**HTTPS Certificates** está activo en la consola de Tailscale (§2.4).
 
 ## 8. Problemas frecuentes
 
@@ -460,12 +479,14 @@ Finance PRE trae datos de demostración: entra con `FINANCE_ADMIN_EMAIL` y la co
 ser compatibles hacia atrás (expand/contract). El panel es autogestionado y su API normal no permite pararlo ni
 reiniciarlo; para emergencias usa `docker compose` directamente en el host o `DEPLOY_MODE=ssh scripts/deploy.sh`.
 
-## Migracion desde Cloudflare
-
-Si el servidor ya estaba desplegado con Cloudflare (DNS-01/Tunnel), sigue la seccion *Migracion desde Cloudflare* de `docs/runbooks/actualizacion-de-plataforma.md`.
-
 ## Puntos sin verificar
 
+- **Certificados de Tailscale en Caddy:** nunca se ha arrancado el edge con un `tailscaled` real. No está comprobado que
+  `get_certificate tailscale` obtenga el certificado desde el contenedor (`user: root`, `cap_drop: [ALL]`, socket montado).
+  Puede hacer falta `tailscale set --operator=root` o ajustar permisos del socket. Es lo primero que hay que probar en el
+  Debian (§7, «Primera comprobación»).
 - El healthcheck con `curl` de `app` en finance se copió del patrón de la librería y no se ha probado con la imagen real.
 - No se ha probado el Compose de finance con MySQL, API y SPA arrancados juntos.
+- No se ha comprobado en una instancia real que `PAPELERIA_OPERATOR_COOKIE` y `FINANCE_COOKIE_NAME` lleguen a la app.
+- La simulación en WSL (`platform/host/wsl-sim`) solo se ha validado en sintaxis, no se ha arrancado.
 - Los comandos de esta guía no se han ejecutado en un Debian real.
