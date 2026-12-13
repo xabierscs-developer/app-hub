@@ -1,9 +1,8 @@
 {
-	email {$ACME_EMAIL}
-	# Solo se confia en proxies de redes privadas (cloudflared en la red edge)
+	auto_https disable_redirects
+	# Solo se confia en proxies de redes privadas (red Docker; el acceso real llega por la tailnet)
 	servers {
 		trusted_proxies static private_ranges
-		client_ip_headers CF-Connecting-IP X-Forwarded-For
 	}
 	metrics
 	order rate_limit before basicauth

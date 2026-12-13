@@ -6,7 +6,7 @@ Punto de partida real: `app-hub` (contratos y Compose), `mic-appadministration` 
 
 1. **Un host, Docker Compose, sin orquestador.** Kubernetes no resuelve ningún problema que tengas hoy.
 2. **Todo es código** en `app-hub` (GitOps simple): el servidor se reconstruye desde Git + backup de datos + secretos.
-3. **Privado por defecto.** Solo sale a Internet lo que se declara público explícitamente.
+3. **Privado por defecto.** Sin exposicion publica: todo es accesible solo desde la tailnet.
 4. **Cada componente se añade cuando duele no tenerlo** (sección 13).
 5. **Contratos estables** (variables de entorno, S3, SQL, AMQP/NATS, OIDC, OpenTelemetry) para poder migrar a K3s/AWS sin reescribir aplicaciones.
 
@@ -15,20 +15,15 @@ Punto de partida real: `app-hub` (contratos y Compose), `mic-appadministration` 
 ```mermaid
 flowchart TB
   subgraph Internet
-    U[Usuarios publicos]
     GH[GitHub + Actions + GHCR]
     ADM[Tu portatil / movil]
   end
-  CF[Cloudflare DNS + Tunnel]
   TS[Tailscale]
-  U --> CF
   ADM --> TS
   GH -- runner sale hacia fuera --> RUN
 
   subgraph Debian[Mini PC Debian - nftables, SSH solo por clave y solo Tailscale]
-    CFD[cloudflared]
     CADDY[Caddy reverse proxy]
-    CF --> CFD --> CADDY
     TS --> CADDY
 
     subgraph net_edge[red edge]
@@ -87,13 +82,13 @@ flowchart TB
 | Necesidad | Elección | Por qué |
 |---|---|---|
 | Admin privado | **Tailscale** (ya lo usas) + ACLs/tags | Cero puertos abiertos, SSO, MagicDNS. Headscale si quieres 100% self-hosted más adelante |
-| Publicar apps a Internet | **Cloudflare Tunnel** (`cloudflared`) | No abres puertos, ocultas IP doméstica, WAF y rate-limit gratis, funciona tras CGNAT |
+| Exposicion | **Ninguna**: sin exposicion publica | Todo (panel, Grafana, apps PRO y PRE) es solo tailnet; sin tunnel, DNS externo ni dominio propio |
 | Reverse proxy | **Caddy** | HTTPS automático, config mínima, ~20 MB RAM |
-| DNS (Route 53) | **Cloudflare DNS** (externo) + DNS interno con MagicDNS / `*.lan.tudominio` | Un servidor DNS propio no aporta nada hoy. CoreDNS/PowerDNS solo con varios nodos |
+| DNS y certificados | **MagicDNS** + HTTPS Certificates de Tailscale (`tailscale cert`) | Un unico nombre `<host>.<tailnet>.ts.net`; los certificados los emite tailscaled y Caddy los obtiene por su socket (`get_certificate tailscale`) |
 
 Alternativas proxy: Traefik (autodescubrimiento por labels de Docker; útil si el panel crea apps dinámicamente, pero necesita acceso al socket → mayor riesgo; Caddy + ficheros generados por tu executor es más seguro), Nginx (más manual), NPM (GUI, poco auditable).
 
-Dominios: `*.pro.tudominio.com` (públicos vía tunnel) y `*.pre.int.tudominio.com` / `admin.int...` (solo Tailscale; certificados DNS-01 de Caddy con plugin Cloudflare).
+Nombres y puertos: un solo nombre MagicDNS (`TS_HOSTNAME`) y UN PUERTO POR APP, publicados solo en la IP de Tailscale: 443 panel, 3443 Grafana, 8443/8444 finance PRO/PRE, 9443/9444 libreria PRO/PRE. Ya no hay exposicion publica (se eliminaron el tunel y el DNS externos).
 
 ### 2.3 Equivalencias AWS
 
@@ -109,7 +104,7 @@ Dominios: `*.pro.tudominio.com` (públicos vía tunnel) y `*.pre.int.tudominio.c
 | Secrets Manager | **SOPS + age** (secretos cifrados en Git) → ficheros en `/srv/secrets` montados como Docker secrets | Ya | **OpenBao/Vault** cuando necesites rotación dinámica y auditoría fina. Infisical como alternativa con UI |
 | IAM | **Zitadel** o **Keycloak** (OIDC); roles en tu API | Cuando haya >1 usuario real o apps SaaS | Authelia (más ligero, solo forward-auth). Al principio: tu propio login + Tailscale ya es válido |
 | ECR | **Zot** (ligero, OCI) o **GHCR** | Ya: GHCR; registro local si quieres evitar descarga/subida | Docker `registry:2` (sin UI), Harbor (pesado, 2-3 GB RAM: no) |
-| Route 53 | Cloudflare DNS | Ya | Ver arriba |
+| Route 53 | MagicDNS de Tailscale | Ya | Ver arriba |
 
 ### 2.4 Lo que NO instalar todavía
 Kubernetes/K3s, Harbor, Kafka, Vault en HA, Ceph/Longhorn, ELK, Istio/service mesh, LocalStack en producción. LocalStack solo en tests de CI si alguna app usa SDK de AWS real.
@@ -120,14 +115,14 @@ Kubernetes/K3s, Harbor, Kafka, Vault en HA, Ceph/Longhorn, ELK, Istio/service me
 
 ```mermaid
 flowchart LR
-  edge[edge: Caddy, cloudflared]
+  edge[edge: Caddy]
   plat[plat: panel, API, executor, observabilidad]
   pro_front[pro_front] --- pro_back[pro_back internal]
   pre_front[pre_front] --- pre_back[pre_back internal]
   edge --> pro_front & pre_front & plat
 ```
 
-- `edge`: solo Caddy/cloudflared. Es la única red que ve el proxy.
+- `edge`: solo Caddy. Es la única red que ve el proxy.
 - `<app>_<env>_front`: contenedores que reciben tráfico del proxy (los web/API). Caddy se conecta aquí.
 - `<env>_back` con `internal: true`: BD, colas, S3. **Sin salida a Internet ni al host.**
 - `plat`: plataforma. Prometheus se conecta (como cliente) a las redes de métricas.
@@ -169,7 +164,7 @@ Reglas: volúmenes nombrados o bind a `/srv/data/<env>/<app>`; nunca datos dentr
 | Redes | `pro_*` | `pre_*` |
 | Datos | `/srv/data/pro` | `/srv/data/pre` |
 | Secretos | `/srv/secrets/pro` | `/srv/secrets/pre` |
-| Dominio | `app.tudominio.com` | `app.pre.int.tudominio.com` (solo Tailscale) |
+| URL (tailnet) | `https://<TS_HOSTNAME>:<puerto PRO>` | `https://<TS_HOSTNAME>:<puerto PRE>` |
 | Recursos | `restart: unless-stopped`, límites holgados, prioridad alta | `restart: "no"`, `mem_limit`/`cpus` bajos, `cpu_shares` menor, **cgroup slice** con tope global (p.ej. 30 % CPU / 4 GB) |
 | Arranque | Con el sistema | Solo bajo demanda; no arranca tras reinicio |
 | Credenciales externas (APIs de pago, SMTP) | Reales | Sandbox/falsas |
@@ -316,7 +311,7 @@ jobs:
           oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
           tags: tag:ci
       - run: |
-          curl -fsS -X POST https://admin.int.tudominio.com/api/administration/v1/deployments/app-pre/release \
+          curl -fsS -X POST https://<TS_HOSTNAME>/api/administration/v1/deployments/app-pre/release \
             -H "Authorization: Bearer ${{ secrets.DEPLOY_TOKEN_PRE }}" \
             -H "Idempotency-Key: ${{ github.sha }}" \
             -H 'Content-Type: application/json' \
@@ -337,7 +332,7 @@ jobs:
       - run: ./scripts/deploy.sh pro "${{ needs.image.outputs.digest }}"   # despliega, espera health, rollback si falla
 ```
 
-Ajustes: `deploy-pro` usa un token **distinto** y con permiso solo de `release` en PRO; el ACL de Tailscale limita `tag:ci` a `admin:443`.
+Ajustes: `deploy-pro` usa un token **distinto** y con permiso solo de `release` en PRO; el ACL de Tailscale limita `tag:ci` a los puertos 443, 8443, 8444, 9443 y 9444.
 
 ### 6.3 Self-hosted runner: cómo hacerlo sin comprometer PRO
 
@@ -357,7 +352,7 @@ Riesgo: un PR malicioso o una dependencia comprometida ejecuta código en tu má
 | App → eventos | NATS JetStream / RabbitMQ (`<env>_back`); eventos con esquema versionado (CloudEvents + JSON Schema/AsyncAPI) |
 | App → BD | Usuario por app con privilegios mínimos; esquema propio |
 | App → objetos | API S3 (Garage) con claves por app/bucket |
-| Webhooks entrantes | Cloudflare Tunnel → Caddy → endpoint con firma HMAC y rate-limit |
+| Webhooks entrantes | Solo desde la tailnet (sin exposicion publica) -> Caddy -> endpoint con firma HMAC y rate-limit |
 | Jobs / batch | Contenedor efímero lanzado por executor o scheduler; resultado en Loki |
 | Observabilidad | `/actuator/prometheus` (métricas) + logs JSON a stdout (Loki vía Alloy) + OTLP (trazas, opcional) |
 
@@ -373,19 +368,19 @@ Convención de los contratos de infraestructura de cada app (12-factor): config 
 - [ ] Imágenes: base mínima (distroless/temurin-jre-alpine), Trivy en CI y semanal sobre lo desplegado; Dependabot; fijar por digest.
 - [ ] Docker socket: nunca montado en apps; proxy filtrado o executor.
 - [ ] Secretos: SOPS+age; nada en variables de entorno visibles con `docker inspect` si es posible (usar archivos).
-- [ ] Público: Cloudflare (WAF, rate-limit, bot fight), Caddy `rate_limit`, cabeceras de seguridad, CORS estricto.
+- [ ] Sin exposicion publica: Caddy `rate_limit`, cabeceras de seguridad, CORS estricto.
 - [ ] Panel y BD **nunca** publicados; solo en Tailscale.
 - [ ] Auditoría: log append-only de operaciones del panel + `auditd` para `docker`/`ssh`/`sudo`.
 - [ ] Backups cifrados (restic), prueba de restauración trimestral.
 - [ ] Tailscale: ACL por tags, aprobación de dispositivos, key expiry activado en dispositivos de usuario (en el servidor puede desactivarse con tag).
-- [ ] 2FA en GitHub, Cloudflare, registrador de dominio; claves de acceso (passkeys).
+- [ ] 2FA en GitHub y Tailscale; claves de acceso (passkeys).
 
 ## 9. Consumo estimado (1 host, 16 GB RAM recomendado; 8 GB posible sin PRE simultáneo)
 
 | Componente | RAM | CPU en reposo | Disco |
 |---|---|---|---|
 | Debian + Docker | 0.5 GB | <2 % | 6 GB |
-| Caddy + cloudflared | 80 MB | ~0 | — |
+| Caddy | 80 MB | ~0 | — |
 | Tailscale | 40 MB | ~0 | — |
 | Prometheus (15 d) + node_exporter + cAdvisor | 400-600 MB | 2-4 % | 2-5 GB |
 | Loki + Alloy (14 d) | 300-500 MB | 2-3 % | 5-10 GB |
@@ -413,7 +408,7 @@ Métricas físicas: `node_exporter` (CPU, RAM, disco, red, uptime, `hwmon` tempe
 | Riesgo | Impacto | Mitigación |
 |---|---|---|
 | Un solo host/disco | Pérdida total | Backups 3-2-1; infra reproducible desde Git |
-| Corte de luz / conexión doméstica | PRO caído | SAI; Cloudflare tunnel reconecta solo; 4G de respaldo opcional; `restart` policies; apagado limpio por SAI (NUT) |
+| Corte de luz / conexión doméstica | PRO caído | SAI; Tailscale reconecta solo; 4G de respaldo opcional; `restart` policies; apagado limpio por SAI (NUT) |
 | Compromiso del panel → root | Total | Executor con allowlist, sin socket en la API, 2FA, solo tailnet |
 | Runner CI comprometido | PRO | Runners GitHub o efímeros aislados; despliegue pull por digest |
 | Docker publicando puertos saltando el firewall | Exposición | Bind a 127.0.0.1 + `DOCKER-USER` |
@@ -421,7 +416,7 @@ Métricas físicas: `node_exporter` (CPU, RAM, disco, red, uptime, `hwmon` tempe
 | Disco lleno (logs/imágenes) | Caída | Rotación (`json-file max-size`), retención Loki/Prom, `docker system prune` semanal, alerta al 80 % |
 | Migración de BD irreversible | Sin rollback | Expand/contract, backup previo automático |
 | Backup nunca probado | Falso confort | Restauración trimestral en PRE (automatizada) |
-| Tailscale/Cloudflare como dependencias | Pérdida de acceso | Acceso físico/consola; SSH LAN de emergencia; Headscale/WireGuard como plan B |
+| Tailscale como dependencia | Pérdida de acceso | Acceso físico/consola; SSH LAN de emergencia; Headscale/WireGuard como plan B |
 | PRE agota recursos de PRO | Degradación | cgroup slice con topes, prioridades, PRE apagado por defecto |
 | Datos personales (RGPD) en apps comerciales | Legal | Cifrado en reposo (LUKS) + en backup, registro de tratamientos |
 
@@ -458,7 +453,7 @@ restic check --read-data-subset=5%
 
 ```caddyfile
 {
-  email tu@correo.com
+  auto_https disable_redirects
   servers { trusted_proxies static private_ranges }
 }
 
@@ -471,18 +466,20 @@ restic check --read-data-subset=5%
   }
 }
 
-# Interno (solo accesible por Tailscale)
-admin.int.tudominio.com {
+# Panel (solo accesible por Tailscale, puerto 443)
+{$TS_HOSTNAME}:443 {
   import sec
-  tls { dns cloudflare {env.CF_API_TOKEN} }
+  tls { get_certificate tailscale }
   bind {env.TAILSCALE_IP}
   reverse_proxy panel:80
   handle_path /api/* { reverse_proxy api:8090 }
 }
 
-# Público (entra por cloudflared)
-app.tudominio.com {
+# Cada app, su puerto (solo tailnet)
+{$TS_HOSTNAME}:9443 {
   import sec
+  bind {$TAILSCALE_IP}
+  tls { get_certificate tailscale }
   reverse_proxy libreria-pro-spa-1:8080
 }
 ```
@@ -540,7 +537,7 @@ table inet filter {
   }
 }
 ```
-(Sin puertos 22/80/443 abiertos en la interfaz WAN: todo entra por Tailscale o por Cloudflare Tunnel, que es una conexión saliente.)
+(Sin puertos abiertos en la interfaz WAN: todo entra por Tailscale, que es una conexion saliente.)
 
 ### 12.4 Prometheus: alertas esenciales
 
@@ -568,7 +565,7 @@ Notificaciones: Alertmanager → **ntfy** (self-hosted, gratis) o Telegram.
 |---|---|---|
 | **0. Base** (1 fin de semana) | Debian, SSH por clave, nftables, unattended-upgrades, Docker, Tailscale, estructura `/srv`, repo `app-hub` | **Imprescindible** |
 | **1. Datos a salvo** | restic (disco externo + nube), volcados de BD, SOPS+age, prueba de restauración | **Imprescindible** (¡antes de producción real!) |
-| **2. Entrada** | Caddy + HTTPS, Cloudflare DNS/Tunnel para lo público, PRE/PRO separados por Compose y redes | **Imprescindible** |
+| **2. Entrada** | Caddy + HTTPS (certificados de Tailscale, un puerto por app), PRE/PRO separados por Compose y redes | **Imprescindible** |
 | **3. Observabilidad mínima** | node_exporter + cAdvisor + Prometheus + Grafana + Alertmanager→ntfy; luego Loki | **Imprescindible (versión ligera)** |
 | **4. CI/CD** | Workflows (test→build→Trivy→GHCR→PRE→aprobación→PRO), despliegue por digest, rollback | **Imprescindible** |
 | **5. Panel v2** | Executor + socket-proxy, historial, rollbacks, métricas/log en vivo (SSE), PRE on/off, RBAC y auditoría | **Imprescindible (es tu producto)** |
@@ -616,7 +613,7 @@ Debian real. **Nada de lo siguiente se ha probado todavía en un Debian físico/
 | Librería (api + spa + MySQL) | `apps/libreria-punto-aparte/compose*.yaml` | `config` OK PRO y PRE (`cgroup_parent: pre.slice`, red `edge`, etiquetas) |
 | Finance (api + spa + MySQL, solo tailnet) | `apps/finance/compose*.yaml`, `platform/edge/sites/finance-*.caddy` | `config` OK PRO y PRE; no arrancado (imagenes pendientes) |
 | Plantillas de targets Prometheus | `platform/monitoring/prometheus-targets.example/`, `apps/*/prometheus-target.example.yml` | YAML válido; no scrapeado |
-| Caddy (edge) | `platform/edge/` (`Caddyfile`, `sites/*.caddy`, `compose.yaml`) | `caddy validate` OK con la imagen xcaddy (`dns cloudflare`, `rate_limit`); SSE sin buffering ni compresión configurado, no probado en vivo |
+| Caddy (edge) | `platform/edge/` (`Caddyfile`, `sites/*.caddy`, `compose.yaml`) | `caddy validate` OK con la imagen xcaddy (`rate_limit`, `get_certificate tailscale`; sin tailscaled no se prueba la emision); SSE sin buffering ni compresión configurado, no probado en vivo |
 | Monitorización | `platform/monitoring/` | `promtool check rules` y `amtool check-config` OK; `compose config` OK |
 | Alertas hacia mic | `platform/monitoring/alertmanager/alertmanager.yml` | Bearer desde fichero; receptor ntfy documentado (comentado) |
 | Backup / restauración | `platform/backup/{backup,restore,restore-test}.sh`, timers | shellcheck limpio; volcado MySQL con `MYSQL_ROOT_PASSWORD_FILE` y Postgres; nunca ejecutado contra contenedores reales |
@@ -636,4 +633,4 @@ Debian real. **Nada de lo siguiente se ha probado todavía en un Debian físico/
 - Interoperabilidad mic ↔ executor ↔ spa en ejecución (healthchecks, SSE a través de Caddy y Tailscale, tokens), y `smoke_test.py`.
 - Alertmanager → mic con bearer (mic aún no lo implementa) y la plantilla `alertmanager` de ntfy.
 - Backup restic completo + `restore-test.sh`, y el endpoint de métricas `textfile`.
-- Cloudflare Tunnel, certificados DNS-01 y las reglas de rate limit.
+- Emision real de certificados por tailscaled desde el contenedor de Caddy (socket montado) y las reglas de rate limit.

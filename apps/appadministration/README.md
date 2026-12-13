@@ -83,7 +83,7 @@ Healthchecks: `mic` consulta `readiness` en 8092 (con `bash`, la imagen no trae 
 ## Prueba
 
 1. Local en el host: `curl -fsS http://127.0.0.1:8090/healthz` (spa) y `docker compose ... ps` con los tres `healthy`.
-2. Desde la tailnet: abre `https://admin.<INTERNAL_DOMAIN>`; inicia sesión como `admin` con `admin_password`.
+2. Desde la tailnet: abre `https://<TS_HOSTNAME>`; inicia sesión como `admin` con `admin_password`.
    `POST /session` acepta también `username` para usuarios creados en el panel.
 3. Comprueba que ves `libreria` (PRE y PRO) y que `GET /api/administration/v1/events` mantiene el stream abierto.
 4. Humo con contenedores temporales (no toca producción): construye las tres imágenes y ejecuta

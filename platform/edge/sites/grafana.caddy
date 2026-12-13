@@ -1,7 +1,7 @@
-# Observabilidad: solo tailnet.
-grafana.{$INTERNAL_DOMAIN} {
+# Observabilidad: solo tailnet (puerto 3443).
+{$TS_HOSTNAME}:3443 {
 	bind {$TAILSCALE_IP}
-	import tls_cloudflare
+	import tls_tailnet
 	import security_headers
 	import log_json
 	import tailnet_only

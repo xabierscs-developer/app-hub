@@ -6,7 +6,7 @@ este repo clonado en `/srv/platform` (la ruta es el supuesto base; `PLATFORM_ROO
 | Carpeta | Contenido |
 |---|---|
 | `host/` | `bootstrap.sh`, `prepare-dirs.sh` (datos y propietarios), sshd, nftables, apt, sysctl/limits/journald, `daemon.json`, units systemd (`pre.slice`, `platform.service`, prune, Trivy), `platform-up.sh` |
-| `edge/` | Caddy (xcaddy: dns cloudflare + ratelimit) y cloudflared (profile `tunnel`); `sites/*.caddy` |
+| `edge/` | Caddy (xcaddy: ratelimit; certificados de tailscaled); `sites/*.caddy`, un puerto por app |
 | `monitoring/` | Prometheus, node_exporter, cAdvisor, smartctl (profile `smart`), blackbox, Alertmanager, Loki, Alloy, Grafana, ntfy (profile `ntfy`) |
 | `backup/` | `backup.sh`, `restore.sh`, `restore-test.sh`, `restic.env.example`, timers |
 | `secrets/` | SOPS + age: `.sops.yaml`, `secrets-sync.sh`, `gen-secret.sh` |
@@ -18,12 +18,12 @@ Runbooks en `docs/runbooks/`.
 ## Supuestos
 
 - Debian 12 o 13, sin GUI, un host, Docker Engine 29 + Compose v2 desde el repo oficial.
-- Tailscale ya es la via de administracion; sshd y Caddy (443) solo escuchan en la IP de Tailscale.
-- Trafico publico solo por Cloudflare Tunnel hacia `http://caddy:80` en la red `edge` (puerto 80 no publicado).
+- Tailscale ya es la via de administracion; sshd y Caddy (443, 3443, 8443, 8444, 9443, 9444) solo escuchan en la IP de Tailscale.
+- No hay exposicion publica: todo el acceso es por la tailnet, con UN nombre MagicDNS (`TS_HOSTNAME`) y UN puerto por app. Los certificados los emite tailscaled (requiere MagicDNS y HTTPS Certificates activos) y Caddy los obtiene por el socket `/var/run/tailscale/tailscaled.sock` montado en el contenedor.
 - Redes externas `edge` y `plat` (las crea `platform-up`). Las apps deben unirse a `edge` para que Caddy y
   Prometheus las alcancen por nombre de contenedor (`edge/app-edge.override.example.yaml`).
 - Nombres de contenedor (proyecto Compose `<proyecto>-<servicio>-1`): panel `appadministration-spa-1:8080` (SPA) y
-  `appadministration-mic-1:8090` (API); libreria el servicio **spa**: `libreria-pro-spa-1:8080`, `libreria-pre-spa-1:8080`; finance (solo tailnet) servicio **spa**: `finance-pro-spa-1:8080`, `finance-pre-spa-1:8080` (`FINANCE_*_UPSTREAM`).
+  `appadministration-mic-1:8090` (API); libreria el servicio **spa**: `libreria-pro-spa-1:8080`, `libreria-pre-spa-1:8080`; finance servicio **spa**: `finance-pro-spa-1:8080`, `finance-pre-spa-1:8080` (`FINANCE_*_UPSTREAM`).
   Si cambian, ajusta `ADMIN_UPSTREAM`, `ADMIN_API_UPSTREAM`, `LIBRERIA_*_UPSTREAM` en `/etc/platform/platform.env`.
 - El repo de secretos es aparte y privado; nada secreto se versiona aqui.
 
@@ -43,7 +43,7 @@ Runbooks en `docs/runbooks/`.
 
 ## Variables (`/etc/platform/platform.env`, ver `host/platform.env.example`)
 
-`PLATFORM_ROOT`, `PUBLIC_DOMAIN`, `INTERNAL_DOMAIN`, `ACME_EMAIL`, `TAILSCALE_IP`, `PRO_APPS`
+`PLATFORM_ROOT`, `TS_HOSTNAME`, `TAILSCALE_IP`, `PRO_APPS`
 (`dir:proyecto ...`), `ADMIN_UPSTREAM`, `LIBRERIA_PRO_UPSTREAM`, `LIBRERIA_PRE_UPSTREAM`, `SECRETS_DIR`,
 `DATA_DIR`, `GRAFANA_ROOT_URL`. Backup: `/etc/platform/restic.env` (`backup/restic.env.example`).
 
@@ -51,8 +51,6 @@ Runbooks en `docs/runbooks/`.
 
 | Fichero | Propietario | Usado por |
 |---|---|---|
-| `cloudflare_api_token` (Zone.DNS edit) | root | Caddy (DNS-01) |
-| `cloudflared_tunnel_token` | root | cloudflared |
 | `grafana_admin_password` | 472:472 | Grafana |
 | `alertmanager_webhook_secret` | 65534:65534 (0400) | Alertmanager -> `Authorization: Bearer` hacia mic; mismo valor que `webhook_secret` de appadministration |
 | `restic_password` | root | backup |
@@ -89,5 +87,5 @@ o define `COMPOSE_PROFILES` en `/etc/platform/platform.env`.
 ```bash
 docker run --rm -v "$PWD/platform:/mnt:ro" koalaman/shellcheck:stable -x /mnt/host/*.sh /mnt/backup/*.sh /mnt/secrets/*.sh
 docker run --rm --entrypoint promtool -v "$PWD/platform/monitoring/prometheus:/p:ro" prom/prometheus:v3.5.0 check rules /p/rules/alerts.yml
-docker build -t app-hub/caddy-cf:2 platform/edge   # y caddy validate (ver runbook de actualizacion)
+docker build -t app-hub/caddy:2 platform/edge   # y caddy validate (ver runbook de actualizacion)
 ```

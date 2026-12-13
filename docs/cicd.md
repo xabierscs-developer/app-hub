@@ -53,8 +53,8 @@ El contrato exige formato UUID. `deploy.sh` lo deriva de `sha256(github.sha : en
 | `DEPLOY_TOKEN_PRE` | secreto | entorno `pre` | token CI con scope `release:pre` |
 | `DEPLOY_TOKEN_PRO` | secreto | entorno `production` | token CI con scope `release:pro` |
 | `HUB_READ_TOKEN` | secreto, opcional | repo | solo si app-hub es privado y el `GITHUB_TOKEN` no lo puede leer (PAT fine-grained, `contents:read` sobre app-hub) |
-| `ADMIN_API_URL` | variable | entorno | p. ej. `https://admin.<tailnet>.ts.net/api/administration/v1` |
-| `SMOKE_URL` | variable | entorno | URL base del despliegue (`https://libreria.pre.<dominio>`) |
+| `ADMIN_API_URL` | variable | entorno | `https://<TS_HOSTNAME>/api/administration/v1` (p. ej. `https://minipc.tail1234.ts.net/api/administration/v1`) |
+| `SMOKE_URL` | variable | entorno | URL base del despliegue, host MagicDNS + puerto de la app: finance pre `https://<TS_HOSTNAME>:8444`, pro `https://<TS_HOSTNAME>:8443`; libreria pre `https://<TS_HOSTNAME>:9444`, pro `https://<TS_HOSTNAME>:9443` |
 | `SMOKE_PATHS` | variable, opcional | entorno | rutas separadas por espacios (defecto `/`) |
 
 Los secretos de PRO viven **solo** en el entorno `production`: un job de `pre` o de un PR no puede leerlos.
@@ -67,11 +67,11 @@ Los secretos de PRO viven **solo** en el entorno `production`: un job de `pre` o
    {
      "tagOwners": { "tag:ci": ["autogroup:admin"], "tag:server": ["autogroup:admin"] },
      "acls": [
-       { "action": "accept", "src": ["tag:ci"], "dst": ["tag:server:443"] }
+       { "action": "accept", "src": ["tag:ci"], "dst": ["tag:server:443,8443,8444,9443,9444"] }
      ]
    }
    ```
-   `tag:ci` solo llega al puerto 443 del servidor (Caddy → admin). Nada de SSH.
+   `tag:ci` solo llega a los puertos 443 (API admin) y 8443/8444/9443/9444 (smoke test) del servidor (Caddy → admin). Nada de SSH.
 2. Settings → OAuth clients → *Generate*: scope **Keys → Auth keys: write**, tag `tag:ci`. Copia ID y secreto a los secretos `TS_OAUTH_CLIENT_ID` / `TS_OAUTH_SECRET`.
 3. El nodo de la acción es **efímero** (desaparece al acabar el job).
 

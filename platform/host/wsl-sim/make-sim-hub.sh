@@ -30,7 +30,7 @@ sed -i '/^  pre:/,/^    autostart:/ s/autostart: false/autostart: true/' "$SIM/a
 cat > "$SIM/apps/appadministration/.env.pro" <<EOF
 COMPOSE_PROJECT_NAME=appadministration
 APPHUB_HOST_PATH=$SIM
-ADMIN_ORIGIN=https://admin.int.localtest.me:8443
+ADMIN_ORIGIN=https://lab.localtest.me:7443
 ADMIN_HTTP_PORT=8090
 ADMIN_MIC_IMAGE=$ADMIN_MIC_IMAGE
 ADMIN_SPA_IMAGE=$ADMIN_SPA_IMAGE
@@ -42,7 +42,7 @@ EXECUTOR_URL=http://executor:8091
 DATA_DIR=/srv/data
 SECRETS_DIR=/srv/secrets
 EOF
-HOSTS="libreria.lab.localtest.me,libreria.pro.int.localtest.me:8443,libreria.pre.int.localtest.me:8443,libreria.pro.int.localtest.me,libreria.pre.int.localtest.me,localhost:8080,127.0.0.1:8080"
+HOSTS="lab.localtest.me:9443,lab.localtest.me:9444,localhost:8080,127.0.0.1:8080"
 for e in pro pre; do
   port=8081; restart=unless-stopped; [[ $e == pre ]] && { port=8082; restart=no; }
   cat > "$SIM/apps/libreria-punto-aparte/.env.$e" <<EOF

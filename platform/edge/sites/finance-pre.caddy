@@ -1,9 +1,9 @@
-# Finance PRE: SOLO tailnet (no se publica por Cloudflare). Si PRE esta apagado Caddy devuelve 502/503 (esperado).
+# Finance PRE: SOLO tailnet (puerto 8444). Si PRE esta apagado Caddy devuelve 502/503 (esperado).
 # Upstream = servicio `spa` del proyecto Compose finance-pre (apps/finance), red `edge`, puerto 8080:
 # FINANCE_PRE_UPSTREAM=finance-pre-spa-1:8080. La spa (nginx) sirve el frontend y proxea /api a `app`.
-finance.pre.{$INTERNAL_DOMAIN} {
+{$TS_HOSTNAME}:8444 {
 	bind {$TAILSCALE_IP}
-	import tls_cloudflare
+	import tls_tailnet
 	import security_headers
 	import compress
 	import log_json

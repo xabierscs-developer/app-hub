@@ -44,11 +44,10 @@
 	}
 }
 
-# TLS DNS-01 con Cloudflare (certificados validos sin exponer puerto 80)
-(tls_cloudflare) {
+# Certificados emitidos por tailscaled (socket del host montado en el contenedor)
+(tls_tailnet) {
 	tls {
-		dns cloudflare {file./run/secrets/cloudflare_api_token}
-		resolvers 1.1.1.1
+		get_certificate tailscale
 	}
 }
 

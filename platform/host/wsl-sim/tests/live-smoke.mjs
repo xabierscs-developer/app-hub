@@ -1,7 +1,7 @@
 // Smoke test REAL (navegador Edge/Chromium de Windows) contra el laboratorio WSL. No usa mocks.
 //   node live-smoke.mjs            (usa playwright-core de ..\spa-appadministration\node_modules)
 // Variables: LAB_PW_ROOT (ruta con node_modules/playwright-core), LAB_BROWSER_CHANNEL (msedge|chrome, defecto msedge),
-//            LAB_ADMIN_PASSWORD (o ~/.lab-server/credentials.txt), LAB_PORT (8443)
+//            LAB_ADMIN_PASSWORD (o ~/.lab-server/credentials.txt), LAB_PORT (7443, panel)
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -9,9 +9,10 @@ import { join } from 'node:path';
 
 const root = process.env.LAB_PW_ROOT ?? 'D:/server/spa-appadministration';
 const { chromium } = createRequire(join(root, 'package.json'))('playwright-core');
-const port = process.env.LAB_PORT ?? '8443';
-const ADMIN = `https://admin.int.localtest.me:${port}`;
-const LIBRERIA = `https://libreria.pro.int.localtest.me:${port}`;
+const port = process.env.LAB_PORT ?? '7443';
+const ADMIN = `https://lab.localtest.me:${port}`;
+const LIBRERIA_PORT = process.env.LAB_LIBRERIA_PORT ?? '9443';
+const LIBRERIA = `https://lab.localtest.me:${LIBRERIA_PORT}`;
 let password = process.env.LAB_ADMIN_PASSWORD;
 if (!password) {
   const cred = readFileSync(join(homedir(), '.lab-server', 'credentials.txt'), 'utf8');

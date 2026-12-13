@@ -1,25 +1,14 @@
-# Libreria PRO: publica via Cloudflare Tunnel (cloudflared -> http://caddy:80 dentro de la red edge).
-# Cloudflare termina TLS; el puerto 80 de Caddy NO esta publicado en el host.
+﻿# Libreria PRO: SOLO tailnet (puerto 9443). Ya no se publica en Internet.
 # Upstream = servicio `spa` del proyecto libreria-pro (red `edge`, puerto 8080): LIBRERIA_PRO_UPSTREAM=libreria-pro-spa-1:8080
-http://libreria.{$PUBLIC_DOMAIN} {
+{$TS_HOSTNAME}:9443 {
+	bind {$TAILSCALE_IP}
+	import tls_tailnet
 	import security_headers
 	import compress
 	import log_json
-	import ratelimit_public
-	@www host www.libreria.{$PUBLIC_DOMAIN}
-	redir @www https://libreria.{$PUBLIC_DOMAIN}{uri} permanent
+	import tailnet_only
 	reverse_proxy {$LIBRERIA_PRO_UPSTREAM} {
 		health_uri /
 		health_interval 30s
 	}
-}
-
-# Acceso interno a PRO por tailnet (diagnostico)
-libreria.pro.{$INTERNAL_DOMAIN} {
-	bind {$TAILSCALE_IP}
-	import tls_cloudflare
-	import security_headers
-	import log_json
-	import tailnet_only
-	reverse_proxy {$LIBRERIA_PRO_UPSTREAM}
 }

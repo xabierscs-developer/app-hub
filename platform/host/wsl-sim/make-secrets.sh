@@ -68,8 +68,6 @@ GRAFANA_PW="$(val platform _ grafana_admin_password 24)"
 put platform _ grafana_admin_password "$GRAFANA_PW"
 put platform _ alertmanager_webhook_secret "$WEBHOOK"
 put platform _ restic_password "$(val platform _ restic_password 32)"
-put platform _ cloudflare_api_token "sim-not-used-caddy-uses-tls-internal"
-put platform _ cloudflared_tunnel_token "sim-not-used-no-tunnel"
 meta platform _ .owner "0:0"; meta platform _ .mode 0400
 meta platform _ .owner.grafana_admin_password "472:472"
 meta platform _ .owner.alertmanager_webhook_secret "65534:65534"

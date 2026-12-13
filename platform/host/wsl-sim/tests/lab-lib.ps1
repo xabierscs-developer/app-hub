@@ -1,6 +1,6 @@
 # Utilidades de prueba del laboratorio WSL (cliente Windows). Dot-source: . .\lab-lib.ps1
 $Script:Lab = @{
-  Admin = 'https://admin.int.localtest.me:8443'
+  Admin = 'https://lab.localtest.me:7443'
   Ca    = Join-Path $HOME '.lab-server\caddy-root.crt'
   Jar   = Join-Path $env:TEMP 'lab-admin-cookies.txt'
   Cred  = Join-Path $HOME '.lab-server\credentials.txt'

@@ -5,7 +5,7 @@
 #
 # Modo api (defecto): usa la API de administración con el token CI (contrato 1.3.0: deployToken con scope
 #   release:<env>): POST /deployments/{app}:{env}/releases, GET de la operación (cabecera Location) y, si hace
-#   falta, POST .../rollback. Requiere ADMIN_API_URL (https://admin.<tailnet>/api/administration/v1) y DEPLOY_TOKEN.
+#   falta, POST .../rollback. Requiere ADMIN_API_URL (https://<TS_HOSTNAME>/api/administration/v1) y DEPLOY_TOKEN.
 #   Idempotency-Key = UUID determinista de sha256(GIT_SHA:env:repo-de-imagen) (reintentar el job no duplica).
 #   Rollback: el executor ya revierte solo una release fallida (Operation.rolledBackTo). El script solo pide un
 #   rollback explícito si la operación termina en failed SIN rolledBackTo, o si falla el smoke test posterior

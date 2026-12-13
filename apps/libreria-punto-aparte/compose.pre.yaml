@@ -16,6 +16,8 @@ services:
     mem_limit: 512m
     cpus: 0.75
     cpu_shares: 256
+    environment:
+      PAPELERIA_OPERATOR_COOKIE: papeleria_operator_pre
   spa:
     restart: 'no'
     cgroup_parent: pre.slice

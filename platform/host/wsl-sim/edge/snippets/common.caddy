@@ -45,9 +45,8 @@
 	}
 }
 
-# TLS DNS-01 con Cloudflare (certificados validos sin exponer puerto 80)
-(tls_cloudflare) {
-	# SIM: CA local de Caddy (sin Cloudflare DNS-01)
+# SIM: CA local de Caddy en lugar de los certificados de tailscaled
+(tls_tailnet) {
 	tls internal
 }
 

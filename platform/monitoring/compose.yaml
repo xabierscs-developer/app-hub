@@ -122,7 +122,7 @@ services:
     cpus: 0.2
     command: [serve]
     environment:
-      NTFY_BASE_URL: ${NTFY_BASE_URL:-https://ntfy.int.example.com}
+      NTFY_BASE_URL: ${NTFY_BASE_URL:-https://ntfy.invalid}
       NTFY_CACHE_FILE: /var/cache/ntfy/cache.db
       NTFY_AUTH_FILE: /var/cache/ntfy/auth.db
       NTFY_AUTH_DEFAULT_ACCESS: deny-all

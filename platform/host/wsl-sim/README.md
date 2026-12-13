@@ -5,7 +5,7 @@ compose de monitorizacion/apps, backup y secretos SOPS+age que en produccion) y 
 (el portatil del administrador). Todo lo que difiere de un servidor real esta aislado en esta carpeta y se activa
 con variables/flags; los ficheros de produccion no se bifurcan (ver "Cambios en produccion" al final).
 
-> Es una **simulacion**: sin Tailscale, sin firewall nftables cargado, sin Cloudflare, sin SAI/discos/sensores y con un
+> Es una **simulacion**: sin Tailscale, sin firewall nftables cargado, sin SAI/discos/sensores y con un
 > registro local en lugar de GHCR. La tabla de diferencias esta mas abajo.
 
 ## Que queda corriendo
@@ -24,11 +24,10 @@ URLs desde Windows (`*.localtest.me` resuelve a `127.0.0.1` por DNS publico; no 
 
 | URL | Servicio |
 |---|---|
-| `https://admin.int.localtest.me:8443/` | Panel (admin / `panel_admin_password`) |
-| `https://grafana.int.localtest.me:8443/` | Grafana (admin / `grafana_password`) |
-| `https://libreria.pro.int.localtest.me:8443/` | Libreria PRO por la "tailnet" |
-| `https://libreria.pre.int.localtest.me:8443/` | Libreria PRE (503 "PRE apagado" si esta apagado) |
-| `http://libreria.lab.localtest.me/` | Libreria PRO "publica" (el puerto 80 hace de cloudflared) |
+| `https://lab.localtest.me:7443/` | Panel (admin / `panel_admin_password`; en un servidor real es el 443) |
+| `https://lab.localtest.me:3443/` | Grafana (admin / `grafana_password`) |
+| `https://lab.localtest.me:8443/` / `:8444` | Finance PRO / PRE |
+| `https://lab.localtest.me:9443/` / `:9444` | Libreria PRO / PRE (503 "PRE apagado" si esta apagado) |
 | `http://127.0.0.1:9090` / `:9093` / `:3000` | Prometheus / Alertmanager / Grafana (diagnostico, solo loopback) |
 | `ssh lab-server` | `<usuario>@127.0.0.1:2222` con `~/.ssh/id_ed25519_lab` |
 
@@ -83,7 +82,7 @@ La CA de Caddy: `cat /srv/data/platform/caddy/data/caddy/pki/authorities/local/r
 ssh lab-server 'hostname; docker ps'
 $ca = "$HOME\.lab-server\caddy-root.crt"
 # --ssl-no-revoke: schannel (curl.exe de Windows) no puede consultar la revocacion de una CA local
-curl.exe --ssl-no-revoke --cacert $ca -I https://admin.int.localtest.me:8443/
+curl.exe --ssl-no-revoke --cacert $ca -I https://lab.localtest.me:7443/
 curl.exe http://127.0.0.1:9090/api/v1/targets          # targets UP
 . .\platform\host\wsl-sim\tests\lab-lib.ps1            # helpers de la API (login, CSRF, Idempotency-Key, esperar operaciones)
 Connect-LabAdmin; (Invoke-LabApi GET /environments).Body
@@ -111,10 +110,10 @@ PRO en la ultima imagen liberada (`platform-up` lee el override `images/<proyect
 
 | Tema | Servidor real | Simulacion WSL |
 |---|---|---|
-| Tailnet / acceso | Tailscale (`tailscale up`, IP 100.x), sshd y Caddy solo en esa IP, `platform-ssh-lockdown` | Sin Tailscale (requiere login interactivo). `TAILSCALE_IP=127.0.0.1`; red WSL `mirrored`: `localhost` de Windows llega a la distro. sshd en `127.0.0.1:2222`. Para pasar a real: `tailscale up`, `TAILSCALE_IP=<100.x>` en `platform.env`, quitar `PLATFORM_EDGE_DIR`/`SIM_HTTPS_PORT`, `platform-ssh-lockdown` |
+| Tailnet / acceso | Tailscale (`tailscale up`, IP 100.x), sshd y Caddy solo en esa IP, `platform-ssh-lockdown` | Sin Tailscale (requiere login interactivo). `TAILSCALE_IP=127.0.0.1`; red WSL `mirrored`: `localhost` de Windows llega a la distro. sshd en `127.0.0.1:2222`. Para pasar a real: `tailscale up`, `TAILSCALE_IP=<100.x>` en `platform.env`, quitar `PLATFORM_EDGE_DIR`/`SIM_ADMIN_PORT`, `platform-ssh-lockdown` |
 | Firewall | `nftables` (`host_fw`) con DROP entrante | **No cargado** (`nft -c` valida la sintaxis en bootstrap). En WSL mirrored el trafico de localhost entra por `loopback0` y la politica DROP cortaria SSH y Caddy; tampoco hay `tailscale0` |
-| Exposicion publica | `cloudflared` -> `http://caddy:80` | Sin tunel: el puerto 80 de Caddy en `127.0.0.1` hace de cloudflared (`libreria.lab.localtest.me`) |
-| TLS | DNS-01 Cloudflare (certificado valido) | `tls internal` (CA local de Caddy; hay que confiar en `root.crt`). HTTPS en `:8443` (el 443 de loopback esta ocupado en esta maquina, previsiblemente por Tailscale de Windows, y en modo mirrored se comparten puertos). Mismos `sites/*.caddy`, imagen Caddy construida con el Dockerfile de produccion |
+| Exposicion publica | Ninguna (solo tailnet) | Ninguna; mismos puertos en loopback |
+| TLS | Certificado de tailscaled (`get_certificate tailscale`) | `tls internal` (CA local de Caddy; hay que confiar en `root.crt`). El panel sale por `:7443` (el 443 de loopback esta ocupado en esta maquina, previsiblemente por Tailscale de Windows). Mismos `sites/*.caddy`, imagen Caddy construida con el Dockerfile de produccion; `TS_HOSTNAME=lab.localtest.me` |
 | `tailnet_only` | solo 100.64.0.0/10 y loopback | amplia a redes privadas (el origen llega NATeado por el bridge de Docker) |
 | Registro de imagenes | GHCR por digest (`ghcr_readonly`) | `registry:2` en `localhost:5000`; digests reales; hub alterno `/srv/platform-sim` con `app.yaml`/`EXECUTOR_REGISTRY` apuntando al registro; `libreria:pre` con `autostart: true` para que `activate` haga algo |
 | Docker | `userland-proxy: false` | `userland-proxy: true` (`wsl-sim/docker/daemon.json`): con DNAT puro `127.0.0.1:<puerto>` no responde en WSL mirrored. Contenedores en bridge **sin salida TCP a Internet** (limitacion de mirrored); los `docker build` usan `--network host`; plugins de Grafana no se descargan |

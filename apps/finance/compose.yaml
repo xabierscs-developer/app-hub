@@ -70,8 +70,9 @@ services:
       DB_URL: jdbc:mysql://mysql:3306/finance?connectionTimeZone=UTC&rewriteBatchedStatements=true
       DB_USER: finance
       DB_PASSWORD_FILE: /run/secrets/db_password
-      FINANCE_ORIGIN: ${FINANCE_ORIGIN:?Define FINANCE_ORIGIN (https://finance.<dominio interno>)}
+      FINANCE_ORIGIN: ${FINANCE_ORIGIN:?Define FINANCE_ORIGIN (https://<TS_HOSTNAME>:8443 en PRO, :8444 en PRE)}
       FINANCE_COOKIE_SECURE: 'true'
+      FINANCE_COOKIE_NAME: ${FINANCE_COOKIE_NAME:-finance_session}
       FINANCE_ADMIN_EMAIL: ${FINANCE_ADMIN_EMAIL:?Define FINANCE_ADMIN_EMAIL}
       FINANCE_ADMIN_PASSWORD_FILE: /run/secrets/admin_password
       FINANCE_SEED_DEMO: ${FINANCE_SEED_DEMO:-false}
