@@ -26,6 +26,8 @@ services:
       ADMIN_API_UPSTREAM: ${ADMIN_API_UPSTREAM:-appadministration-mic-1:8090}
       LIBRERIA_PRO_UPSTREAM: ${LIBRERIA_PRO_UPSTREAM:-libreria-pro-spa-1:8080}
       LIBRERIA_PRE_UPSTREAM: ${LIBRERIA_PRE_UPSTREAM:-libreria-pre-spa-1:8080}
+      FINANCE_PRO_UPSTREAM: ${FINANCE_PRO_UPSTREAM:-finance-pro-spa-1:8080}
+      FINANCE_PRE_UPSTREAM: ${FINANCE_PRE_UPSTREAM:-finance-pre-spa-1:8080}
     ports:
       # 443 del host esta ocupado en esta maquina (Tailscale de Windows, red mirrored): puerto HTTPS configurable
       - '${TAILSCALE_IP}:${SIM_HTTPS_PORT:-443}:443/tcp'

@@ -53,7 +53,7 @@ Valida: `ENV=pro <APP>_IMAGE=x/y@sha256:<64 ceros> docker compose -f compose.yam
 Push a `develop` → imagen en GHCR → deploy a PRE por la API. Comprueba en el panel y con `SMOKE_URL`. Merge a `main` → aprobación → PRO.
 
 ## Varios componentes (SPA + API)
-Declara una entrada `images[]` por repo/variable. Cada repo usa `app: <id>` y envía solo su imagen; el executor cambia únicamente su variable. Ejemplo: `libreria` (api + spa).
+Declara una entrada `images[]` por repo/variable. Cada repo usa `app: <id>` y envía solo su imagen; el executor cambia únicamente su variable. Ejemplos: `libreria` y `finance` (api + spa; `finance` es solo tailnet, ver `apps/finance/README.md`).
 
 ## Plataforma propia
 Si la app es la propia plataforma de administración, marca `selfManaged: true` (ver `docs/cicd.md`). El `exec-appadministration` tiene plantilla de workflow en `docs/templates/ci-cd-exec-appadministration.yaml` hasta que exista el repo.

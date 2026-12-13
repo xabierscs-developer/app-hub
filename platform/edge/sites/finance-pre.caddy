@@ -1,0 +1,18 @@
+# Finance PRE: SOLO tailnet (no se publica por Cloudflare). Si PRE esta apagado Caddy devuelve 502/503 (esperado).
+# Upstream = servicio `spa` del proyecto Compose finance-pre (apps/finance), red `edge`, puerto 8080:
+# FINANCE_PRE_UPSTREAM=finance-pre-spa-1:8080. La spa (nginx) sirve el frontend y proxea /api a `app`.
+finance.pre.{$INTERNAL_DOMAIN} {
+	bind {$TAILSCALE_IP}
+	import tls_cloudflare
+	import security_headers
+	import compress
+	import log_json
+	import tailnet_only
+	reverse_proxy {$FINANCE_PRE_UPSTREAM} {
+		health_uri /healthz
+		health_interval 30s
+	}
+	handle_errors {
+		respond "PRE apagado o no disponible" 503
+	}
+}

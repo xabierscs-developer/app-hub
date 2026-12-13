@@ -80,7 +80,7 @@ Con sesión de admin del panel (`POST /ci-tokens`, el secreto se muestra una sol
 ```json
 { "name": "github-actions-libreria-pre", "scopes": ["release:pre"], "expiresAt": "2027-06-01T00:00:00Z", "deploymentIds": ["libreria:pre"] }
 ```
-Crea **dos tokens separados**: uno `release:pre` limitado a `*:pre` y otro `release:pro` limitado a `libreria:pro` / `appadministration:pro`. Rota antes de `expiresAt`; revoca con `DELETE /ci-tokens/{id}`.
+Crea **dos tokens separados**: uno `release:pre` limitado a `*:pre` y otro `release:pro` limitado a `libreria:pro` / `finance:pro` / `appadministration:pro`. Rota antes de `expiresAt`; revoca con `DELETE /ci-tokens/{id}`.
 
 ### 3. GitHub Environments (en cada repo de aplicación)
 Settings → Environments:
