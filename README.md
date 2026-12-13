@@ -14,6 +14,8 @@ El servidor se reconstruye desde este repo + backup de datos + repo de secretos.
 | `exec-appadministration` | Executor (Go): único servicio con `docker.sock`; operaciones cerradas sobre el catálogo |
 | `libreria-punto-aparte` | API de la librería (Java 21 + MySQL 8.4); id de catálogo `libreria` |
 | `spa-libreriapuntoaparte` | Frontend de la librería (nginx) |
+| `mic-finance` | API de finanzas personales (Java 21 + MySQL 8.4); id de catalogo `finance`, solo tailnet. [`apps/finance/README.md`](apps/finance/README.md) |
+| `spa-finance` | Frontend de finance (nginx) |
 | `app-hub-secrets` (privado) | Secretos cifrados con SOPS + age; nada secreto vive aquí |
 
 ## Arquitectura
@@ -27,6 +29,7 @@ flowchart LR
     CADDY[Caddy] --> SPA[spa admin] --> MIC[mic API] --> EXE[executor] --> DK[(Docker)]
     CADDY --> MIC
     CADDY --> LSPA[libreria spa] --> LAPP[libreria app] --> DB[(MySQL)]
+    CADDY --> FSPA[finance spa] --> FAPP[finance app] --> FDB[(MySQL)]
     PROM[Prometheus + Alertmanager] -. scrape .-> MIC & LAPP
     PROM -- webhook bearer --> MIC
     BKP[restic backup] -. volcados .-> DB
@@ -43,10 +46,11 @@ PRO arranca con el sistema; PRE (`libreria-pre`) solo bajo demanda y acotado por
 - [`docs/apps.md`](docs/apps.md): añadir una aplicación nueva (catálogo, Compose, edge, tokens).
 - [`platform/README.md`](platform/README.md): host, edge, monitorización, backup, secretos, alertas.
 - [`apps/appadministration/README.md`](apps/appadministration/README.md): panel (spa + mic + executor).
+- [`apps/finance/README.md`](apps/finance/README.md): finanzas personales (spa + API + MySQL, solo tailnet).
 - Runbooks en [`docs/runbooks/`](docs/runbooks/): [instalación desde cero](docs/runbooks/instalacion-desde-cero.md),
   [actualización](docs/runbooks/actualizacion-de-plataforma.md), [rotación de secretos](docs/runbooks/rotacion-de-secretos.md),
   [recuperación ante desastres](docs/runbooks/recuperacion-ante-desastres.md), [acceso de emergencia](docs/runbooks/acceso-de-emergencia.md),
-  [checklist de seguridad](docs/runbooks/checklist-seguridad.md).
+  [checklist de seguridad](docs/runbooks/checklist-seguridad.md), [restauración de finance](docs/runbooks/restauracion-finance.md).
 
 ## Quickstart: de un Debian limpio al panel (10 pasos)
 

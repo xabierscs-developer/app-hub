@@ -20,6 +20,7 @@ jobs:
           python-version: '3.12'
       - run: pip install openapi-spec-validator==0.7.2
       - run: python -m openapi_spec_validator apps/libreria-punto-aparte/openapi.yaml
+      - run: python -m openapi_spec_validator apps/finance/openapi.yaml
       - run: python -m openapi_spec_validator platform/openapi.yaml
 
   compose:
@@ -27,6 +28,10 @@ jobs:
     env:
       LIBRERIA_API_IMAGE: ghcr.io/example/api@sha256:0000000000000000000000000000000000000000000000000000000000000000
       LIBRERIA_SPA_IMAGE: ghcr.io/example/spa@sha256:0000000000000000000000000000000000000000000000000000000000000000
+      FINANCE_API_IMAGE: ghcr.io/example/fapi@sha256:0000000000000000000000000000000000000000000000000000000000000000
+      FINANCE_SPA_IMAGE: ghcr.io/example/fspa@sha256:0000000000000000000000000000000000000000000000000000000000000000
+      FINANCE_ORIGIN: https://finance.example.com
+      FINANCE_ADMIN_EMAIL: admin@example.com
       ADMIN_MIC_IMAGE: ghcr.io/example/mic@sha256:0000000000000000000000000000000000000000000000000000000000000000
       ADMIN_SPA_IMAGE: ghcr.io/example/aspa@sha256:0000000000000000000000000000000000000000000000000000000000000000
       ADMIN_EXECUTOR_IMAGE: ghcr.io/example/exec@sha256:0000000000000000000000000000000000000000000000000000000000000000
@@ -47,6 +52,27 @@ jobs:
         env:
           ENV: pro
         run: docker compose -f compose.yaml -f compose.build.yaml config --quiet
+      - name: finance PRO
+        working-directory: apps/finance
+        env:
+          ENV: pro
+        run: docker compose -f compose.yaml config --quiet
+      - name: finance PRE
+        working-directory: apps/finance
+        env:
+          ENV: pre
+        run: docker compose -f compose.yaml -f compose.pre.yaml config --quiet
+      - name: finance desarrollo (build)
+        working-directory: apps/finance
+        env:
+          ENV: pro
+        run: docker compose -f compose.yaml -f compose.build.yaml config --quiet
+      - name: finance demo solo en PRE
+        working-directory: apps/finance
+        run: |
+          pro="$(ENV=pro docker compose -f compose.yaml config --format json | jq -r '.services.app.environment.FINANCE_SEED_DEMO')"
+          pre="$(ENV=pre docker compose -f compose.yaml -f compose.pre.yaml config --format json | jq -r '.services.app.environment.FINANCE_SEED_DEMO')"
+          [ "$pro" = "false" ] && [ "$pre" = "true" ] || { echo "FINANCE_SEED_DEMO pro=$pro pre=$pre"; exit 1; }
       - name: appadministration PRO
         working-directory: apps/appadministration
         env:
@@ -61,6 +87,9 @@ jobs:
           cd apps/libreria-punto-aparte
           published="$(docker compose -f compose.yaml config --format json | jq -r '[.services | to_entries[] | select(.value.ports != null) | .key] | sort | join(",")')"
           [ "$published" = "spa" ] || { echo "servicios con puertos: $published"; exit 1; }
+          cd ../finance
+          published="$(docker compose -f compose.yaml config --format json | jq -r '[.services | to_entries[] | select(.value.ports != null) | .key] | sort | join(",")')"
+          [ "$published" = "spa" ] || { echo "finance: servicios con puertos: $published"; exit 1; }
 
   catalog:
     runs-on: ubuntu-latest
@@ -85,4 +114,4 @@ jobs:
       - name: yamllint
         run: |
           pip install yamllint==1.35.1
-          yamllint -c .yamllint.yaml .github apps/appadministration apps/libreria-punto-aparte/compose*.yaml apps/*/app.yaml docs/templates
+          yamllint -c .yamllint.yaml .github apps/appadministration apps/libreria-punto-aparte/compose*.yaml apps/finance/compose*.yaml apps/*/app.yaml docs/templates

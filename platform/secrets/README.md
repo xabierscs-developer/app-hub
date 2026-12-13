@@ -11,6 +11,7 @@ pro/appadministration/admin_password.sops.yaml   # {admin_password: "..."} -> fi
 pro/libreria/db_password.sops.yaml               # id de catalogo (no la carpeta/repo): /srv/secrets/pro/libreria/
 pro/libreria/.owner  pro/libreria/.mode          # opcionales: "999:10001" y "0440" (mysql 999 y la API 10001 leen ambos)
 pro/appadministration/.owner  .mode              # "10001:10002" y "0440" (mic 10001 y executor 10002 leen executor_token)
+pro/finance/{db_password,db_root_password,admin_password}.sops.yaml   # /srv/secrets/pro/finance/ (.owner 999:10001, .mode 0440; .owner.admin_password 10001:10001, .mode.admin_password 0400)
 pre/...   platform/...                           # platform: grafana_admin_password, restic_password, ...
 ```
 
