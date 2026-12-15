@@ -69,7 +69,7 @@ jobs:
         id: meta
         run: |
           image="${IMAGE_INPUT,,}"
-          branch="$(printf '%s' "$REF_NAME" | tr '/' '-' | tr -c 'A-Za-z0-9._-\n' '-')"
+          branch="$(printf '%s' "$REF_NAME" | tr '/' '-' | tr -c 'A-Za-z0-9._\n-' '-')"
           {
             echo "image=${image}"
             echo "tags<<EOF"
