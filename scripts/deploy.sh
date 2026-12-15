@@ -6,7 +6,7 @@
 # Modo api (defecto): usa la API de administración con el token CI (contrato 1.3.0: deployToken con scope
 #   release:<env>): POST /deployments/{app}:{env}/releases, GET de la operación (cabecera Location) y, si hace
 #   falta, POST .../rollback. Requiere ADMIN_API_URL (https://<TS_HOSTNAME>/api/administration/v1) y DEPLOY_TOKEN.
-#   Idempotency-Key = UUID determinista de sha256(GIT_SHA:env:repo-de-imagen) (reintentar el job no duplica).
+#   Idempotency-Key = UUID de sha256(GIT_SHA:env:imagen:DEPLOY_REQUEST_ID); un reintento HTTP no duplica.
 #   Rollback: el executor ya revierte solo una release fallida (Operation.rolledBackTo). El script solo pide un
 #   rollback explícito si la operación termina en failed SIN rolledBackTo, o si falla el smoke test posterior
 #   (SMOKE_URL opcional; en CI el smoke y el rollback los hace el workflow con 'deploy.sh rollback').
@@ -14,7 +14,8 @@
 #   [APP_DIR=apps/<dir>] [HUB_PATH=/srv/platform]. Cambia las variables de imagen del .env.<env>,
 #   hace `compose up -d --wait` y restaura el .env anterior si falla.
 #
-# Otras variables: GIT_SHA, GIT_REF, RUN_URL, OP_TIMEOUT (segundos, defecto 600),
+# Otras variables: GIT_SHA, GIT_REF, RUN_URL, DEPLOY_REQUEST_ID (identidad de ejecución, opcional),
+# OP_TIMEOUT (segundos, defecto 600),
 # ROLLBACK_ON_FAILURE=0 para no revertir si falla (defecto 1), LOCK_RETRIES (defecto 30, 409 = operación activa).
 set -euo pipefail
 
@@ -160,7 +161,7 @@ deploy_api() {
     body="$(printf '{"image":"%s","gitSha":"%s","ref":"%s"%s}' "$img" "$git_sha" "$git_ref" \
       "${run_url:+,\"runUrl\":\"${run_url}\"}")"
     log "release ${deployment_id} <- ${img}"
-    if post_and_wait "/deployments/${deployment_id}/releases" "${git_sha}:${env_name}:${img%%@*}" "$body" "$lock_retries"; then
+    if post_and_wait "/deployments/${deployment_id}/releases" "${git_sha}:${env_name}:${img}:${DEPLOY_REQUEST_ID:-}" "$body" "$lock_retries"; then
       done_count=$((done_count + 1))
     else
       rc=1
@@ -244,7 +245,7 @@ rollback_api() {
   : "${DEPLOY_TOKEN:?Define DEPLOY_TOKEN}"
   local why="${1:-manual}"
   log "rollback ${deployment_id} a la release anterior (${why})"
-  post_and_wait "/deployments/${deployment_id}/rollback" "${idem_sha}:${env_name}:rollback:${why}" \
+  post_and_wait "/deployments/${deployment_id}/rollback" "${idem_sha}:${env_name}:rollback:${why}:${DEPLOY_REQUEST_ID:-}" \
     "$(printf '{"reason":"deploy.sh: %s"}' "$why")" "$lock_retries"
 }
 

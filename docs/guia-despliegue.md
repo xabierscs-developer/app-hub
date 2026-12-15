@@ -17,6 +17,7 @@ Complementa los runbooks de `docs/runbooks/` y los README de cada app; si algo d
 6. [Finance](#6-finance)
 7. [Primer despliegue y verificación](#7-primer-despliegue-y-verificación)
 8. [Problemas frecuentes](#8-problemas-frecuentes)
+9. [Probar ramas sin integrarlas](#9-probar-ramas-sin-integrarlas-en-develop)
 
 ## Orden recomendado
 
@@ -344,33 +345,19 @@ Rota antes de `expiresAt` y revoca desde el panel.
 Repos implicados: `mic-finance`, `spa-finance`, `libreria-punto-aparte`, `spa-libreriapuntoaparte`,
 `mic-appadministration`, `spa-appadministration` y `exec-appadministration`.
 
+Crea y protege primero los entornos en Settings → Environments según la [lista de configuración](manual-pre.md#configuración-manual-obligatoria-en-github). Conserva los revisores de production. Para AppAdministration configura únicamente production. No guardes credenciales de despliegue en el repositorio.
+
+Ejemplo para configurar un entorno PRE ya protegido. Los secretos se introducen cuando los solicite gh.
+
 ```bash
-ORG=<org>
-# $1=repo  $2=URL de PRE (vacío si no hay PRE)  $3=URL de PRO
-set_env () {
-  gh secret set TS_OAUTH_CLIENT_ID -R $ORG/$1
-  gh secret set TS_OAUTH_SECRET    -R $ORG/$1
-  gh api -X PUT repos/$ORG/$1/environments/production
-  gh variable set ADMIN_API_URL -R $ORG/$1 --env production --body "https://<TS_HOSTNAME>/api/administration/v1"
-  gh variable set SMOKE_URL     -R $ORG/$1 --env production --body "$3"
-  gh secret set DEPLOY_TOKEN_PRO -R $ORG/$1 --env production         # pega el token release:pro
-  if [ -n "$2" ]; then
-    gh api -X PUT repos/$ORG/$1/environments/pre
-    gh variable set ADMIN_API_URL -R $ORG/$1 --env pre --body "https://<TS_HOSTNAME>/api/administration/v1"
-    gh variable set SMOKE_URL     -R $ORG/$1 --env pre --body "$2"
-    gh secret set DEPLOY_TOKEN_PRE -R $ORG/$1 --env pre              # pega el token release:pre
-  fi
-}
-set_env mic-finance "https://<TS_HOSTNAME>:8444" "https://<TS_HOSTNAME>:8443"
-set_env spa-finance "https://<TS_HOSTNAME>:8444" "https://<TS_HOSTNAME>:8443"
-# libreria: set_env <repo> "https://<TS_HOSTNAME>:9444" "https://<TS_HOSTNAME>:9443"   (API y SPA)
+repo=xabierscs-developer/spa-finance
+gh variable set ADMIN_API_URL -R "$repo" --env pre --body "https://<TS_HOSTNAME>/api/administration/v1"
+gh variable set SMOKE_URL -R "$repo" --env pre --body "https://<TS_HOSTNAME>:8444"
+gh variable set SMOKE_PATHS -R "$repo" --env pre --body "/ /healthz"
+gh secret set TS_OAUTH_CLIENT_ID -R "$repo" --env pre
+gh secret set TS_OAUTH_SECRET -R "$repo" --env pre
+gh secret set DEPLOY_TOKEN_PRE -R "$repo" --env pre
 ```
-
-En la web de cada repo, **Settings → Environments**:
-
-- `production`: activa *Required reviewers* y restringe las ramas a `main` y `v*`.
-- `pre`: restringe las ramas a `develop`, `main` y `v*`.
-- Protección de `main`: PR obligatorio y checks `test` y `quality`.
 
 ## 5. Librería
 
@@ -416,12 +403,12 @@ Puertos publicados en loopback: 8083 (PRO) y 8084 (PRE).
 Despliegue: push a `develop` publica la imagen y despliega a PRE; merge a `main`, aprobación manual y despliegue a PRO.
 
 ```bash
-gh workflow run ci-cd -R <org>/mic-finance --ref develop
-gh workflow run ci-cd -R <org>/spa-finance --ref develop
-gh run watch -R <org>/mic-finance
+gh workflow run ci-cd.yaml -R xabierscs-developer/mic-finance --ref develop -f source-ref=develop
+# Espera el resultado de la API antes de iniciar la SPA.
+gh workflow run ci-cd.yaml -R xabierscs-developer/spa-finance --ref develop -f source-ref=develop
 ```
 
-Los dos repos de una misma app (API y SPA) despliegan en paralelo: uno puede recibir `409` y reintenta. Es normal.
+Para coordinar API y SPA espera el smoke de la primera antes de iniciar la segunda. Si coinciden operaciones el servidor responde con HTTP 409 y el script reintenta.
 
 Tras el primer PRO de cada app:
 
@@ -490,3 +477,9 @@ reiniciarlo; para emergencias usa `docker compose` directamente en el host o `DE
 - No se ha comprobado en una instancia real que `PAPELERIA_OPERATOR_COOKIE` y `FINANCE_COOKIE_NAME` lleguen a la app.
 - La simulación en WSL (`platform/host/wsl-sim`) solo se ha validado en sintaxis, no se ha arrancado.
 - Los comandos de esta guía no se han ejecutado en un Debian real.
+
+## 9. Probar ramas sin integrarlas en develop
+
+Ver [Desplegar ramas manualmente a PRE](manual-pre.md) para la configuración obligatoria y los pasos de UI/CLI. En Actions se selecciona **Use workflow from: develop** y `source-ref=feature/...`; los workflows privilegiados permanecen en la rama protegida. Se puede desplegar frontend o backend por separado y restaurar cada uno con `source-ref=develop`. Los cambios coordinados se aplican primero al backend compatible y después al frontend.
+
+Los secretos de Tailscale y deploy deben estar en los environments, con las restricciones documentadas; no ampliar las ramas de `pre` a features. Consultar el resumen de Actions y las releases del panel para conocer las versiones. Para rollback y promoción a PRO, seguir los procedimientos de la misma guía. Este flujo no crea PRE para AppAdministration.
