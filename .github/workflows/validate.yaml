@@ -21,6 +21,7 @@ jobs:
       - run: pip install openapi-spec-validator==0.7.2
       - run: python -m openapi_spec_validator apps/libreria-punto-aparte/openapi.yaml
       - run: python -m openapi_spec_validator apps/finance/openapi.yaml
+      - run: python -m openapi_spec_validator apps/gymtrackingai/openapi.yaml
       - run: python -m openapi_spec_validator platform/openapi.yaml
 
   compose:
@@ -30,6 +31,8 @@ jobs:
       LIBRERIA_SPA_IMAGE: ghcr.io/example/spa@sha256:0000000000000000000000000000000000000000000000000000000000000000
       FINANCE_API_IMAGE: ghcr.io/example/fapi@sha256:0000000000000000000000000000000000000000000000000000000000000000
       FINANCE_SPA_IMAGE: ghcr.io/example/fspa@sha256:0000000000000000000000000000000000000000000000000000000000000000
+      GYM_API_IMAGE: ghcr.io/example/gapi@sha256:0000000000000000000000000000000000000000000000000000000000000000
+      GYM_SPA_IMAGE: ghcr.io/example/gspa@sha256:0000000000000000000000000000000000000000000000000000000000000000
       FINANCE_ORIGIN: https://finance.example.com
       FINANCE_ADMIN_EMAIL: admin@example.com
       ADMIN_MIC_IMAGE: ghcr.io/example/mic@sha256:0000000000000000000000000000000000000000000000000000000000000000
@@ -73,6 +76,19 @@ jobs:
           pro="$(ENV=pro docker compose -f compose.yaml config --format json | jq -r '.services.app.environment.FINANCE_SEED_DEMO')"
           pre="$(ENV=pre docker compose -f compose.yaml -f compose.pre.yaml config --format json | jq -r '.services.app.environment.FINANCE_SEED_DEMO')"
           [ "$pro" = "false" ] && [ "$pre" = "true" ] || { echo "FINANCE_SEED_DEMO pro=$pro pre=$pre"; exit 1; }
+      - name: gymtrackingai PRO / PRE / development
+        working-directory: apps/gymtrackingai
+        run: |
+          ENV=pro docker compose -f compose.yaml config --quiet
+          ENV=pre docker compose -f compose.yaml -f compose.pre.yaml config --quiet
+          docker compose -f compose.dev.yaml config --quiet
+      - name: gymtrackingai production has no published ports
+        working-directory: apps/gymtrackingai
+        env:
+          ENV: pro
+        run: |
+          count="$(docker compose -f compose.yaml config --format json | jq '[.services[] | select(.ports != null)] | length')"
+          [ "$count" = 0 ]
       - name: appadministration PRO
         working-directory: apps/appadministration
         env:
@@ -114,4 +130,4 @@ jobs:
       - name: yamllint
         run: |
           pip install yamllint==1.35.1
-          yamllint -c .yamllint.yaml .github apps/appadministration apps/libreria-punto-aparte/compose*.yaml apps/finance/compose*.yaml apps/*/app.yaml docs/templates
+          yamllint -c .yamllint.yaml .github apps/appadministration apps/libreria-punto-aparte/compose*.yaml apps/finance/compose*.yaml apps/gymtrackingai/compose*.yaml apps/gymtrackingai/edge.override.yaml apps/gymtrackingai/openapi.yaml apps/*/app.yaml docs/templates

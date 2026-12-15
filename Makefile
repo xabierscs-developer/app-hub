@@ -7,7 +7,8 @@ SERVICE ?=
 
 # Variables ficticias solo para validar la sintaxis de Compose
 DUMMY_DIGEST := sha256:0000000000000000000000000000000000000000000000000000000000000000
-VALIDATE_ENV  = LIBRERIA_API_IMAGE=ghcr.io/x/api@$(DUMMY_DIGEST) LIBRERIA_SPA_IMAGE=ghcr.io/x/spa@$(DUMMY_DIGEST) \
+VALIDATE_ENV  = GYM_API_IMAGE=ghcr.io/x/gapi@$(DUMMY_DIGEST) GYM_SPA_IMAGE=ghcr.io/x/gspa@$(DUMMY_DIGEST) \
+  LIBRERIA_API_IMAGE=ghcr.io/x/api@$(DUMMY_DIGEST) LIBRERIA_SPA_IMAGE=ghcr.io/x/spa@$(DUMMY_DIGEST) \
   FINANCE_API_IMAGE=ghcr.io/x/fapi@$(DUMMY_DIGEST) FINANCE_SPA_IMAGE=ghcr.io/x/fspa@$(DUMMY_DIGEST) \
   FINANCE_ORIGIN=https://finance.example.com FINANCE_ADMIN_EMAIL=admin@example.com \
   ADMIN_MIC_IMAGE=ghcr.io/x/mic@$(DUMMY_DIGEST) ADMIN_SPA_IMAGE=ghcr.io/x/aspa@$(DUMMY_DIGEST) \
@@ -23,7 +24,7 @@ validate: validate-openapi validate-compose validate-catalog lint ## Todas las v
 
 validate-openapi: ## OpenAPI de plataforma, libreria y finance
 	docker run --rm -v "$(CURDIR):/w" -w /w python:3.12-slim sh -c \
-	"pip install -q openapi-spec-validator==0.7.2 && python -m openapi_spec_validator platform/openapi.yaml && python -m openapi_spec_validator apps/libreria-punto-aparte/openapi.yaml && python -m openapi_spec_validator apps/finance/openapi.yaml"
+	"pip install -q openapi-spec-validator==0.7.2 && python -m openapi_spec_validator platform/openapi.yaml && python -m openapi_spec_validator apps/libreria-punto-aparte/openapi.yaml && python -m openapi_spec_validator apps/finance/openapi.yaml && python -m openapi_spec_validator apps/gymtrackingai/openapi.yaml"
 
 validate-compose: ## docker compose config en PRO y PRE
 	$(VALIDATE_ENV) ENV=pro docker compose -f apps/libreria-punto-aparte/compose.yaml config --quiet
@@ -31,6 +32,10 @@ validate-compose: ## docker compose config en PRO y PRE
 	$(VALIDATE_ENV) ENV=pro docker compose -f apps/finance/compose.yaml config --quiet
 	$(VALIDATE_ENV) ENV=pre docker compose -f apps/finance/compose.yaml -f apps/finance/compose.pre.yaml config --quiet
 	$(VALIDATE_ENV) docker compose -f apps/appadministration/compose.yaml config --quiet
+
+	$(VALIDATE_ENV) ENV=pro docker compose -f apps/gymtrackingai/compose.yaml config --quiet
+	$(VALIDATE_ENV) ENV=pre docker compose -f apps/gymtrackingai/compose.yaml -f apps/gymtrackingai/compose.pre.yaml config --quiet
+	docker compose -f apps/gymtrackingai/compose.dev.yaml config --quiet
 
 validate-catalog: ## app.yaml contra apps/app.schema.json
 	docker run --rm -v "$(CURDIR):/w" -w /w python:3.12-slim sh -c \

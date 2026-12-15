@@ -1,0 +1,103 @@
+# Verificación de fase 1
+
+Entorno Cloud de trabajo, 2026-12-15. **No es un despliegue en el servidor del
+propietario ni una aceptación del producto completo.**
+
+## Comprobaciones ejecutadas
+
+| Comando / comprobación | Resultado |
+|---|---|
+| Java 21 + Maven 3.9.11, POM Spring Boot 4.2.0 | Compilación correcta |
+| Maven Wrapper bin 3.3.4 desde distribución nueva, con SHA-256 | Maven 3.9.11 confirmado; no requiere Maven preinstalado |
+| `mvn -B ... spotless:apply verify` | 8 pruebas, 0 fallos, 0 errores, 0 omitidas. Formato y JAR correctos |
+| PostgreSQL 17.7 real con Testcontainers | Flyway V1–V4 sobre DB vacía; catálogo global; referencias privadas anidadas; objetivo cero inválido; schema Spring Session |
+| Pruebas HTTP MockMvc | GET info, no-store, requestId, ausencia de secretos; API privada cerrada; CSRF activo; contrato exacto |
+| `npm run check` con Node 24.22.3 | Contrato y tipos, ESLint, TypeScript, 2 pruebas Vitest, build y service worker correctos |
+| `verify-contracts.py` | Contrato canónico y ambas copias idénticos; SHA-256 correcto |
+| `openapi_spec_validator .../openapi.yaml` | Válido |
+| `validate-catalog.py` de app-hub | 4 apps, 0 errores |
+| `make validate-compose` | Todas las apps existentes y GymTrackingAI PRE/PRO/dev válidas |
+| yamllint en nuevos Compose, OpenAPI y workflows | Correcto |
+| actionlint por stdin, 3 workflows nuevos | Correcto |
+| shellcheck del script portable | Correcto |
+| Construcción backend multietapa desde fuentes | Correcta; imagen local gymtrackingai-api:phase1 |
+| Construcción frontend multietapa desde fuentes | Correcta; imagen local gymtrackingai-spa:phase1, usuario 101 |
+| `nginx -t` con imagen final y FS de solo lectura + tmpfs | Correcto |
+| `docker compose -f compose.dev.yaml up --no-build -d --wait` | PostgreSQL, backend, frontend y Mailpit saludables |
+| `scripts/smoke.py` sobre http://127.0.0.1:13000 | Correcto: React, API real, no-store, 401 sin sesión, 403 sin CSRF, Actuator externo 404 y healthz 200 |
+| Reinicio de PostgreSQL y backend | Se cambió temporalmente revision de installation_settings a 17; persistió al reiniciar. Se restauró a 0 y se repitió smoke, correcto |
+| Estado DB tras reinicio | 0 usuarios, 8 ejercicios globales, 4 migraciones; sin datos fitness demo |
+| Playwright | 4 pruebas anteriores en Cloud pasaron; repetición sobre imágenes finales aplazada por petición del propietario |
+
+## Playwright: repetición aplazada por el propietario
+
+En este entorno Cloud se ejecutaron 4 pruebas Playwright (escritorio y móvil,
+con axe-core, teclado y tema oscuro) y pasaron. Después el propietario indicó que
+no le funciona desde su ubicación actual y que pedirá repetirlas cuando esté en
+otro sitio. **No repetir Playwright hasta esa nueva petición.** La ejecución Cloud
+previa no verifica su dispositivo, navegador o conectividad actuales. Tampoco se
+debe presentar como una repetición sobre cambios posteriores de las imágenes.
+
+Las comprobaciones de backend y smoke HTTP pueden continuar. La repetición de
+Playwright queda expresamente pendiente por esa indicación, no por una prueba
+fallida en este entorno.
+
+## Condiciones del entorno y correcciones
+
+- Docker usa **VFS** en un disco de aproximadamente 8 GB. La primera construcción
+  agotó disco por duplicación de capas. Los Dockerfiles usan mounts BuildKit y
+  cachés para reducir capas con fuentes/dependencias. Se liberó caché de build
+  no utilizada, sin borrar datos ni volúmenes existentes. Build y arranque se
+  verifican por separado para no superar el límite.
+- La red de builds no resolvía el proxy y las imágenes base no incluían su CA.
+  Se usaron el proxy heredado, `--add-host` con la dirección observada, certificados
+  de confianza montados como secretos BuildKit y settings Maven del entorno.
+  **No se desactivó TLS ni se copiaron credenciales o CA de entorno al runtime.**
+- El wrapper inicial solo script cambiaba ZIP a tar.gz si no había unzip, lo que
+  no sirve con un checksum ZIP fijo. Se usa el wrapper oficial tipo bin, con JAR
+  y checksum: descarga/extracción mediante Java, validado desde un cache nuevo.
+- TypeScript se fijó a 5.9.3 por compatibilidad con typescript-eslint. Se usa
+  ESLint 10. Los permisos de configuración nginx se fijan en COPY a 0644 para
+  que UID 101 pueda leerla independientemente del umask de la máquina de origen;
+  el directorio de plantillas se fija a 0755. El healthcheck usa `wget -Y off`
+  exclusivamente contra loopback: BusyBox no respetaba NO_PROXY y el proxy del
+  entorno devolvía 403 a la sonda local.
+- El smoke real encontró una diferencia que MockMvc no mostraba: el dispatch
+  ERROR convertía 403 CSRF en 401. Se permite solo el dispatcher interno ERROR,
+  manteniendo `/error` directo protegido. El filtro requestId se ejecuta antes
+  de Security para cubrir también denegaciones. Una octava prueba levanta HTTP
+  real y verifica 403, no-store, requestId y rechazo 401 de `/error` directo.
+
+## No verificado / no implementado aún
+
+- GitHub Actions en remoto: repositorios nuevos no accesibles por el conector
+  (404). No se crearon repos remotos, no se hizo push ni se publicaron imágenes.
+- Caddy/Tailscale con certificados reales, puertos/ACL en Debian y PRE/PRO real.
+  Las plantillas están desactivadas; no se modificó infraestructura del propietario.
+- Flujos de usuario/ADMIN, aislamiento HTTP de recursos fitness, SMTP, IA real,
+  presupuesto concurrente, offline/IndexedDB, métricas/DST, privacidad y backup
+  cifrado externo con restauración y reaplicación de supresiones. Corresponden a
+  fases 2–9; ver requirements-matrix.md y la especificación completa.
+- El esquema inicial y su test de integridad no prueban autorización de todas
+  las funciones futuras. No hay pantallas privadas simuladas ni datos demo.
+
+Siguiente fase: identidad y administración, con bootstrap interactivo sin password
+predeterminado, Argon2id, tokens de un solo uso, outbox, Spring Session revocable,
+CSRF y límites persistentes, autorización y protección concurrente del último ADMIN.
+
+## Imágenes finales locales
+
+- Backend: `sha256:aa9fbca5ab6ea9249dba814d4b4038f3a9af0bcda87b5d2679e1a581e5f7053a`, usuario `10001:10001`.
+- Frontend: `sha256:3716e2a9b4fc3b9f8b77172c90e9c958937dabc1a5b7cdba6bf866d87103abb2`, usuario `101:101`.
+
+Son identificadores de imágenes locales, no manifiestos GHCR publicados.
+Las etiquetas `gymtrackingai-api:dev` y `gymtrackingai-spa:dev` apuntan a ellas.
+En este workspace ya construido puede arrancarse sin repetir builds:
+
+```sh
+docker compose -f app-hub/apps/gymtrackingai/compose.dev.yaml up --no-build -d --wait
+```
+
+La interfaz local está en http://localhost:13000; no es una URL pública ni una
+vista previa Cloud configurada para el dispositivo del propietario. El único
+portal Cloud observado era SSH. No se abrió una vista previa automáticamente.

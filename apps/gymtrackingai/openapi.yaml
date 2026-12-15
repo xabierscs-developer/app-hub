@@ -1,0 +1,41 @@
+openapi: 3.0.3
+info:
+  title: GymTrackingAI API
+  version: 0.1.0
+  description: >-
+    Contrato inicial de la fase 1. Solo publica información no sensible de la instalación.
+    Los módulos fitness y de identidad aún no tienen rutas implementadas.
+servers:
+  - url: /
+tags:
+  - name: System
+paths:
+  /api/v1/system/info:
+    get:
+      operationId: getSystemInfo
+      tags: [System]
+      summary: Estado funcional y versión de la instalación
+      security: []
+      responses:
+        '200':
+          description: Información pública sin datos personales ni secretos
+          headers:
+            Cache-Control:
+              schema: {type: string, enum: [no-store]}
+            X-Request-Id:
+              schema: {type: string, format: uuid}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SystemInfo'}
+components:
+  schemas:
+    SystemInfo:
+      type: object
+      additionalProperties: false
+      required: [application, version, implementationStage, registrationOpen, aiEnabled]
+      properties:
+        application: {type: string, enum: [gymtrackingai]}
+        version: {type: string, example: 0.1.0}
+        implementationStage: {type: string, enum: [BASE_CONTRACTS]}
+        registrationOpen: {type: boolean}
+        aiEnabled: {type: boolean}

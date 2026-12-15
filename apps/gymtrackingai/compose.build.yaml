@@ -1,0 +1,6 @@
+# Optional local build; production uses images by digest.
+services:
+  app:
+    build: {context: ../../../mic-gymtrackingai}
+  spa:
+    build: {context: ../../../spa-gymtrackingai}

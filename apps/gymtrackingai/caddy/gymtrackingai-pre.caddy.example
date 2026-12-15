@@ -1,0 +1,17 @@
+{$TS_HOSTNAME}:10444 {
+    bind {$TAILSCALE_IP}
+    import tls_tailnet
+    import security_headers
+    import compress
+    import tailnet_only
+    log {
+        output discard
+    }
+    reverse_proxy {$GYM_PRE_UPSTREAM:gymtrackingai-pre-spa-1:8080} {
+        health_uri /healthz
+        health_interval 30s
+    }
+    handle_errors {
+        respond "GymTrackingAI PRE no disponible" 503
+    }
+}

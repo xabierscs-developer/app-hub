@@ -1,0 +1,34 @@
+#!/usr/bin/env python3
+"""Read-only smoke of the initial same-origin deployment; no external dependencies."""
+import json
+import sys
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+
+base = (sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:13000').rstrip('/')
+
+
+def request(path, method='GET'):
+    req = Request(base + path, method=method)
+    try:
+        response = urlopen(req, timeout=15)
+    except HTTPError as error:
+        response = error
+    with response:
+        return response.status, response.headers, response.read()
+
+
+status, headers, body = request('/api/v1/system/info')
+assert status == 200
+assert 'no-store' in headers['Cache-Control']
+assert headers['X-Request-Id']
+info = json.loads(body)
+assert set(info) == {'application', 'version', 'implementationStage', 'registrationOpen', 'aiEnabled'}
+assert info['application'] == 'gymtrackingai'
+assert not info['registrationOpen'] and not info['aiEnabled']
+assert request('/api/v1/workouts')[0] == 401
+assert request('/api/v1/workouts', 'POST')[0] == 403
+assert request('/actuator/health')[0] == 404
+assert request('/healthz')[0] == 200
+assert 'text/html' in request('/')[1]['Content-Type']
+print('Smoke OK: API, no-store, closed routes, CSRF, private Actuator, nginx and React.')

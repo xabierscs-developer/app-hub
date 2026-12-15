@@ -16,6 +16,7 @@ El servidor se reconstruye desde este repo + backup de datos + repo de secretos.
 | `spa-libreriapuntoaparte` | Frontend de la librería (nginx) |
 | `mic-finance` | API de finanzas personales (Java 21 + MySQL 8.4); id de catalogo `finance`, solo tailnet. [`apps/finance/README.md`](apps/finance/README.md) |
 | `spa-finance` | Frontend de finance (nginx) |
+| `mic-gymtrackingai` / `spa-gymtrackingai` | Fitness privado, en desarrollo. [Base y contratos, estado y aceptación](apps/gymtrackingai/README.md); sin activación automática |
 | `app-hub-secrets` (privado) | Secretos cifrados con SOPS + age; nada secreto vive aquí |
 
 ## Arquitectura

@@ -1,0 +1,29 @@
+# Matriz requisito → implementación → evidencia
+
+La especificación completa es implementation.md. Esta matriz diferencia base
+implementada de funcionalidad futura: **el producto completo no está terminado**.
+
+| Fase / requisito | Implementación | Verificación |
+|---|---|---|
+| 1: separación de proyectos | mic-gymtrackingai, spa-gymtrackingai, app-hub/apps/gymtrackingai | builds autocontenidos y contrato idéntico |
+| 1: versiones reproducibles | POM, Maven Wrapper/checksum, package-lock, Dockerfiles/digests | verify backend, npm ci/check, construcción de imágenes |
+| 1: esquema inicial en PostgreSQL | Flyway V1–V4 | FoundationTest, PostgreSQL real con Testcontainers |
+| 1: constraints privadas anidadas | FK (id,user_id) en sesiones/items/series y planificación | FoundationTest.privateNestedRowsCannotReferenceAnotherOwner |
+| 1: catálogo global sin datos demo | V4, IA/registro false | FoundationTest.migrationsRunOnEmptyPostgresAndSeedOnlyGlobalCatalog |
+| 1: contrato inicial exacto | OpenAPI canónico, copias, TS generado | prueba de mapeos Spring, api:check, verify-contracts.py |
+| 1: API cerrada, CSRF, no-store | SecurityConfiguration, RequestIdFilter | FoundationTest.apiIsClosedAndCsrfRemainsEnabled, publicInfoContainsNoCredentialsOrPrivateData y realHttpPreservesCsrfStatusThroughErrorDispatch |
+| 1: desarrollo mismo origen | compose.dev.yaml, nginx /api, Vite proxy | arranque conjunto y smoke HTTP final correctos; 4 Playwright previos contra backend real, repetición final aplazada por el propietario |
+| 1: calidad y CI | workflows de verificación, Spotless, ESLint, TypeScript, Vitest | comandos y resultados en verification.md |
+| 1: salud | Actuator readiness/liveness privado, healthz nginx | healthchecks Compose y lectura HTTP |
+| 2: identidad y ADMIN | Solo esquema inicial; flujos no implementados | PENDIENTE: verificación/reset, Argon2id, bootstrap interactivo, sesiones revocables, límites persistentes, último ADMIN concurrente, reautenticación |
+| 3: catálogo/perfil/registro | Solo esquema; sin API fitness | PENDIENTE: casos de uso, autorización, rutinas/calendario, formularios, fuerza/spinning/custom |
+| 4: offline/sincronización | PWA solo shell, dependencias Dexie instaladas | PENDIENTE: cola por cuenta, debounce, ETag/If-Match, conflictos, logout y pérdida de respuesta |
+| 5: métricas y perfil físico | Solo almacenamiento inicial de medidas | PENDIENTE: fórmulas/versiones, fuerza relativa histórica, conversiones, no futura, puntuación independiente de físicos, estados NO_DATA/descanso |
+| 6: IA global | Solo configuración cerrada en DB | PENDIENTE: adaptadores reales, tarifas, ledger/reservas concurrentes, privacidad de contexto y chat/informes |
+| 7: jobs/cierre/outbox | Solo tablas de trabajos y outbox | PENDIENTE: workers/leases, heartbeat, DST, cierre/reconciliación, SMTP real y reintentos |
+| 8: privacidad/experiencia | Estado real de instalación responsive; temas; sin datos fitness | PENDIENTE: exportación/CSV, purga, consentimientos y pantallas privadas completas |
+| 9: operación final | Compose por digest, plantillas edge y guías de preparación | PENDIENTE: release PRE/PRO real, backup cifrado externo y restore con supresiones, guías finales y E2E completo de 12 pasos |
+
+Una FK de propietario no demuestra aislamiento HTTP de recursos fitness: ese
+criterio exige pruebas negativas de API cuando existan los endpoints. Tampoco una
+tabla de sesiones demuestra los flujos de autenticación de la fase 2.

@@ -1,0 +1,5 @@
+# Requiere que Prometheus se una explícitamente a gymtrackingai-pro-front.
+- targets: [gymtrackingai-pro-app-1:9090]
+  labels:
+    app: gymtrackingai
+    env: pro

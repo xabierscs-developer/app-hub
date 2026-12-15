@@ -1,0 +1,57 @@
+name: Verify GymTrackingAI integration
+on:
+  workflow_dispatch:
+    inputs:
+      backend-sha:
+        description: Commit SHA (40 hex) of mic-gymtrackingai
+        required: true
+      frontend-sha:
+        description: Commit SHA (40 hex) of spa-gymtrackingai
+        required: true
+permissions: {contents: read}
+jobs:
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Validate immutable inputs
+        env:
+          BACKEND_SHA: ${{ inputs.backend-sha }}
+          FRONTEND_SHA: ${{ inputs.frontend-sha }}
+        run: |
+          [[ "$BACKEND_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$FRONTEND_SHA" =~ ^[0-9a-f]{40}$ ]]
+      - uses: actions/checkout@v7
+        with: {path: app-hub}
+      - uses: actions/checkout@v7
+        with:
+          repository: xabierscs-developer/mic-gymtrackingai
+          ref: ${{ inputs.backend-sha }}
+          token: ${{ secrets.HUB_READ_TOKEN || github.token }}
+          path: mic-gymtrackingai
+      - uses: actions/checkout@v7
+        with:
+          repository: xabierscs-developer/spa-gymtrackingai
+          ref: ${{ inputs.frontend-sha }}
+          token: ${{ secrets.HUB_READ_TOKEN || github.token }}
+          path: spa-gymtrackingai
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24.22.3'
+          cache: npm
+          cache-dependency-path: spa-gymtrackingai/package-lock.json
+      - run: python3 app-hub/apps/gymtrackingai/scripts/verify-contracts.py
+      - run: docker compose -f app-hub/apps/gymtrackingai/compose.dev.yaml up --build --wait --wait-timeout 180
+      - run: npm ci
+        working-directory: spa-gymtrackingai
+      - run: npx playwright install --with-deps chromium
+        working-directory: spa-gymtrackingai
+      - run: npm run test:e2e
+        working-directory: spa-gymtrackingai
+        env: {E2E_BASE_URL: 'http://127.0.0.1:13000'}
+      - name: Logs
+        if: failure()
+        run: docker compose -f app-hub/apps/gymtrackingai/compose.dev.yaml logs --no-color
+      - name: Clean isolated CI containers
+        if: always()
+        run: docker compose -f app-hub/apps/gymtrackingai/compose.dev.yaml down -v

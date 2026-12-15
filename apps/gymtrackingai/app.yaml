@@ -1,0 +1,31 @@
+id: gymtrackingai
+name: GymTrackingAI
+repo: xabierscs-developer/mic-gymtrackingai
+dependsOn: []
+environments:
+  pro:
+    project: gymtrackingai-pro
+    dir: .
+    files: [compose.yaml]
+    envFile: .env.pro
+    autostart: false
+    capabilities: [pause]
+    images:
+      - repo: ghcr.io/xabierscs-developer/mic-gymtrackingai
+        variable: GYM_API_IMAGE
+      - repo: ghcr.io/xabierscs-developer/spa-gymtrackingai
+        variable: GYM_SPA_IMAGE
+    health: {services: [app, spa, postgres], timeoutSeconds: 180}
+  pre:
+    project: gymtrackingai-pre
+    dir: .
+    files: [compose.yaml, compose.pre.yaml]
+    envFile: .env.pre
+    autostart: false
+    capabilities: [pause]
+    images:
+      - repo: ghcr.io/xabierscs-developer/mic-gymtrackingai
+        variable: GYM_API_IMAGE
+      - repo: ghcr.io/xabierscs-developer/spa-gymtrackingai
+        variable: GYM_SPA_IMAGE
+    health: {services: [app, spa, postgres], timeoutSeconds: 180}
