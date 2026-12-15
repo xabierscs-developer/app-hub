@@ -28,17 +28,24 @@ def init(args):
     for path in (ROOT / "apps").glob("*/app.yaml"):
         if yaml.safe_load(path.read_text())["id"] == app:
             raise SystemExit(f"Id ya registrado en {path}")
+    for repo in (args.api_repo, args.spa_repo):
+        if repo and not re.fullmatch("[a-z0-9][a-z0-9._-]*/[a-z0-9][a-z0-9._-]*", repo):
+            raise SystemExit("Repositorio esperado en minúsculas: propietario/nombre")
+    api = args.api_repo or f"{OWNER}/mic-{app}"
+    spa = args.spa_repo or f"{OWNER}/spa-{app}"
+    if api == spa:
+        raise SystemExit("Se requieren dos repositorios diferentes")
     var = app.upper().replace("-", "_")
     dest = ROOT / "apps" / app
     dest.mkdir()
     for template in (SKILL / "templates").glob("*.yaml"):
         content = template.read_text().replace("@id@", app).replace("@VAR@", var)
         (dest / template.name).write_text(content)
-    catalog = {"id": app, "name": args.name, "repo": f"{OWNER}/mic-{app}",
+    catalog = {"id": app, "name": args.name, "repo": api,
                "dependsOn": [], "environments": {}}
     for env, port in (("pre", args.pre), ("pro", args.pro)):
-        images = [{"repo": f"ghcr.io/{OWNER}/{prefix}-{app}", "variable": f"{var}_{kind}_IMAGE"}
-                  for prefix, kind in (("mic", "API"), ("spa", "SPA"))]
+        images = [{"repo": f"ghcr.io/{repo}", "variable": f"{var}_{kind}_IMAGE"}
+                  for repo, kind in ((api, "API"), (spa, "SPA"))]
         catalog["environments"][env] = {
             "project": f"{app}-{env}", "dir": ".",
             "files": ["compose.yaml"] + (["compose.pre.yaml"] if env == "pre" else []),
@@ -125,6 +132,8 @@ if __name__ == "__main__":
     create.add_argument("--name", required=True)
     for env in ("pre", "pro"):
         create.add_argument("--" + env, type=int, required=True)
+    create.add_argument("--api-repo")
+    create.add_argument("--spa-repo")
     create.set_defaults(run=init)
     update = commands.add_parser("sync")
     for key in ("api", "spa", "jar"):

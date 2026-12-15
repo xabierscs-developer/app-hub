@@ -8,12 +8,20 @@ skill=.agents/skills/alta-app
 mkdir -p "$work/$skill" "$work/api" "$work/spa"
 cp -R "$skill/scripts" "$skill/templates" "$work/$skill/"
 cp -R scripts "$work/"
+mkdir -p "$work/docs/templates"
+cp docs/templates/ci-cd.yaml "$work/docs/templates/"
 mkdir "$work/apps"
 cp apps/app.schema.json "$work/apps/"
 cd "$work"
 git init -q
 tool=$skill/scripts/alta.py
-python "$tool" demo init --name Demo --pre 8201 --pro 8202
+python "$tool" demo init --name Demo --pre 8201 --pro 8202 --api-repo equipo/backend --spa-repo equipo/web
+python "$skill/scripts/workflows.py" demo --api api --spa spa
+python "$skill/scripts/workflows.py" demo --api api --spa spa
+grep -q ghcr.io/equipo/backend api/.github/workflows/ci-cd.yaml
+grep -q ghcr.io/equipo/web spa/.github/workflows/ci-cd.yaml
+grep -q javascript-typescript spa/.github/workflows/ci-cd.yaml
+python scripts/validate-compose.py
 python scripts/validate-catalog.py
 (
   cd apps/demo

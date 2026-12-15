@@ -5,14 +5,16 @@ description: Crear o actualizar una aplicación API Spring y SPA TypeScript con 
 
 # Alta de aplicaciones
 
-Trabaja desde la raíz de App Hub en una rama de develop actualizada. Lee [las diferencias entre Finance y Librería](references/modelos.md) antes de elegir el patrón. Confirma el id, repositorios, puertos libres por entorno, exposición y necesidades de persistencia en la petición y en el catálogo. Usa un id corto como `agenda`.
+Trabaja desde la raíz de App Hub en una rama de develop actualizada. Consulta la [arquitectura de referencia](references/modelos.md) y trabaja con App Hub y los proyectos de destino. Confirma el id, repositorios, puertos libres por entorno, exposición y necesidades de persistencia en la petición y en el catálogo. Usa un id corto como `agenda`.
 
-1. Ejecuta el alta una vez. Requiere Python 3.10+, PyYAML y jsonschema. El generador presupone repositorios `mic-<id>` y `spa-<id>` en xabierscs-developer. Ajusta el catálogo si difieren.
+1. Ejecuta el alta una vez con los dos directorios de proyecto ya creados. Requiere Python 3.10+, PyYAML y jsonschema. El generador presupone repositorios `mic-<id>` y `spa-<id>` en xabierscs-developer. Para otros nombres usa --api-repo equipo/backend y --spa-repo equipo/web.
 
    ```bash
    alta=.agents/skills/alta-app/scripts/alta.py
    python "$alta" agenda init --name Agenda --pre 8201 --pro 8202
    python scripts/validate-catalog.py
+   python scripts/validate-compose.py
+   python .agents/skills/alta-app/scripts/workflows.py agenda --api ../mic-agenda --spa ../spa-agenda
    ```
 
 2. Amplía el contrato inicial con las operaciones reales. Valídalo y confirma el cambio en Git. Sigue [generación y actualización](references/contratos.md) para conectar los dos proyectos.
