@@ -148,5 +148,5 @@ jobs:
         run: |
           printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           cosign sign --yes "$IMAGE"
-          printf '### Imagen PRE\n\nRama: `%s`\n\nCommit: `%s`\n\nImagen: `%s`\n' \
+          printf '### Imagen PRE\n\nRama: %s\n\nCommit: %s\n\nImagen: %s\n' \
             "$SOURCE_REF" "$SOURCE_SHA" "$IMAGE" >> "$GITHUB_STEP_SUMMARY"

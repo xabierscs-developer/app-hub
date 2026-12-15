@@ -136,7 +136,7 @@ class ReleaseIdentity(unittest.TestCase):
         try:
             env = dict(os.environ, ADMIN_API_URL=f'http://127.0.0.1:{server.server_port}',
                        DEPLOY_TOKEN='test-only', GIT_SHA=SHA, GIT_REF='refs/heads/develop',
-                       DEPLOY_MODE='api', ROLLBACK_ON_FAILURE='0', SMOKE_URL='', RUN_URL='')
+                       DEPLOY_MODE='api', ROLLBACK_ON_FAILURE='0', SMOKE_URL='', RUN_URL='https://ci.invalid/runs/test')
             for run, image in [('100-1', IMAGE), ('100-1', IMAGE), ('101-1', IMAGE),
                                ('100-1', IMAGE.replace(DIGEST, 'c'*64))]:
                 env['DEPLOY_REQUEST_ID'] = run
@@ -148,7 +148,8 @@ class ReleaseIdentity(unittest.TestCase):
             self.assertNotEqual(keys[0], keys[2])  # Restore in another run.
             self.assertNotEqual(keys[0], keys[3])  # Different image, same commit.
             self.assertTrue(all(r[1] == '/deployments/finance:pre/releases' for r in requests))
-            self.assertEqual(requests[0][2], {'image': IMAGE, 'gitSha': SHA, 'ref': 'refs/heads/develop'})
+            self.assertEqual(requests[0][2], {'image': IMAGE, 'gitSha': SHA, 'ref': 'refs/heads/develop',
+                                             'runUrl': env['RUN_URL']})
             requests.clear()
             for run in ['100-1', '100-1', '101-1']:
                 env['DEPLOY_REQUEST_ID'] = run

@@ -175,5 +175,5 @@ jobs:
         env:
           RESULT: ${{ job.status }}
         run: |
-          printf '### Despliegue %s:%s\n\nRama: `%s`\n\nCommit: `%s`\n\nImágenes: `%s`\n\nResultado: **%s**\n' \
+          printf '### Despliegue %s:%s\n\nRama: %s\n\nCommit: %s\n\nImágenes: %s\n\nResultado: **%s**\n' \
             "$APP" "$TARGET_ENV" "$GIT_REF" "$GIT_SHA" "$IMAGES" "$RESULT" >> "$GITHUB_STEP_SUMMARY"
