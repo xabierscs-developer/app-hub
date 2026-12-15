@@ -42,6 +42,7 @@ PRO arranca con el sistema; PRE (`libreria-pre`) solo bajo demanda y acotado por
 
 - [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md): decisiones, redes, seguridad y **estado de implementación** (qué está verificado y qué no).
 - [`docs/cicd.md`](docs/cicd.md): pipeline por digest, contrato del token CI, rollback.
+- [`docs/manual-pre.md`](docs/manual-pre.md): probar ramas en PRE sin merge, configuración segura de GitHub, despliegue independiente y restauración.
 - [`docs/apps.md`](docs/apps.md): añadir una aplicación nueva (catálogo, Compose, edge, tokens).
 - [`platform/README.md`](platform/README.md): host, edge, monitorización, backup, secretos, alertas.
 - [`apps/appadministration/README.md`](apps/appadministration/README.md): panel (spa + mic + executor).

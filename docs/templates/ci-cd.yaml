@@ -1,4 +1,4 @@
-# Plantilla .github/workflows/ci-cd.yaml: sustituye <repo>, <app-id> y el job `test`.
+# Plantilla: sustituye <repo>, <app-id>, <app-hub-sha>, codeql-language y el job test.
 name: ci-cd
 on:
   pull_request:
@@ -6,34 +6,52 @@ on:
     branches: [develop, main]
     tags: ['v[0-9]+.[0-9]+.[0-9]+']
   workflow_dispatch:
+    inputs:
+      source-ref:
+        description: Rama a probar en PRE (ejecutar este workflow desde develop protegido)
+        type: string
+        required: true
+        default: develop
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-cd-${{ github.ref }}
+  group: ci-cd-${{ github.event_name == 'workflow_dispatch' && inputs.source-ref || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  source:
+    uses: xabierscs-developer/app-hub/.github/workflows/resolve-source.yaml@<app-hub-sha>
+    with:
+      source-ref: ${{ inputs.source-ref || '' }}
+
   test:
+    needs: [source]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.source.outputs.sha }}
+          persist-credentials: false
       - run: echo "TODO sustituir por los tests del proyecto" && exit 1
 
   quality:
-    uses: xabierscs-developer/app-hub/.github/workflows/quality.yaml@develop
+    needs: [source]
+    uses: xabierscs-developer/app-hub/.github/workflows/quality.yaml@<app-hub-sha>
     permissions:
       contents: read
       security-events: write
       actions: read
     with:
+      source-sha: ${{ needs.source.outputs.sha }}
+      source-ref: ${{ needs.source.outputs.ref }}
       codeql-language: java-kotlin
 
   image:
     needs: [test, quality]
     if: github.event_name == 'push'
-    uses: xabierscs-developer/app-hub/.github/workflows/build-image.yaml@develop
+    uses: xabierscs-developer/app-hub/.github/workflows/build-image.yaml@<app-hub-sha>
     permissions:
       contents: read
       packages: write
@@ -41,13 +59,43 @@ jobs:
     with:
       image-name: ghcr.io/xabierscs-developer/<repo>
 
+  manual-image:
+    needs: [source, test, quality]
+    if: github.event_name == 'workflow_dispatch'
+    uses: xabierscs-developer/app-hub/.github/workflows/build-pre-image.yaml@<app-hub-sha>
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    with:
+      source-sha: ${{ needs.source.outputs.sha }}
+      source-ref: ${{ needs.source.outputs.ref }}
+
+  manual-pre:
+    needs: [source, manual-image]
+    if: github.event_name == 'workflow_dispatch'
+    uses: xabierscs-developer/app-hub/.github/workflows/deploy.yaml@<app-hub-sha>
+    with:
+      hub-ref: <app-hub-sha>
+      app: <app-id>
+      env: pre
+      images: ${{ needs.manual-image.outputs.image }}
+      source-sha: ${{ needs.source.outputs.sha }}
+      source-ref: ${{ needs.source.outputs.ref }}
+    secrets:
+      TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+      TS_OAUTH_SECRET: ${{ secrets.TS_OAUTH_SECRET }}
+      DEPLOY_TOKEN_PRE: ${{ secrets.DEPLOY_TOKEN_PRE }}
+      HUB_READ_TOKEN: ${{ secrets.HUB_READ_TOKEN }}
+
   deploy-pre:
     needs: [image]
     if: github.event_name == 'push' && (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
-    uses: xabierscs-developer/app-hub/.github/workflows/deploy.yaml@develop
+    uses: xabierscs-developer/app-hub/.github/workflows/deploy.yaml@<app-hub-sha>
     permissions:
       contents: read
     with:
+      hub-ref: <app-hub-sha>
       app: <app-id>
       env: pre
       images: ${{ needs.image.outputs.image }}
@@ -57,14 +105,15 @@ jobs:
       DEPLOY_TOKEN_PRE: ${{ secrets.DEPLOY_TOKEN_PRE }}
       HUB_READ_TOKEN: ${{ secrets.HUB_READ_TOKEN }}
 
-  # El entorno `production` exige aprobación manual (Required reviewers)
+  # El entorno `production` exige aprobación manual (Required reviewers); el despliegue comprueba y revierte si falla.
   deploy-pro:
     needs: [image, deploy-pre]
     if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
-    uses: xabierscs-developer/app-hub/.github/workflows/deploy.yaml@develop
+    uses: xabierscs-developer/app-hub/.github/workflows/deploy.yaml@<app-hub-sha>
     permissions:
       contents: read
     with:
+      hub-ref: <app-hub-sha>
       app: <app-id>
       env: pro
       images: ${{ needs.image.outputs.image }}
