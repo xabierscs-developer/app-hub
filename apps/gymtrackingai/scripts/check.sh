@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Portable phase-1 checks. Run with Java 21, Node 24 and Docker available.
+# Portable backend/frontend checks. Run with Java 21, Node 24 and Docker available.
 set -euo pipefail
 GYM_APP_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 GYM_WORKSPACE="$(cd -- "$GYM_APP_DIR/../../.." && pwd)"

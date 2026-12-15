@@ -22,8 +22,17 @@ services:
       DB_URL: jdbc:postgresql://postgres:5432/gymtrackingai
       DB_USER: gymtrackingai
       DB_PASSWORD: local-development-only
+      APP_PUBLIC_URL: http://localhost:13000
+      SMTP_HOST: mailpit
+      SMTP_PORT: '1025'
+      SMTP_AUTH: 'false'
+      SMTP_STARTTLS: 'false'
+      SMTP_FROM: gymtrackingai@local.invalid
+      # Public development fixture only. Generate a private key for PRE/PRO.
+      OUTBOX_ENCRYPTION_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
     depends_on:
       postgres: {condition: service_healthy}
+      mailpit: {condition: service_started}
     read_only: true
     tmpfs: ['/tmp:size=128m,mode=1777']
     cap_drop: [ALL]

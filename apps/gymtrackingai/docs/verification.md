@@ -1,4 +1,29 @@
-# Verificación de fase 1
+# Verificación
+
+## Identidad 0.2.0 (rama de trabajo)
+
+Frontend: `npm run check` correcto, seis pruebas Vitest, tipos, lint, contrato y
+build/PWA. Backend: `mvn -B ... spotless:apply verify` correcto: 21 pruebas unitarias/de
+integración (8 de base, 11 de identidad y 2 de configuración) y una integración
+Failsafe del JAR administrativo; 22 en total, cero fallos, errores u omitidas.
+El CLI prueba bootstrap una sola vez, recuperación de ADMIN y revocación de
+sesiones, y rechazo de promoción de USER. PostgreSQL y SMTP Mailpit reales en
+contenedores efímeros. OpenAPI, copias/SHA, yamllint y `make validate-compose`
+correctos, incluidos dev/PRE/PRO. No se han reconstruido ni arrancado las imágenes
+0.2.0; la integración por nginx/Compose de identidad aún queda pendiente. No se ha ejecutado Playwright para 0.2.0.
+
+Commits locales: mic `451d26b`; spa `7973e95`, ambos en
+`feat/identity-administration`, descendientes de develop y del commit de base.
+
+Los repos mic/spa ya existen y se han preparado main, develop y ramas de trabajo
+locales. El push a mic devolvió 403; está pendiente seleccionar ambos repos en la
+instalación GitHub del conector. app-hub tiene PR #6 con cuatro checks correctos.
+No se han publicado imágenes ni desplegado en el servidor del propietario.
+
+Los resultados siguientes pertenecen exclusivamente a **fase 1 / versión 0.1.0**.
+Sus imágenes no incluyen identidad y no sirven para verificar 0.2.0.
+
+# Registro histórico de fase 1
 
 Entorno Cloud de trabajo, 2026-12-15. **No es un despliegue en el servidor del
 propietario ni una aceptación del producto completo.**
@@ -92,7 +117,8 @@ CSRF y límites persistentes, autorización y protección concurrente del últim
 
 Son identificadores de imágenes locales, no manifiestos GHCR publicados.
 Las etiquetas `gymtrackingai-api:dev` y `gymtrackingai-spa:dev` apuntan a ellas.
-En este workspace ya construido puede arrancarse sin repetir builds:
+Solo para reproducir fase 1 con fuentes/Compose de esa revisión, podía arrancarse
+sin repetir builds (para identidad hay que reconstruir):
 
 ```sh
 docker compose -f app-hub/apps/gymtrackingai/compose.dev.yaml up --no-build -d --wait

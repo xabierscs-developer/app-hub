@@ -7,7 +7,7 @@ SERVICE ?=
 
 # Variables ficticias solo para validar la sintaxis de Compose
 DUMMY_DIGEST := sha256:0000000000000000000000000000000000000000000000000000000000000000
-VALIDATE_ENV  = GYM_API_IMAGE=ghcr.io/x/gapi@$(DUMMY_DIGEST) GYM_SPA_IMAGE=ghcr.io/x/gspa@$(DUMMY_DIGEST) \
+VALIDATE_ENV  = APP_PUBLIC_URL=https://fitness.example.com GYM_API_IMAGE=ghcr.io/x/gapi@$(DUMMY_DIGEST) GYM_SPA_IMAGE=ghcr.io/x/gspa@$(DUMMY_DIGEST) \
   LIBRERIA_API_IMAGE=ghcr.io/x/api@$(DUMMY_DIGEST) LIBRERIA_SPA_IMAGE=ghcr.io/x/spa@$(DUMMY_DIGEST) \
   FINANCE_API_IMAGE=ghcr.io/x/fapi@$(DUMMY_DIGEST) FINANCE_SPA_IMAGE=ghcr.io/x/fspa@$(DUMMY_DIGEST) \
   FINANCE_ORIGIN=https://finance.example.com FINANCE_ADMIN_EMAIL=admin@example.com \

@@ -3,10 +3,11 @@
 Aplicación fitness multiusuario en desarrollo, con backend `mic-gymtrackingai`
 y frontend `spa-gymtrackingai`. Este directorio es el punto de entrada transversal.
 
-**Estado actual: fase 1, base y contratos. No está lista para uso fitness ni para
-producción.** Consulta docs/verification.md y docs/requirements-matrix.md para
-comandos realmente ejecutados y alcance pendiente. Los criterios de las fases
-2–9 siguen siendo obligatorios; no se han sustituido por pantallas simuladas.
+**Estado actual: base e identidad/administración (0.2.0), en ramas de trabajo.
+El producto fitness completo y la puesta en producción siguen pendientes.**
+Login, correo de verificación/reset, sesiones revocables y administración están
+implementados. Las fases 3–9 siguen siendo obligatorias. Ver docs/verification.md,
+docs/requirements-matrix.md y docs/identity-operations.md.
 
 ## Estructura requerida en una máquina limpia
 
@@ -28,10 +29,12 @@ Desde la carpeta con los tres repositorios:
 docker compose -f app-hub/apps/gymtrackingai/compose.dev.yaml up --build --wait
 ```
 
-Abre http://localhost:13000. El frontend muestra el estado real de la API; el
-registro y la IA están desactivados. Mailpit está en http://localhost:18025 y no
-recibe correos de esta fase. Los datos se conservan en `gymtrackingai-dev` mediante
-un volumen nombrado. `stop`/`start` o `restart` conservan datos; `down -v` los borra.
+Abre http://localhost:13000. El registro permanece cerrado hasta su apertura por
+un ADMIN. Crear el primer ADMIN mediante el comando no web de
+[operación de identidad](docs/identity-operations.md). `/estado` muestra la API.
+Mailpit está en http://localhost:18025 y recibe los correos locales. La IA sigue
+inactiva. Los datos se conservan en `gymtrackingai-dev` mediante un volumen
+nombrado. `stop`/`start` o `restart` conservan datos; `down -v` los borra.
 
 El puerto 18080 solo sirve la API local para desarrollo. Actuator 9090 permanece
 interno. No se usa un dominio, SMTP o clave IA real para este arranque.
@@ -44,11 +47,12 @@ cd mic-gymtrackingai
 cd ../spa-gymtrackingai
 npm ci
 npm run check
-npx playwright install chromium
-E2E_BASE_URL=http://127.0.0.1:13000 npm run test:e2e
 cd ../app-hub
 python3 apps/gymtrackingai/scripts/verify-contracts.py
 ```
+
+Playwright está aplazado por petición del propietario; su repetición y la
+aceptación E2E de identidad quedan pendientes.
 
 Comprobaciones portables desde app-hub:
 `bash apps/gymtrackingai/scripts/check.sh`; si E2E_BASE_URL está definido también
@@ -69,7 +73,7 @@ endpoint de bootstrap. No hay workflow de publicación/despliegue automático.
 
 Cuando se superen las fases pendientes:
 
-1. Crear los repos remotos y revisar/publicar las imágenes mediante el pipeline
+1. Revisar las PR de los repos remotos y publicar las imágenes mediante el pipeline
    de app-hub. Copiar .env.pro.example / .env.pre.example y fijar los digest reales.
 2. Crear `/srv/data/<env>/gymtrackingai/postgres` con propietario `70:70`
    (postgres Alpine), modo 0700. Crear `/srv/secrets/<env>/gymtrackingai/db_password`
@@ -86,11 +90,16 @@ Cuando se superen las fases pendientes:
    Añadir PRO_APPS/autostart solo cuando el producto esté validado. No aplicar
    infraestructura automáticamente como parte de esta fase.
 
-No se ha creado un primer ADMIN: su comando interactivo, configuración SMTP,
-proveedores/cuotas y apertura de registro son entregables de las fases 2 y 6.
-Las variables futuras están inventariadas en .env.example; aún no las consume
-el backend salvo las marcadas como activas. No se promete que configurarlas
-habilite funciones todavía inexistentes.
+El primer ADMIN se crea por consola, sin contraseña predeterminada. Preparar
+también smtp_password y outbox_encryption_key con los permisos de secretos
+indicados en docs/identity-operations.md; APP_PUBLIC_URL debe fijarse al origen
+HTTPS de cada entorno. No se ha configurado SMTP real, publicado imágenes ni
+activado PRE/PRO.
+
+Ramas de los repos nuevos: `main` → `develop` → `feat/...`; PR dirigidas a
+`develop`. La PR de integración inicial está en
+https://github.com/xabierscs-developer/app-hub/pull/6. Las PR nuevas siguen
+pendientes de habilitar los repos en la instalación GitHub del conector.
 
 Documentación: docs/repository-review.md, docs/architecture/decisions.md,
 docs/requirements-matrix.md y docs/verification.md.

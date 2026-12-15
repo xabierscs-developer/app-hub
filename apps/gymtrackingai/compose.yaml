@@ -58,9 +58,20 @@ services:
       # Spring configtree lee DB_PASSWORD desde el archivo, sin valor en docker inspect.
       SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME:-gymtrackingai_pro_session}
       COOKIE_SECURE: 'true'
+      APP_PUBLIC_URL: ${APP_PUBLIC_URL:?Define APP_PUBLIC_URL como origen HTTPS}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_AUTH: ${SMTP_AUTH:-true}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
     secrets:
       - source: db_password
         target: DB_PASSWORD
+      - source: outbox_encryption_key
+        target: OUTBOX_ENCRYPTION_KEY
+      - source: smtp_password
+        target: SMTP_PASSWORD
     depends_on:
       postgres: {condition: service_healthy}
     networks:
@@ -95,3 +106,7 @@ networks:
 secrets:
   db_password:
     file: ${SECRETS_DIR:-/srv/secrets}/${ENV}/gymtrackingai/db_password
+  outbox_encryption_key:
+    file: ${SECRETS_DIR:-/srv/secrets}/${ENV}/gymtrackingai/outbox_encryption_key
+  smtp_password:
+    file: ${SECRETS_DIR:-/srv/secrets}/${ENV}/gymtrackingai/smtp_password
