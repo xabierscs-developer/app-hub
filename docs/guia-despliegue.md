@@ -17,6 +17,7 @@ Complementa los runbooks de `docs/runbooks/` y los README de cada app; si algo d
 6. [Finance](#6-finance)
 7. [Primer despliegue y verificación](#7-primer-despliegue-y-verificación)
 8. [Problemas frecuentes](#8-problemas-frecuentes)
+9. [Probar ramas sin integrarlas](#9-probar-ramas-sin-integrarlas-en-develop)
 
 ## Orden recomendado
 
@@ -490,3 +491,9 @@ reiniciarlo; para emergencias usa `docker compose` directamente en el host o `DE
 - No se ha comprobado en una instancia real que `PAPELERIA_OPERATOR_COOKIE` y `FINANCE_COOKIE_NAME` lleguen a la app.
 - La simulación en WSL (`platform/host/wsl-sim`) solo se ha validado en sintaxis, no se ha arrancado.
 - Los comandos de esta guía no se han ejecutado en un Debian real.
+
+## 9. Probar ramas sin integrarlas en develop
+
+Ver [Desplegar ramas manualmente a PRE](manual-pre.md) para la configuración obligatoria y los pasos de UI/CLI. En Actions se selecciona **Use workflow from: develop** y `source-ref=feature/...`; los workflows privilegiados permanecen en la rama protegida. Se puede desplegar frontend o backend por separado y restaurar cada uno con `source-ref=develop`. Los cambios coordinados se aplican primero al backend compatible y después al frontend.
+
+Los secretos de Tailscale y deploy deben estar en los environments, con las restricciones documentadas; no ampliar las ramas de `pre` a features. Consultar el resumen de Actions y las releases del panel para conocer las versiones. Para rollback y promoción a PRO, seguir los procedimientos de la misma guía. Este flujo no crea PRE para AppAdministration.

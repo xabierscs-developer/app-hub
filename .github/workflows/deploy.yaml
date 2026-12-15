@@ -2,12 +2,20 @@
 # Llamada: uses: xabierscs-developer/app-hub/.github/workflows/deploy.yaml@develop  (fijar luego a un tag vX.Y.Z)
 # Entornos de GitHub: `pre` y `production` (esta con "Required reviewers" => aprobación manual). Ver docs/cicd.md.
 # Variables (repo o entorno): ADMIN_API_URL, SMOKE_URL (y opcionalmente SMOKE_PATHS).
-# Secretos que debe pasar el llamador: TS_OAUTH_CLIENT_ID, TS_OAUTH_SECRET, DEPLOY_TOKEN_PRE, DEPLOY_TOKEN_PRO
-# (y opcional HUB_READ_TOKEN si app-hub es privado y el GITHUB_TOKEN del llamador no puede leerlo).
+# Tailscale y tokens de deploy: secretos del environment (los inputs opcionales mantienen compatibilidad).
+# El llamador solo necesita HUB_READ_TOKEN si app-hub privado no es legible con GITHUB_TOKEN.
 name: deploy
 on:
   workflow_call:
     inputs:
+      source-sha:
+        description: Commit de la imagen (manual PRE; vacío usa github.sha)
+        type: string
+        default: ''
+      source-ref:
+        description: Ref de la imagen (manual PRE; vacío usa github.ref)
+        type: string
+        default: ''
       app:
         description: Id de la aplicación en el catálogo (p. ej. libreria)
         type: string
@@ -38,9 +46,9 @@ on:
         default: ubuntu-latest
     secrets:
       TS_OAUTH_CLIENT_ID:
-        required: true
+        required: false
       TS_OAUTH_SECRET:
-        required: true
+        required: false
       DEPLOY_TOKEN_PRE:
         required: false
       DEPLOY_TOKEN_PRO:
@@ -69,16 +77,52 @@ jobs:
       ADMIN_API_URL: ${{ vars.ADMIN_API_URL }}
       SMOKE_BASE: ${{ inputs.smoke-url != '' && inputs.smoke-url || vars.SMOKE_URL }}
       SMOKE_PATHS: ${{ inputs.smoke-paths != '' && inputs.smoke-paths || vars.SMOKE_PATHS }}
-      DEPLOY_TOKEN: ${{ inputs.env == 'pro' && secrets.DEPLOY_TOKEN_PRO || secrets.DEPLOY_TOKEN_PRE }}
-      GIT_SHA: ${{ github.sha }}
-      GIT_REF: ${{ github.ref }}
+      DEPLOY_TOKEN: ${{ secrets[inputs.env == 'pro' && 'DEPLOY_TOKEN_PRO' || 'DEPLOY_TOKEN_PRE'] }}
+      DEPLOY_REQUEST_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+      GIT_SHA: ${{ inputs.source-sha || github.sha }}
+      GIT_REF: ${{ inputs.source-ref || github.ref }}
+      EVENT_NAME: ${{ github.event_name }}
+      WORKFLOW_REF: ${{ github.ref }}
+      REF_PROTECTED: ${{ github.ref_protected }}
+      HUB_REF: ${{ inputs.hub-ref }}
+      RUNNER_LABEL: ${{ inputs.runner }}
     steps:
       - name: Validar entradas
+        env:
+          TS_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          TS_CLIENT_SECRET: ${{ secrets.TS_OAUTH_SECRET }}
         run: |
           [[ "$TARGET_ENV" =~ ^(pre|pro)$ ]] || { echo "env debe ser pre o pro"; exit 1; }
+          if [[ "$EVENT_NAME" == workflow_dispatch ]]; then
+            [[ "$TARGET_ENV" == pre && "$WORKFLOW_REF" == refs/heads/develop && "$REF_PROTECTED" == true ]] || {
+              echo '::error::El despliegue manual solo admite PRE desde develop protegido'; exit 1;
+            }
+            git check-ref-format "$GIT_REF" || { echo "Ref Git inválida"; exit 1; }
+            [[ "$HUB_REF" == develop ]] || { echo 'Scripts manuales deben proceder de develop'; exit 1; }
+            [[ "$GIT_SHA" =~ ^[a-f0-9]{40}$ && "$GIT_REF" =~ ^refs/heads/(develop|(feature|fix|bugfix)/[A-Za-z0-9][A-Za-z0-9._/-]*)$ ]] || {
+              echo 'Commit o rama manual no autorizados'; exit 1;
+            }
+          else
+            [[ "$EVENT_NAME" == push ]] || { echo 'Evento de despliegue no autorizado'; exit 1; }
+            [[ "$WORKFLOW_REF" =~ ^refs/heads/(develop|main)$ || "$WORKFLOW_REF" =~ ^refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+          fi
+          if [[ "$TARGET_ENV" == pro ]]; then
+            [[ "$RUNNER_LABEL" == ubuntu-latest ]] || { echo 'PRO requiere ubuntu-latest'; exit 1; }
+            [[ "$EVENT_NAME" == push && ( "$WORKFLOW_REF" == refs/heads/main || "$WORKFLOW_REF" =~ ^refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$ ) ]] || {
+              echo '::error::PRO solo admite push de main o tag de versión'; exit 1;
+            }
+          fi
+          [[ "$GIT_SHA" =~ ^[a-f0-9]{40}$ ]] || exit 1
+          [[ -n "$IMAGES" ]] || exit 1
+          for image in $IMAGES; do
+            [[ "$image" =~ ^ghcr\.io/xabierscs-developer/[a-z0-9_-]+@sha256:[a-f0-9]{64}$ ]] || {
+              echo 'La imagen debe ser una referencia inmutable GHCR'; exit 1;
+            }
+          done
           [[ -n "$ADMIN_API_URL" ]] || { echo "Falta la variable ADMIN_API_URL"; exit 1; }
           [[ -n "$SMOKE_BASE" ]] || { echo "Falta la variable SMOKE_URL"; exit 1; }
           [[ -n "$DEPLOY_TOKEN" ]] || { echo "Falta el secreto DEPLOY_TOKEN_${TARGET_ENV^^}"; exit 1; }
+          [[ -n "$TS_CLIENT_ID" && -n "$TS_CLIENT_SECRET" ]] || { echo 'Faltan secretos OAuth de Tailscale en el environment'; exit 1; }
           echo "::add-mask::$DEPLOY_TOKEN"
 
       - name: Scripts de app-hub
@@ -102,7 +146,7 @@ jobs:
         env:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          # Idempotency-Key derivado de github.sha + entorno + componente (reintentos seguros)
+          # Un intento tiene identidad propia; restaurar un SHA anterior crea una nueva operación.
           if [[ "$TARGET_ENV" == pre ]]; then export ROLLBACK_ON_FAILURE=0; fi
           # shellcheck disable=SC2086
           bash .app-hub/scripts/deploy.sh "$APP" "$TARGET_ENV" $IMAGES
@@ -125,3 +169,11 @@ jobs:
         run: |
           echo "::error::Smoke test fallido en ${APP}:${TARGET_ENV}"
           exit 1
+
+      - name: Resumen del despliegue
+        if: always()
+        env:
+          RESULT: ${{ job.status }}
+        run: |
+          printf '### Despliegue %s:%s\n\nRama: `%s`\n\nCommit: `%s`\n\nImágenes: `%s`\n\nResultado: **%s**\n' \
+            "$APP" "$TARGET_ENV" "$GIT_REF" "$GIT_SHA" "$IMAGES" "$RESULT" >> "$GITHUB_STEP_SUMMARY"

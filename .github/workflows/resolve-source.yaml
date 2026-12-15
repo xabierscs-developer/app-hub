@@ -1,0 +1,59 @@
+# Resuelve una sola vez la rama; todos los jobs reciben el mismo commit.
+name: resolve-source
+on:
+  workflow_call:
+    inputs:
+      source-ref:
+        type: string
+        default: ''
+    outputs:
+      sha:
+        value: ${{ jobs.resolve.outputs.sha }}
+      ref:
+        value: ${{ jobs.resolve.outputs.ref }}
+permissions:
+  contents: read
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      sha: ${{ steps.source.outputs.sha }}
+      ref: ${{ steps.source.outputs.ref }}
+    steps:
+      - name: Validar origen y resolver commit del propio repositorio
+        id: source
+        uses: actions/github-script@v8
+        env:
+          SOURCE_REF: ${{ inputs.source-ref }}
+        with:
+          script: |
+            let sha = context.sha;
+            let ref = context.ref;
+            if (context.eventName === 'workflow_dispatch') {
+              if (context.ref !== 'refs/heads/develop') {
+                throw new Error('Ejecuta el workflow desde develop; source-ref elige la rama a probar');
+              }
+              const {data: trusted} = await github.rest.repos.getBranch({...context.repo, branch: 'develop'});
+              if (!trusted.protected || trusted.commit.sha !== context.sha) {
+                throw new Error('develop debe estar protegido y conservar el commit del workflow; vuelve a ejecutar');
+              }
+              const branch = process.env.SOURCE_REF;
+              if (!/^(develop|(?:feature|fix|bugfix)\/[A-Za-z0-9][A-Za-z0-9._/-]*)$/.test(branch)
+                  || branch.includes('..') || branch.includes('//') || branch.endsWith('/') || branch.endsWith('.')
+                  || branch.split('/').some(part => part.startsWith('.') || part.endsWith('.lock'))) {
+                throw new Error('Solo develop, feature/*, fix/* o bugfix/* del propio repositorio');
+              }
+              const {data} = await github.rest.git.getRef({...context.repo, ref: `heads/${branch}`});
+              if (data.object.type !== 'commit' || !/^[a-f0-9]{40}$/.test(data.object.sha)) {
+                throw new Error('La rama no apunta a un commit válido');
+              }
+              sha = data.object.sha;
+              ref = `refs/heads/${branch}`;
+            }
+            core.setOutput('sha', sha);
+            core.setOutput('ref', ref);
+            await core.summary.addHeading('Código seleccionado').addTable([
+              [{data: 'Rama', header: true}, {data: 'Commit', header: true}],
+              [ref, sha]
+            ]).write();

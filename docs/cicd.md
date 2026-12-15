@@ -2,6 +2,10 @@
 
 Despliegue **pull-based por digest inmutable**: GitHub construye y publica la imagen en GHCR; el workflow entra al tailnet con una identidad efímera y pide a la API de administración (`POST /deployments/{id}/releases`) que despliegue ese digest. GitHub no tiene SSH ni credenciales del servidor.
 
+## Despliegue manual de ramas a PRE
+
+Ver [la guía de ramas a PRE](manual-pre.md): diagnóstico, restricciones, configuración de GitHub, matriz completa, UI/CLI y restauración. Se ejecuta `ci-cd.yaml` desde `develop` protegido con `source-ref=feature/...`, `fix/...`, `bugfix/...` o `develop`. Los tests y la imagen usan el mismo SHA resuelto; build sin credenciales de deploy, publicación aislada y despliegue solo PRE. No se ejecuta el workflow privilegiado desde la rama seleccionada.
+
 ## Flujo
 
 ```mermaid
@@ -20,6 +24,8 @@ flowchart LR
 
 | Evento | Qué ocurre |
 |---|---|
+| Push `feature/*`, `fix/*`, `bugfix/*` | sin despliegue automático |
+| Manual desde `develop` protegido | tests/calidad de `source-ref`, OCI escaneado, publicación/firma aislada y PRE por digest |
 | Pull request | tests + CodeQL + gitleaks + dependency-review. Sin publicar ni desplegar |
 | push `develop` | tests, calidad, imagen a GHCR (tags `sha-<12>` y `develop`), deploy automático a PRE |
 | push `main` o tag `vX.Y.Z` | lo anterior + aprobación manual + deploy a PRO con comprobación y rollback |
@@ -31,25 +37,27 @@ flowchart LR
 | Fichero | Función |
 |---|---|
 | `.github/workflows/build-image.yaml` | Reutilizable. Build con caché gha, Trivy (falla con CRITICAL/HIGH corregibles; excepciones en `.trivyignore` del repo llamador), push con SBOM + provenance, firma cosign keyless. Output `image` = `repo@sha256:…` |
+| `.github/workflows/resolve-source.yaml` | Valida origen protegido y resuelve una rama autorizada a SHA |
+| `.github/workflows/build-pre-image.yaml` | Build OCI y Trivy sin permisos de publicación; publicación/firma en runner separado |
 | `.github/workflows/deploy.yaml` | Reutilizable. Environment, tailnet, release por digest, espera de la operación, smoke test, rollback en PRO |
 | `.github/workflows/quality.yaml` | Reutilizable. CodeQL, gitleaks, dependency-review (`run-*: false` para desactivar, p. ej. repo privado sin Advanced Security) |
 | `.github/workflows/validate.yaml` | CI de este repo: OpenAPI, Compose PRO/PRE, catálogo, shellcheck, actionlint, yamllint |
 | `scripts/deploy.sh` | Mismo despliegue desde terminal (emergencia). `deploy.sh rollback <app> <env>` |
 | `scripts/smoke-test.sh`, `scripts/wait-healthy.sh` | Comprobaciones HTTP / salud |
 
-Cada repo de aplicación tiene `.github/workflows/ci-cd.yaml` que llama a los reutilizables con `xabierscs-developer/app-hub/.github/workflows/<x>.yaml@develop`. **Cuando sean estables, crea un tag (`v1.0.0`) en app-hub y cámbialo en los repos** (o fija a SHA). Las acciones de terceros usan etiqueta de versión mayor; para endurecer más, fíjalas por SHA de commit (Dependabot `github-actions` mantiene ambos formatos).
+Cada repo de aplicación tiene `.github/workflows/ci-cd.yaml` que llama a los reutilizables de app-hub. Finance y Librería fijan el commit revisado por SHA; AppAdministration mantiene sus referencias actuales `@develop`. Para actualizar los consumidores, cambiar el SHA mediante PR. Las acciones de terceros usan etiqueta de versión mayor; para endurecer más, fíjalas por SHA de commit (Dependabot `github-actions` mantiene ambos formatos).
 
 ### Componentes de una misma app
 `spa-libreriapuntoaparte` y `libreria-punto-aparte` despliegan sus imágenes a la **misma** app `libreria`. Cada llamada envía solo su imagen: `POST /deployments/libreria:pre/releases {"image":"ghcr.io/…/spa-libreriapuntoaparte@sha256:…"}`; el executor la asigna a la variable correcta comparando el `repo` con `images[]` de `apps/libreria-punto-aparte/app.yaml` y solo cambia esa variable. Las operaciones concurrentes de dos repos reciben `409`; `deploy.sh` reintenta (30 × 10 s).
 
 ### Idempotency-Key
-El contrato exige formato UUID. `deploy.sh` lo deriva de `sha256(github.sha : env : repo-de-imagen)` formateado como UUID, así que reintentar el job no duplica la release y dos componentes del mismo commit no colisionan.
+El contrato exige formato UUID. `deploy.sh` deriva la clave de SHA, entorno, imagen completa (incluido digest) y `DEPLOY_REQUEST_ID`. El workflow usa `run_id-attempt`: los reintentos HTTP de una petición conservan la clave y una ejecución nueva puede restaurar una versión ya desplegada. En terminal, sin `DEPLOY_REQUEST_ID`, la clave es determinista por SHA, entorno e imagen.
 
 ## Secretos y variables
 
 | Nombre | Tipo | Dónde | Uso |
 |---|---|---|---|
-| `TS_OAUTH_CLIENT_ID`, `TS_OAUTH_SECRET` | secreto | repo (u organización) | OAuth client de Tailscale |
+| `TS_OAUTH_CLIENT_ID`, `TS_OAUTH_SECRET` | secreto | entorno `pre` / `production` | OAuth client de Tailscale; sin copias a nivel repo/organización |
 | `DEPLOY_TOKEN_PRE` | secreto | entorno `pre` | token CI con scope `release:pre` |
 | `DEPLOY_TOKEN_PRO` | secreto | entorno `production` | token CI con scope `release:pro` |
 | `HUB_READ_TOKEN` | secreto, opcional | repo | solo si app-hub es privado y el `GITHUB_TOKEN` no lo puede leer (PAT fine-grained, `contents:read` sobre app-hub) |
@@ -72,7 +80,7 @@ Los secretos de PRO viven **solo** en el entorno `production`: un job de `pre` o
    }
    ```
    `tag:ci` solo llega a los puertos 443 (API admin) y 8443/8444/9443/9444 (smoke test) del servidor (Caddy → admin). Nada de SSH.
-2. Settings → OAuth clients → *Generate*: scope **Keys → Auth keys: write**, tag `tag:ci`. Copia ID y secreto a los secretos `TS_OAUTH_CLIENT_ID` / `TS_OAUTH_SECRET`.
+2. Settings → OAuth clients → *Generate*: scope **Keys → Auth keys: write**, tag `tag:ci`. Copia ID y secreto a los secretos `TS_OAUTH_CLIENT_ID` / `TS_OAUTH_SECRET` de cada environment; no dejarlos a nivel de repositorio.
 3. El nodo de la acción es **efímero** (desaparece al acabar el job).
 
 ### 2. Token CI en la plataforma
@@ -86,7 +94,7 @@ Crea **dos tokens separados**: uno `release:pre` limitado a `*:pre` y otro `rele
 Settings → Environments:
 - **`pre`**: sin revisores; variables `ADMIN_API_URL`, `SMOKE_URL`; secreto `DEPLOY_TOKEN_PRE`. Restringe *Deployment branches* a `develop`, `main` y tags `v*`.
 - **`production`**: **Required reviewers** (tú u otro; activa *Prevent self-review* si hay más de una persona), *Deployment branches and tags* = `main` y `v*`; variables `ADMIN_API_URL`, `SMOKE_URL`; secreto `DEPLOY_TOKEN_PRO`. (Opcional: *Wait timer*.)
-- Repo → Settings → Secrets: `TS_OAUTH_CLIENT_ID`, `TS_OAUTH_SECRET` (o a nivel de organización).
+- Cada environment contiene `TS_OAUTH_CLIENT_ID`, `TS_OAUTH_SECRET` y su token de despliegue. Eliminar copias heredadas a nivel de repo/organización. Proteger `develop` y los workflows según [manual-pre.md](manual-pre.md#configuración-manual-obligatoria-en-github).
 - Para reutilizables en repo privado: app-hub → Settings → Actions → General → *Access* → permitir a repos del propietario.
 - Protección de rama `main`: PR obligatorio + checks `test` y `quality`.
 
@@ -97,7 +105,7 @@ La primera publicación crea el paquete privado; vincúlalo al repo (Package set
 - **Automático en PRO**: si la operación de release falla o el smoke test falla, el workflow llama a `POST /deployments/{id}/rollback` (vuelve al `previousImage` de la release vigente), espera la operación y deja el job en rojo.
 - **Manual**: panel (Releases → rollback a una release concreta) o `ADMIN_API_URL=… DEPLOY_TOKEN=… scripts/deploy.sh rollback libreria pro`.
 - Las migraciones de BD deben ser compatibles hacia atrás (expand/contract), si no el rollback de imagen no basta.
-- PRE no revierte automáticamente (queda roto a la vista para depurar).
+- PRE no solicita rollback adicional desde CI; el executor puede restaurar la imagen previa si falla su operación. Un smoke posterior fallido deja el job en rojo.
 
 ## Plataforma autogestionada (`appadministration`)
 `environments.pro.selfManaged: true` en `apps/appadministration/app.yaml`. Semántica que debe respetar el executor:
@@ -134,8 +142,9 @@ Cualquier otro endpoint o entorno devuelve 403. Además, `Operation.rolledBackTo
 ### Rollback sin duplicados
 El executor revierte por sí mismo una release que falla (`rolledBackTo`). `deploy.sh` solo pide `POST .../rollback` si la operación termina en `failed` **sin** `rolledBackTo`; el workflow lo pide si falla el smoke test posterior (PRO). Con `ROLLBACK_ON_FAILURE=0` (PRE) no se hace ninguno. Con varios componentes en una misma ejecución, un fallo posterior no deshace los anteriores: revisa el estado en el panel.
 
-### Pendiente en mic
-`AccessInterceptor` de mic solo deja pasar hoy `POST /deployments/*/releases` al token CI (el resto da 403), `Operation` no expone `rolledBackTo` y el webhook de Alertmanager solo acepta `X-Signature`. Hasta que mic implemente 1.3.0, consultar la operación y el rollback con token CI fallarán (intervención manual) y, sin `rolledBackTo`, `deploy.sh` pediría un rollback explícito aunque el executor ya haya revertido.
+### Soporte actual en mic
+
+El código actual de `AccessInterceptor` admite releases, rollback y consulta de operaciones con token CI, y el modelo de operación expone `rolledBackTo`. No se necesita modificar AppAdministration para habilitar este flujo. Comprobar que la versión desplegada corresponde al contrato 1.3.0 antes del primer uso.
 
 ## Contrato como contexto de build (spa-appadministration)
 

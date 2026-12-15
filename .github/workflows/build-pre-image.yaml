@@ -1,0 +1,152 @@
+# El código de la rama solo se ejecuta en build, sin paquetes:write, OIDC ni secretos de deploy.
+# publish usa un runner nuevo y nunca hace checkout ni ejecuta código de la rama.
+name: build-pre-image
+on:
+  workflow_call:
+    inputs:
+      source-sha:
+        type: string
+        required: true
+      source-ref:
+        type: string
+        required: true
+      test-target:
+        type: string
+        default: ''
+      contract-path:
+        type: string
+        default: ''
+    secrets:
+      HUB_READ_TOKEN:
+        required: false
+    outputs:
+      image:
+        value: ${{ jobs.publish.outputs.image }}
+      digest:
+        value: ${{ jobs.publish.outputs.digest }}
+permissions:
+  contents: read
+jobs:
+  build:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/develop' && github.ref_protected
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      artifact-id: ${{ steps.artifact.outputs.artifact-id }}
+    permissions:
+      contents: read
+    steps:
+      - name: Validar SHA
+        env:
+          SOURCE_SHA: ${{ inputs.source-sha }}
+        run: '[[ "$SOURCE_SHA" =~ ^[a-f0-9]{40}$ ]]'
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.source-sha }}
+          path: source
+          persist-credentials: false
+      - name: Contrato de confianza (solo lectura)
+        if: inputs.contract-path != ''
+        uses: actions/checkout@v7
+        with:
+          repository: xabierscs-developer/app-hub
+          ref: develop
+          path: contract
+          sparse-checkout: ${{ inputs.contract-path }}
+          token: ${{ secrets.HUB_READ_TOKEN || github.token }}
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@v4
+      - name: Construir stage de test
+        if: inputs.test-target != ''
+        uses: docker/build-push-action@v7
+        with:
+          context: source
+          target: ${{ inputs.test-target }}
+          push: false
+      - name: Exportar OCI con SBOM y provenance
+        uses: docker/build-push-action@v7
+        with:
+          context: source
+          build-contexts: ${{ inputs.contract-path != '' && format('contract=contract/{0}', inputs.contract-path) || '' }}
+          outputs: type=oci,dest=${{ runner.temp }}/image.tar
+          sbom: true
+          provenance: mode=max
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ inputs.source-sha }}
+            org.opencontainers.image.ref.name=${{ inputs.source-ref }}
+      - name: Detectar excepciones de Trivy existentes
+        id: ignore
+        run: |
+          if [[ -f source/.trivyignore ]]; then
+            echo 'file=source/.trivyignore' >> "$GITHUB_OUTPUT"
+          else
+            echo 'file=' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Trivy (mismo umbral que el build automático)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          input: ${{ runner.temp }}/image.tar
+          scanners: vuln
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '1'
+          trivyignores: ${{ steps.ignore.outputs.file }}
+          format: table
+      - uses: actions/upload-artifact@v7
+        id: artifact
+        with:
+          name: pre-image-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/image.tar
+          retention-days: 1
+          if-no-files-found: error
+
+  publish:
+    needs: [build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    outputs:
+      image: ${{ steps.publish.outputs.image }}
+      digest: ${{ steps.publish.outputs.digest }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact-id }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/oci
+      - name: Instalar cliente de registro
+        run: sudo apt-get update && sudo apt-get install -y skopeo
+      - name: Publicar sin ejecutar el código de la rama
+        id: publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ inputs.source-sha }}
+          REPOSITORY: ${{ github.repository }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          image="ghcr.io/${REPOSITORY,,}"
+          tag="pre-sha-${SOURCE_SHA}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          printf '%s' "$GH_TOKEN" | skopeo login --authfile "$RUNNER_TEMP/auth.json" --username "$ACTOR" --password-stdin ghcr.io
+          skopeo copy --all --preserve-digests --authfile "$RUNNER_TEMP/auth.json" \
+            --digestfile "$RUNNER_TEMP/digest" "oci-archive:$RUNNER_TEMP/oci/image.tar" "docker://${image}:${tag}"
+          digest="$(cat "$RUNNER_TEMP/digest")"
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          echo "image=${image}@${digest}" >> "$GITHUB_OUTPUT"
+          echo "digest=${digest}" >> "$GITHUB_OUTPUT"
+          rm -f "$RUNNER_TEMP/auth.json"
+      - uses: sigstore/cosign-installer@v4.1.4
+      - name: Firmar y mostrar imagen
+        env:
+          IMAGE: ${{ steps.publish.outputs.image }}
+          SOURCE_REF: ${{ inputs.source-ref }}
+          SOURCE_SHA: ${{ inputs.source-sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          cosign sign --yes "$IMAGE"
+          printf '### Imagen PRE\n\nRama: `%s`\n\nCommit: `%s`\n\nImagen: `%s`\n' \
+            "$SOURCE_REF" "$SOURCE_SHA" "$IMAGE" >> "$GITHUB_STEP_SUMMARY"
