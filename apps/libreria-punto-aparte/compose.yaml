@@ -78,7 +78,12 @@ services:
         source: ${DATA_DIR:-/srv/data}/${ENV}/libreria/backups
         target: /backups
     # edge: Prometheus (job apps) scrapea /actuator/prometheus en libreria-<env>-app-1:8080
-    networks: [front, back, edge]
+    # Alias unico en `front`: el nombre `app` tambien existe en otros proyectos de la red compartida `edge`.
+    networks:
+      front:
+        aliases: ['libreria-api-${ENV}']
+      back: {}
+      edge: {}
     healthcheck:
       test: [CMD, curl, -fsS, 'http://127.0.0.1:8080/actuator/health/readiness']
       interval: 15s
@@ -102,6 +107,8 @@ services:
     mem_limit: ${SPA_MEM_LIMIT:-64m}
     cpus: ${SPA_CPUS:-0.5}
     pids_limit: 128
+    environment:
+      API_UPSTREAM: http://libreria-api-${ENV}:8080
     depends_on:
       app:
         condition: service_healthy

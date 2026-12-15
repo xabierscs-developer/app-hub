@@ -7,7 +7,7 @@ Contrato de la API propia: [`openapi.yaml`](openapi.yaml) (no usa ids de platafo
 
 | Servicio | Imagen (variable) | Usuario | Redes | Notas |
 |---|---|---|---|---|
-| `spa` | `ghcr.io/xabierscs-developer/spa-finance` (`FINANCE_SPA_IMAGE`) | 101 | `front`, `edge` | nginx; sirve el frontend y proxea `/api/` a `app` (`API_UPSTREAM=http://app:8080`). Unico servicio publicado: `127.0.0.1:${APP_PORT}` -> 8080. `/healthz` |
+| `spa` | `ghcr.io/xabierscs-developer/spa-finance` (`FINANCE_SPA_IMAGE`) | 101 | `front`, `edge` | nginx; sirve el frontend y proxea `/api/` a `app` (`API_UPSTREAM=http://finance-api-${ENV}:8080`, alias unico en `front`). Unico servicio publicado: `127.0.0.1:${APP_PORT}` -> 8080. `/healthz` |
 | `app` | `ghcr.io/xabierscs-developer/mic-finance` (`FINANCE_API_IMAGE`) | 10001 | `front`, `back`, `edge` | API Spring Boot en 8080 y actuator en **8081** (`readiness`, `prometheus`; no publicado) |
 | `mysql` | `mysql:8.4` | 999 | `back` (internal) | Etiqueta `platform.backup=mysql`; datos en `/srv/data/<env>/finance/mysql` |
 

@@ -85,7 +85,13 @@ services:
         source: ${DATA_DIR:-/srv/data}/${ENV}/finance/backups
         target: /backups
     # edge: Prometheus (job apps) scrapea /actuator/prometheus en finance-<env>-app-1:8081 (puerto de gestion, no publicado)
-    networks: [front, back, edge]
+    # Alias unico en `front`: el nombre `app` tambien existe en otros proyectos de la red compartida `edge` (DNS de Docker devolveria
+    # las IP de todos) y la spa acabaria hablando con la API de otra app.
+    networks:
+      front:
+        aliases: ['finance-api-${ENV}']
+      back: {}
+      edge: {}
     healthcheck:
       test: [CMD, curl, -fsS, 'http://127.0.0.1:8081/actuator/health/readiness']
       interval: 15s
@@ -110,7 +116,7 @@ services:
     cpus: ${SPA_CPUS:-0.5}
     pids_limit: 128
     environment:
-      API_UPSTREAM: http://app:8080
+      API_UPSTREAM: http://finance-api-${ENV}:8080
     depends_on:
       app:
         condition: service_healthy
