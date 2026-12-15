@@ -16,8 +16,10 @@ Commits locales: mic `451d26b`; spa `7973e95`, ambos en
 `feat/identity-administration`, descendientes de develop y del commit de base.
 
 Los repos mic/spa ya existen y se han preparado main, develop y ramas de trabajo
-locales. El push a mic devolvió 403; está pendiente seleccionar ambos repos en la
-instalación GitHub del conector. app-hub tiene PR #6 con cuatro checks correctos.
+locales. El push inicial a mic devolvió 403. Tras habilitar el propietario los repos,
+GitHub confirmó permiso de escritura y el push funcionó. main y develop se
+publican desde el mismo commit inicial; las ramas de trabajo descienden de develop.
+app-hub tiene PR #6; sus cuatro checks de fase 1 pasaron antes de esta actualización.
 No se han publicado imágenes ni desplegado en el servidor del propietario.
 
 Los resultados siguientes pertenecen exclusivamente a **fase 1 / versión 0.1.0**.

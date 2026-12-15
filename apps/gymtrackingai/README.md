@@ -98,8 +98,12 @@ activado PRE/PRO.
 
 Ramas de los repos nuevos: `main` → `develop` → `feat/...`; PR dirigidas a
 `develop`. La PR de integración inicial está en
-https://github.com/xabierscs-developer/app-hub/pull/6. Las PR nuevas siguen
-pendientes de habilitar los repos en la instalación GitHub del conector.
+https://github.com/xabierscs-developer/app-hub/pull/6. Los repos nuevos tienen main y develop publicados; las PR de base e identidad
+se dirigen a develop, sin fusionar ni desplegar automáticamente.
 
 Documentación: docs/repository-review.md, docs/architecture/decisions.md,
 docs/requirements-matrix.md y docs/verification.md.
+
+PR de backend: https://github.com/xabierscs-developer/mic-gymtrackingai/pull/1
+
+PR de frontend: https://github.com/xabierscs-developer/spa-gymtrackingai/pull/1
