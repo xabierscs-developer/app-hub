@@ -4,6 +4,8 @@ Repositorio central de la plataforma privada sobre un host Debian: contratos API
 aplicaciones, infraestructura del host (Caddy, monitorización, backups, secretos) y scripts de despliegue.
 El servidor se reconstruye desde este repo + backup de datos + repo de secretos.
 
+Para agentes de IA, consulta la [skill de alta de aplicaciones](.agents/skills/alta-app/SKILL.md) para crear el catálogo, Compose y los consumidores OpenAPI.
+
 ## Repos y su rol
 
 | Repo | Rol |

@@ -1,0 +1,57 @@
+name: @id@-${ENV:?Define ENV}
+
+x-base: &base
+  restart: unless-stopped
+  user: '10001:10001'
+  read_only: true
+  tmpfs: [/tmp:size=64m]
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  mem_limit: 512m
+  cpus: 1.0
+  pids_limit: 256
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: '3' }
+
+services:
+  app:
+    <<: *base
+    image: ${@VAR@_API_IMAGE:?Define API image by digest}
+    labels:
+      platform.app: '@id@'
+      platform.env: ${ENV}
+      platform.component: app
+    networks:
+      front:
+        aliases: ['@id@-api-${ENV}']
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:8080/api/@id@/v1/health']
+      start_period: 30s
+      interval: 15s
+      timeout: 5s
+      retries: 5
+  spa:
+    <<: *base
+    image: ${@VAR@_SPA_IMAGE:?Define SPA image by digest}
+    labels:
+      platform.app: '@id@'
+      platform.env: ${ENV}
+      platform.component: spa
+    environment:
+      API_UPSTREAM: http://@id@-api-${ENV}:8080
+    networks: [front, edge]
+    ports:
+      - '127.0.0.1:${APP_PORT:?Define APP_PORT}:8080'
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:8080/healthz']
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+networks:
+  front:
+    name: @id@-${ENV}-front
+  edge:
+    name: ${EDGE_NETWORK:-edge}
+    external: true
