@@ -1,0 +1,10 @@
+[Unit]
+Description=Comprobar el catálogo de App Hub cada dos minutos
+
+[Timer]
+OnBootSec=90s
+OnUnitInactiveSec=2min
+Unit=platform-catalog.service
+
+[Install]
+WantedBy=timers.target

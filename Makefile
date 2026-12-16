@@ -21,11 +21,12 @@ help:
 
 validate: validate-openapi validate-compose validate-catalog lint ## Todas las validaciones
 
-validate-openapi: ## OpenAPI de plataforma, libreria y finance
+validate-openapi: ## OpenAPI de plataforma y aplicaciones
 	docker run --rm -v "$(CURDIR):/w" -w /w python:3.12-slim sh -c \
-	"pip install -q openapi-spec-validator==0.7.2 && python -m openapi_spec_validator platform/openapi.yaml && python -m openapi_spec_validator apps/libreria-punto-aparte/openapi.yaml && python -m openapi_spec_validator apps/finance/openapi.yaml"
+	"pip install -q openapi-spec-validator==0.7.2 && python -m openapi_spec_validator platform/openapi.yaml && for spec in apps/*/openapi.yaml; do python -m openapi_spec_validator \$$spec || exit 1; done"
 
-validate-compose: ## docker compose config en PRO y PRE
+validate-compose: ## docker compose config en PRO y PRE (Python 3 y PyYAML)
+	python3 scripts/validate-compose.py
 	$(VALIDATE_ENV) ENV=pro docker compose -f apps/libreria-punto-aparte/compose.yaml config --quiet
 	$(VALIDATE_ENV) ENV=pre docker compose -f apps/libreria-punto-aparte/compose.yaml -f apps/libreria-punto-aparte/compose.pre.yaml config --quiet
 	$(VALIDATE_ENV) ENV=pro docker compose -f apps/finance/compose.yaml config --quiet

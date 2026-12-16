@@ -11,6 +11,27 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  oci-pre:
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/build-pre-oci.yaml
+    with:
+      source-sha: ${{ github.sha }}
+      source-ref: ${{ github.ref }}
+      context: source/tests/oci
+
+  manual-pre:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - run: pip install pyyaml==6.0.2
+      - run: python -m unittest discover -s tests -v
+
   openapi:
     runs-on: ubuntu-latest
     steps:
@@ -19,8 +40,11 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install openapi-spec-validator==0.7.2
-      - run: python -m openapi_spec_validator apps/libreria-punto-aparte/openapi.yaml
-      - run: python -m openapi_spec_validator apps/finance/openapi.yaml
+      - name: Contratos de aplicaciones
+        run: |
+          for spec in apps/*/openapi.yaml; do
+            python -m openapi_spec_validator "$spec"
+          done
       - run: python -m openapi_spec_validator platform/openapi.yaml
 
   compose:
@@ -100,6 +124,8 @@ jobs:
           python-version: '3.12'
       - run: pip install pyyaml==6.0.2 jsonschema==4.23.0
       - run: python scripts/validate-catalog.py
+      - run: python scripts/validate-compose.py
+      - run: python -m unittest discover -s platform/host/tests
 
   lint:
     runs-on: ubuntu-latest

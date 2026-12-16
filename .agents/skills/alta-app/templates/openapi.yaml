@@ -1,0 +1,24 @@
+openapi: 3.0.3
+info:
+  title: '@id@ API'
+  version: 1.0.0
+paths:
+  /api/@id@/v1/health:
+    get:
+      operationId: getHealth
+      tags: [Health]
+      responses:
+        '200':
+          description: Servicio disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+components:
+  schemas:
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string

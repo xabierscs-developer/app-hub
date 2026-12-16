@@ -1,0 +1,79 @@
+name: resolve-source
+on:
+  workflow_call:
+    inputs:
+      source-ref:
+        type: string
+        default: ''
+      backend-ref:
+        description: Rama del backend para el E2E de Librería
+        type: string
+        default: ''
+    outputs:
+      sha:
+        value: ${{ jobs.resolve.outputs.sha }}
+      ref:
+        value: ${{ jobs.resolve.outputs.ref }}
+      backend-sha:
+        value: ${{ jobs.resolve.outputs.backend-sha }}
+permissions:
+  contents: read
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      sha: ${{ steps.source.outputs.sha }}
+      ref: ${{ steps.source.outputs.ref }}
+      backend-sha: ${{ steps.source.outputs.backend-sha }}
+    steps:
+      - name: Validar origen y resolver commits protegidos
+        id: source
+        uses: actions/github-script@v8
+        env:
+          SOURCE_REF: ${{ inputs.source-ref }}
+          BACKEND_REF: ${{ inputs.backend-ref }}
+        with:
+          script: |
+            const owner = 'xabierscs-developer';
+            const ids = new Map([
+              ['mic-finance', 1495014876], ['spa-finance', 1495136981],
+              ['libreria-punto-aparte', 1494161466], ['spa-libreriapuntoaparte', 1494209414]
+            ]);
+            async function resolve(repo, branch) {
+              if (!/^(develop|(?:feature|fix|bugfix)\/[A-Za-z0-9][A-Za-z0-9._/-]*)$/.test(branch)
+                  || branch.length > 244 || branch.includes('..') || branch.includes('//')
+                  || branch.endsWith('/') || branch.endsWith('.')
+                  || branch.split('/').some(part => part.startsWith('.') || part.endsWith('.lock'))) {
+                throw new Error('Solo develop, feature/*, fix/* o bugfix/*');
+              }
+              const {data} = await github.rest.repos.getBranch({owner, repo, branch});
+              if (!data.protected || data.name !== branch || !/^[a-f0-9]{40}$/.test(data.commit.sha)) {
+                throw new Error('Se requiere una rama protegida con nombre exacto y commit válido');
+              }
+              return data.commit.sha;
+            }
+            let sha = context.sha;
+            let ref = context.ref;
+            if (context.eventName === 'workflow_dispatch') {
+              const {repo} = context.repo;
+              if (context.repo.owner !== owner || !ids.has(repo) || ids.get(repo) !== context.payload.repository.id
+                  || ref !== 'refs/heads/develop' || await resolve(repo, 'develop') !== sha) {
+                throw new Error('Ejecuta el workflow oficial desde el HEAD protegido de develop');
+              }
+              const branch = process.env.SOURCE_REF;
+              if (branch !== 'develop') sha = await resolve(repo, branch);
+              ref = 'refs/heads/' + branch;
+              if (repo === 'spa-libreriapuntoaparte') {
+                const backend = 'libreria-punto-aparte';
+                const {data} = await github.rest.repos.get({owner, repo: backend});
+                if (data.id !== ids.get(backend)) throw new Error('Backend desconocido');
+                core.setOutput('backend-sha', await resolve(backend, process.env.BACKEND_REF));
+              }
+            }
+            core.setOutput('sha', sha);
+            core.setOutput('ref', ref);
+            await core.summary.addHeading('Código seleccionado').addTable([
+              [{data: 'Rama', header: true}, {data: 'Commit', header: true}],
+              [ref, sha]
+            ]).write();

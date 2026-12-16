@@ -4,6 +4,10 @@ Repositorio central de la plataforma privada sobre un host Debian: contratos API
 aplicaciones, infraestructura del host (Caddy, monitorización, backups, secretos) y scripts de despliegue.
 El servidor se reconstruye desde este repo + backup de datos + repo de secretos.
 
+Para agentes de IA, consulta la [skill de alta de aplicaciones](.agents/skills/alta-app/SKILL.md) para crear el catálogo, Compose y los consumidores OpenAPI.
+Para actualizar el catálogo tras la validación de GitHub Actions, instala el [temporizador de sincronización](docs/runbooks/sincronizacion-catalogo.md).
+
+
 ## Repos y su rol
 
 | Repo | Rol |
@@ -42,6 +46,7 @@ PRO arranca con el sistema; PRE (`libreria-pre`) solo bajo demanda y acotado por
 
 - [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md): decisiones, redes, seguridad y **estado de implementación** (qué está verificado y qué no).
 - [`docs/cicd.md`](docs/cicd.md): pipeline por digest, contrato del token CI, rollback.
+- [`docs/manual-pre.md`](docs/manual-pre.md): probar ramas en PRE sin merge, configuración segura de GitHub, despliegue independiente y restauración.
 - [`docs/apps.md`](docs/apps.md): añadir una aplicación nueva (catálogo, Compose, edge, tokens).
 - [`platform/README.md`](platform/README.md): host, edge, monitorización, backup, secretos, alertas.
 - [`apps/appadministration/README.md`](apps/appadministration/README.md): panel (spa + mic + executor).
