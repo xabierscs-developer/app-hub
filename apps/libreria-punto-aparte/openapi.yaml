@@ -1,12 +1,10 @@
 openapi: 3.0.3
 info:
   title: Librería Punto Aparte
-  version: 1.1.0
-  description: 'API de clientes, saldos prepago, movimientos e importaciones sobre
-    MySQL. En el primer acceso se solicita el nombre del operario. POST /operators
-    registra o selecciona ese nombre y devuelve una cookie HttpOnly. Los movimientos
-    y la auditoría guardan el identificador estable y el nombre del operario. Las
-    escrituras requieren X-Requested-With: papeleria-ui y un host y origen permitidos.'
+  version: 2.0.0
+  description: API de Librería Punto Aparte. Datos compartidos, cuentas con permisos
+    y sesiones de 24 horas. Las cuentas conservan el identificador de operario usado
+    en la auditoría histórica.
 servers:
 - url: http://localhost:8081/api/v1
   description: PRO local
@@ -30,11 +28,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host u origen no autorizado
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+          description: Permiso insuficiente o cambio de contraseña obligatorio
         '404':
           description: Recurso inexistente
           content:
@@ -59,12 +53,8 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
-        '428':
-          description: Es necesario indicar el operario
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Sesión inválida o caducada
       parameters:
       - name: q
         in: query
@@ -112,6 +102,7 @@ paths:
           default: 50
       tags:
       - Customers
+      x-permission: READ
     post:
       operationId: createCustomer
       responses:
@@ -128,11 +119,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host u origen no autorizado
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+          description: Permiso insuficiente o cambio de contraseña obligatorio
         '404':
           description: Recurso inexistente
           content:
@@ -157,12 +144,8 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
-        '428':
-          description: Es necesario indicar el operario
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Sesión inválida o caducada
       requestBody:
         required: true
         content:
@@ -171,9 +154,7 @@ paths:
               $ref: '#/components/schemas/CustomerInput'
       tags:
       - Customers
-      security:
-      - AppRequestHeader: []
-        OperatorCookie: []
+      x-permission: WRITE
   /customers/suggest:
     get:
       operationId: suggestCustomers
@@ -193,11 +174,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host u origen no autorizado
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+          description: Permiso insuficiente o cambio de contraseña obligatorio
         '404':
           description: Recurso inexistente
           content:
@@ -222,12 +199,8 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
-        '428':
-          description: Es necesario indicar el operario
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Sesión inválida o caducada
       parameters:
       - name: q
         in: query
@@ -236,6 +209,7 @@ paths:
           type: string
       tags:
       - Customers
+      x-permission: READ
   /customers/{id}:
     get:
       operationId: getCustomer
@@ -253,11 +227,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host u origen no autorizado
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+          description: Permiso insuficiente o cambio de contraseña obligatorio
         '404':
           description: Recurso inexistente
           content:
@@ -282,12 +252,8 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
-        '428':
-          description: Es necesario indicar el operario
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Sesión inválida o caducada
       parameters:
       - name: id
         in: path
@@ -297,6 +263,7 @@ paths:
           format: int64
       tags:
       - Customers
+      x-permission: READ
     put:
       operationId: updateCustomer
       responses:
@@ -313,11 +280,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host u origen no autorizado
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+          description: Permiso insuficiente o cambio de contraseña obligatorio
         '404':
           description: Recurso inexistente
           content:
@@ -342,12 +305,8 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
-        '428':
-          description: Es necesario indicar el operario
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Sesión inválida o caducada
       parameters:
       - name: id
         in: path
@@ -369,9 +328,7 @@ paths:
       description: If-Match contiene la versión del cliente. El código es inmutable.
       tags:
       - Customers
-      security:
-      - AppRequestHeader: []
-        OperatorCookie: []
+      x-permission: WRITE
   /customers/{id}/deactivate:
     post:
       operationId: deactivateCustomer
@@ -389,11 +346,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host u origen no autorizado
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+          description: Permiso insuficiente o cambio de contraseña obligatorio
         '404':
           description: Recurso inexistente
           content:
@@ -418,12 +371,8 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
-        '428':
-          description: Es necesario indicar el operario
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Sesión inválida o caducada
       parameters:
       - name: id
         in: path
@@ -433,9 +382,7 @@ paths:
           format: int64
       tags:
       - Customers
-      security:
-      - AppRequestHeader: []
-        OperatorCookie: []
+      x-permission: WRITE
   /customers/{id}/reactivate:
     post:
       operationId: reactivateCustomer
@@ -453,11 +400,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host u origen no autorizado
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+          description: Permiso insuficiente o cambio de contraseña obligatorio
         '404':
           description: Recurso inexistente
           content:
@@ -482,12 +425,8 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
-        '428':
-          description: Es necesario indicar el operario
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Sesión inválida o caducada
       parameters:
       - name: id
         in: path
@@ -497,9 +436,7 @@ paths:
           format: int64
       tags:
       - Customers
-      security:
-      - AppRequestHeader: []
-        OperatorCookie: []
+      x-permission: WRITE
   /customers/{id}/topups:
     post:
       operationId: createTopups
@@ -517,11 +454,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host u origen no autorizado
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+          description: Permiso insuficiente o cambio de contraseña obligatorio
         '404':
           description: Recurso inexistente
           content:
@@ -558,12 +491,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/LedgerEntry'
-        '428':
-          description: Es necesario indicar el operario
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Sesión inválida o caducada
       parameters:
       - name: id
         in: path
@@ -585,9 +514,7 @@ paths:
               $ref: '#/components/schemas/MoneyInput'
       tags:
       - Ledger
-      security:
-      - AppRequestHeader: []
-        OperatorCookie: []
+      x-permission: WRITE
   /customers/{id}/spends:
     post:
       operationId: createSpends
@@ -605,11 +532,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host u origen no autorizado
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+          description: Permiso insuficiente o cambio de contraseña obligatorio
         '404':
           description: Recurso inexistente
           content:
@@ -646,12 +569,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/LedgerEntry'
-        '428':
-          description: Es necesario indicar el operario
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Sesión inválida o caducada
       parameters:
       - name: id
         in: path
@@ -673,9 +592,7 @@ paths:
               $ref: '#/components/schemas/MoneyInput'
       tags:
       - Ledger
-      security:
-      - AppRequestHeader: []
-        OperatorCookie: []
+      x-permission: WRITE
   /customers/{id}/refunds:
     post:
       operationId: createRefunds
@@ -693,11 +610,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host u origen no autorizado
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+          description: Permiso insuficiente o cambio de contraseña obligatorio
         '404':
           description: Recurso inexistente
           content:
@@ -734,12 +647,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/LedgerEntry'
-        '428':
-          description: Es necesario indicar el operario
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Sesión inválida o caducada
       parameters:
       - name: id
         in: path
@@ -761,9 +670,7 @@ paths:
               $ref: '#/components/schemas/RefundInput'
       tags:
       - Ledger
-      security:
-      - AppRequestHeader: []
-        OperatorCookie: []
+      x-permission: WRITE
   /customers/{id}/adjustments:
     post:
       operationId: createAdjustments
@@ -781,11 +688,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host u origen no autorizado
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+          description: Permiso insuficiente o cambio de contraseña obligatorio
         '404':
           description: Recurso inexistente
           content:
@@ -822,12 +725,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/LedgerEntry'
-        '428':
-          description: Es necesario indicar el operario
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Sesión inválida o caducada
       parameters:
       - name: id
         in: path
@@ -849,9 +748,7 @@ paths:
               $ref: '#/components/schemas/AdjustInput'
       tags:
       - Ledger
-      security:
-      - AppRequestHeader: []
-        OperatorCookie: []
+      x-permission: WRITE
   /ledger:
     get:
       operationId: listLedger
@@ -869,11 +766,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host u origen no autorizado
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+          description: Permiso insuficiente o cambio de contraseña obligatorio
         '404':
           description: Recurso inexistente
           content:
@@ -898,12 +791,8 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
-        '428':
-          description: Es necesario indicar el operario
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Sesión inválida o caducada
       parameters:
       - name: customerId
         in: query
@@ -961,6 +850,7 @@ paths:
           default: 50
       tags:
       - Ledger
+      x-permission: READ
   /ledger/{id}:
     get:
       operationId: getLedgerEntry
@@ -978,11 +868,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host u origen no autorizado
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+          description: Permiso insuficiente o cambio de contraseña obligatorio
         '404':
           description: Recurso inexistente
           content:
@@ -1007,12 +893,8 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
-        '428':
-          description: Es necesario indicar el operario
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Sesión inválida o caducada
       parameters:
       - name: id
         in: path
@@ -1022,6 +904,7 @@ paths:
           format: int64
       tags:
       - Ledger
+      x-permission: READ
   /ledger/{entryId}/reversal:
     post:
       operationId: reverseEntry
@@ -1039,11 +922,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host u origen no autorizado
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+          description: Permiso insuficiente o cambio de contraseña obligatorio
         '404':
           description: Recurso inexistente
           content:
@@ -1074,12 +953,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/LedgerEntry'
-        '428':
-          description: Es necesario indicar el operario
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Sesión inválida o caducada
       parameters:
       - name: entryId
         in: path
@@ -1101,9 +976,7 @@ paths:
               $ref: '#/components/schemas/ReasonInput'
       tags:
       - Ledger
-      security:
-      - AppRequestHeader: []
-        OperatorCookie: []
+      x-permission: WRITE
   /ledger/{id}/receipt:
     get:
       operationId: getReceipt
@@ -1121,11 +994,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host u origen no autorizado
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+          description: Permiso insuficiente o cambio de contraseña obligatorio
         '404':
           description: Recurso inexistente
           content:
@@ -1150,12 +1019,8 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
-        '428':
-          description: Es necesario indicar el operario
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Sesión inválida o caducada
       parameters:
       - name: id
         in: path
@@ -1165,6 +1030,7 @@ paths:
           format: int64
       tags:
       - Receipts
+      x-permission: READ
   /me:
     get:
       operationId: getMe
@@ -1182,11 +1048,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host u origen no autorizado
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+          description: Permiso insuficiente o cambio de contraseña obligatorio
         '404':
           description: Recurso inexistente
           content:
@@ -1211,7 +1073,8 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
-      security: []
+        '401':
+          description: Sesión inválida o caducada
       tags:
       - Operators
   /settings:
@@ -1231,11 +1094,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host u origen no autorizado
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+          description: Permiso insuficiente o cambio de contraseña obligatorio
         '404':
           description: Recurso inexistente
           content:
@@ -1260,14 +1119,11 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
-        '428':
-          description: Es necesario indicar el operario
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Sesión inválida o caducada
       tags:
       - Settings
+      x-permission: SETTINGS
     put:
       operationId: updateSettings
       responses:
@@ -1284,11 +1140,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host u origen no autorizado
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+          description: Permiso insuficiente o cambio de contraseña obligatorio
         '404':
           description: Recurso inexistente
           content:
@@ -1313,12 +1165,8 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
-        '428':
-          description: Es necesario indicar el operario
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Sesión inválida o caducada
       requestBody:
         required: true
         content:
@@ -1327,9 +1175,7 @@ paths:
               $ref: '#/components/schemas/Settings'
       tags:
       - Settings
-      security:
-      - AppRequestHeader: []
-        OperatorCookie: []
+      x-permission: SETTINGS
   /health:
     get:
       operationId: getHealth
@@ -1379,6 +1225,7 @@ paths:
       security: []
       tags:
       - Health
+      x-permission: READ
   /backup:
     get:
       operationId: getBackupStatus
@@ -1396,11 +1243,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host u origen no autorizado
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+          description: Permiso insuficiente o cambio de contraseña obligatorio
         '404':
           description: Recurso inexistente
           content:
@@ -1425,14 +1268,11 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
-        '428':
-          description: Es necesario indicar el operario
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Sesión inválida o caducada
       tags:
       - Backups
+      x-permission: SETTINGS
   /backup/run:
     post:
       operationId: runBackup
@@ -1450,11 +1290,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host u origen no autorizado
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+          description: Permiso insuficiente o cambio de contraseña obligatorio
         '404':
           description: Recurso inexistente
           content:
@@ -1479,17 +1315,11 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
-        '428':
-          description: Es necesario indicar el operario
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Sesión inválida o caducada
       tags:
       - Backups
-      security:
-      - AppRequestHeader: []
-        OperatorCookie: []
+      x-permission: SETTINGS
   /backup/download:
     post:
       operationId: downloadBackup
@@ -1508,11 +1338,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host u origen no autorizado
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+          description: Permiso insuficiente o cambio de contraseña obligatorio
         '404':
           description: Recurso inexistente
           content:
@@ -1537,17 +1363,11 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
-        '428':
-          description: Es necesario indicar el operario
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Sesión inválida o caducada
       tags:
       - Backups
-      security:
-      - AppRequestHeader: []
-        OperatorCookie: []
+      x-permission: SETTINGS
   /dashboard/summary:
     get:
       operationId: getDashboardSummary
@@ -1565,11 +1385,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host u origen no autorizado
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+          description: Permiso insuficiente o cambio de contraseña obligatorio
         '404':
           description: Recurso inexistente
           content:
@@ -1594,12 +1410,8 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
-        '428':
-          description: Es necesario indicar el operario
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Sesión inválida o caducada
       parameters:
       - name: from
         in: query
@@ -1617,6 +1429,7 @@ paths:
           to incluye el día completo cuando se proporciona como fecha.
       tags:
       - Dashboard
+      x-permission: READ
   /audit:
     get:
       operationId: listAudit
@@ -1634,11 +1447,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host u origen no autorizado
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+          description: Permiso insuficiente o cambio de contraseña obligatorio
         '404':
           description: Recurso inexistente
           content:
@@ -1663,12 +1472,8 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
-        '428':
-          description: Es necesario indicar el operario
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Sesión inválida o caducada
       parameters:
       - name: entity
         in: query
@@ -1713,6 +1518,7 @@ paths:
           default: 50
       tags:
       - Audit
+      x-permission: AUDIT
   /exports/{file}:
     get:
       operationId: exportData
@@ -1735,11 +1541,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host u origen no autorizado
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+          description: Permiso insuficiente o cambio de contraseña obligatorio
         '404':
           description: Recurso inexistente
           content:
@@ -1764,12 +1566,8 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
-        '428':
-          description: Es necesario indicar el operario
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Sesión inválida o caducada
       parameters:
       - name: file
         in: path
@@ -1832,6 +1630,7 @@ paths:
         audit.csv o audit.xlsx. Los XLSX usan application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.
       tags:
       - Exports
+      x-permission: EXPORT
   /imports:
     post:
       operationId: uploadImport
@@ -1849,11 +1648,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host u origen no autorizado
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+          description: Permiso insuficiente o cambio de contraseña obligatorio
         '404':
           description: Recurso inexistente
           content:
@@ -1880,12 +1675,8 @@ paths:
                 $ref: '#/components/schemas/Problem'
         '413':
           description: El fichero supera 50 MB
-        '428':
-          description: Es necesario indicar el operario
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Sesión inválida o caducada
       requestBody:
         required: true
         content:
@@ -1895,8 +1686,8 @@ paths:
               properties:
                 kind:
                   type: string
-                  description: MOVEMENT_HISTORY registra movimientos ya incluidos en el saldo
-                    actual con un ajuste compensatorio por cliente.
+                  description: MOVEMENT_HISTORY registra movimientos ya incluidos
+                    en el saldo actual con un ajuste compensatorio por cliente.
                   enum:
                   - CUSTOMERS
                   - MOVEMENTS
@@ -1909,9 +1700,7 @@ paths:
               - file
       tags:
       - Imports
-      security:
-      - AppRequestHeader: []
-        OperatorCookie: []
+      x-permission: IMPORT
   /imports/{id}:
     get:
       operationId: previewImport
@@ -1929,11 +1718,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host u origen no autorizado
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+          description: Permiso insuficiente o cambio de contraseña obligatorio
         '404':
           description: Recurso inexistente
           content:
@@ -1958,12 +1743,8 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
-        '428':
-          description: Es necesario indicar el operario
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Sesión inválida o caducada
       parameters:
       - name: id
         in: path
@@ -1972,6 +1753,7 @@ paths:
           type: string
       tags:
       - Imports
+      x-permission: IMPORT
     delete:
       operationId: discardImport
       responses:
@@ -1984,11 +1766,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host u origen no autorizado
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+          description: Permiso insuficiente o cambio de contraseña obligatorio
         '404':
           description: Recurso inexistente
           content:
@@ -2013,12 +1791,8 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
-        '428':
-          description: Es necesario indicar el operario
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Sesión inválida o caducada
       parameters:
       - name: id
         in: path
@@ -2027,9 +1801,7 @@ paths:
           type: string
       tags:
       - Imports
-      security:
-      - AppRequestHeader: []
-        OperatorCookie: []
+      x-permission: IMPORT
   /imports/{id}/confirm:
     post:
       operationId: confirmImport
@@ -2047,11 +1819,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host u origen no autorizado
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+          description: Permiso insuficiente o cambio de contraseña obligatorio
         '404':
           description: Recurso inexistente
           content:
@@ -2076,12 +1844,8 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
-        '428':
-          description: Es necesario indicar el operario
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Sesión inválida o caducada
       parameters:
       - name: id
         in: path
@@ -2090,9 +1854,7 @@ paths:
           type: string
       tags:
       - Imports
-      security:
-      - AppRequestHeader: []
-        OperatorCookie: []
+      x-permission: IMPORT
   /imports/{id}/errors.csv:
     get:
       operationId: downloadImportErrors
@@ -2111,11 +1873,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host u origen no autorizado
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+          description: Permiso insuficiente o cambio de contraseña obligatorio
         '404':
           description: Recurso inexistente
           content:
@@ -2140,12 +1898,8 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
-        '428':
-          description: Es necesario indicar el operario
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Sesión inválida o caducada
       parameters:
       - name: id
         in: path
@@ -2154,6 +1908,7 @@ paths:
           type: string
       tags:
       - Imports
+      x-permission: IMPORT
   /imports/templates/{file}:
     get:
       operationId: downloadImportTemplate
@@ -2176,11 +1931,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '403':
-          description: Host u origen no autorizado
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+          description: Permiso insuficiente o cambio de contraseña obligatorio
         '404':
           description: Recurso inexistente
           content:
@@ -2205,12 +1956,8 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
-        '428':
-          description: Es necesario indicar el operario
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Sesión inválida o caducada
       parameters:
       - name: file
         in: path
@@ -2221,12 +1968,11 @@ paths:
         XLSX usa su MIME correspondiente.
       tags:
       - Imports
+      x-permission: IMPORT
   /operators:
     post:
       operationId: identifyOperator
-      summary: Indicar o cambiar el operario del navegador
-      security:
-      - AppRequestHeader: []
+      summary: 'Retirado: usar login; no permite seleccionar identidad'
       requestBody:
         required: true
         content:
@@ -2234,25 +1980,535 @@ paths:
             schema:
               $ref: '#/components/schemas/OperatorInput'
       responses:
+        '410':
+          description: Identificación por nombre retirada
+      tags:
+      - Operators
+      deprecated: true
+  /auth/login:
+    post:
+      operationId: login
+      tags:
+      - Auth
+      responses:
         '200':
-          description: Operario seleccionado. La cookie se envía en las siguientes
-            peticiones y se sustituye al cambiar de operario.
+          description: Operación completada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
           headers:
             Set-Cookie:
               schema:
                 type: string
-              description: papeleria_operator=<UUID>; Path=/; Max-Age=31536000; HttpOnly;
-                SameSite=Lax. Secure en conexiones HTTPS.
+              description: 'papeleria_session=<opaque>; HttpOnly; SameSite=Strict;
+                Path=/; Max-Age=86400; Secure con HTTPS. Durante el cambio obligatorio:
+                10 minutos.'
+        '400':
+          description: Entrada inválida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Credenciales o sesión inválidas
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Permiso insuficiente o cambio obligatorio
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflicto o último administrador
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Demasiados intentos; esperar 15 minutos
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginInput'
+  /auth/session:
+    get:
+      operationId: getSession
+      tags:
+      - Auth
+      responses:
+        '200':
+          description: Operación completada
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Me'
+                $ref: '#/components/schemas/Session'
         '400':
-          description: Nombre inválido
+          description: Entrada inválida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Credenciales o sesión inválidas
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
         '403':
-          description: Host, origen o cabecera de escritura no permitido
+          description: Permiso insuficiente o cambio obligatorio
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflicto o último administrador
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Demasiados intentos; esperar 15 minutos
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /auth/logout:
+    post:
+      operationId: logout
       tags:
-      - Operators
+      - Auth
+      responses:
+        '204':
+          description: Operación completada
+        '400':
+          description: Entrada inválida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Credenciales o sesión inválidas
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Permiso insuficiente o cambio obligatorio
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflicto o último administrador
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Demasiados intentos; esperar 15 minutos
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /auth/password:
+    post:
+      operationId: changePassword
+      tags:
+      - Auth
+      responses:
+        '200':
+          description: Operación completada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '400':
+          description: Entrada inválida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Credenciales o sesión inválidas
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Permiso insuficiente o cambio obligatorio
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflicto o último administrador
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Demasiados intentos; esperar 15 minutos
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordInput'
+  /auth/recover:
+    post:
+      operationId: recoverPassword
+      tags:
+      - Auth
+      responses:
+        '204':
+          description: Operación completada
+        '400':
+          description: Entrada inválida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Credenciales o sesión inválidas
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Permiso insuficiente o cambio obligatorio
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflicto o último administrador
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Demasiados intentos; esperar 15 minutos
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecoveryInput'
+  /auth/recovery-codes:
+    post:
+      operationId: generateRecoveryCodes
+      tags:
+      - Auth
+      responses:
+        '200':
+          description: Operación completada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecoveryCodes'
+        '400':
+          description: Entrada inválida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Credenciales o sesión inválidas
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Permiso insuficiente o cambio obligatorio
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflicto o último administrador
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Demasiados intentos; esperar 15 minutos
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmPassword'
+  /users:
+    get:
+      operationId: listAccounts
+      tags:
+      - Users
+      responses:
+        '200':
+          description: Operación completada
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Account'
+        '400':
+          description: Entrada inválida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Credenciales o sesión inválidas
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Permiso insuficiente o cambio obligatorio
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflicto o último administrador
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Demasiados intentos; esperar 15 minutos
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      x-permission: USERS_MANAGE
+    post:
+      operationId: createAccount
+      tags:
+      - Users
+      responses:
+        '200':
+          description: Operación completada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+        '400':
+          description: Entrada inválida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Credenciales o sesión inválidas
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Permiso insuficiente o cambio obligatorio
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflicto o último administrador
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Demasiados intentos; esperar 15 minutos
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountInput'
+      x-permission: USERS_MANAGE
+  /users/{id}:
+    put:
+      operationId: updateAccount
+      tags:
+      - Users
+      responses:
+        '200':
+          description: Operación completada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+        '400':
+          description: Entrada inválida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Credenciales o sesión inválidas
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Permiso insuficiente o cambio obligatorio
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflicto o último administrador
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Demasiados intentos; esperar 15 minutos
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountUpdate'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      x-permission: USERS_MANAGE
+  /users/{id}/password:
+    post:
+      operationId: resetAccountPassword
+      tags:
+      - Users
+      responses:
+        '204':
+          description: Operación completada
+        '400':
+          description: Entrada inválida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Credenciales o sesión inválidas
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Permiso insuficiente o cambio obligatorio
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflicto o último administrador
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Demasiados intentos; esperar 15 minutos
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TemporaryPassword'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      x-permission: USERS_MANAGE
+  /users/{id}/sessions:
+    delete:
+      operationId: revokeAccountSessions
+      tags:
+      - Users
+      responses:
+        '204':
+          description: Operación completada
+        '400':
+          description: Entrada inválida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Credenciales o sesión inválidas
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Permiso insuficiente o cambio obligatorio
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflicto o último administrador
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Demasiados intentos; esperar 15 minutos
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      x-permission: USERS_MANAGE
 components:
   schemas:
     Problem:
@@ -2803,17 +3059,198 @@ components:
       - createdAt
       - errors
       - sample
+    Permission:
+      type: string
+      enum:
+      - READ
+      - WRITE
+      - EXPORT
+      - IMPORT
+      - AUDIT
+      - SETTINGS
+      - USERS_MANAGE
+    LoginInput:
+      type: object
+      required:
+      - username
+      - password
+      properties:
+        username:
+          type: string
+          minLength: 1
+          maxLength: 64
+        password:
+          type: string
+          minLength: 1
+          maxLength: 256
+          format: password
+    PasswordInput:
+      type: object
+      required:
+      - currentPassword
+      - newPassword
+      properties:
+        currentPassword:
+          type: string
+          maxLength: 256
+          format: password
+        newPassword:
+          type: string
+          minLength: 12
+          maxLength: 256
+          format: password
+    RecoveryInput:
+      type: object
+      required:
+      - username
+      - code
+      - newPassword
+      properties:
+        username:
+          type: string
+          minLength: 1
+          maxLength: 64
+        code:
+          type: string
+          minLength: 1
+          maxLength: 100
+        newPassword:
+          type: string
+          minLength: 12
+          maxLength: 256
+          format: password
+    ConfirmPassword:
+      type: object
+      required:
+      - password
+      properties:
+        password:
+          type: string
+          maxLength: 256
+          format: password
+    RecoveryCodes:
+      type: object
+      required:
+      - codes
+      properties:
+        codes:
+          type: array
+          items:
+            type: string
+    AccountInput:
+      type: object
+      required:
+      - username
+      - name
+      - password
+      - role
+      - permissions
+      properties:
+        username:
+          type: string
+          pattern: ^[a-zA-Z0-9._-]{3,64}$
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        password:
+          type: string
+          minLength: 12
+          maxLength: 256
+          format: password
+        role:
+          type: string
+          enum:
+          - ADMIN
+          - OPERATOR
+          - READER
+        permissions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Permission'
+    AccountUpdate:
+      type: object
+      required:
+      - name
+      - active
+      - role
+      - permissions
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        active:
+          type: boolean
+        role:
+          type: string
+          enum:
+          - ADMIN
+          - OPERATOR
+          - READER
+        permissions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Permission'
+    TemporaryPassword:
+      type: object
+      required:
+      - password
+      properties:
+        password:
+          type: string
+          minLength: 12
+          maxLength: 256
+          format: password
+    Account:
+      type: object
+      required:
+      - id
+      - username
+      - name
+      - active
+      - role
+      - permissions
+      - mustChangePassword
+      properties:
+        id:
+          type: string
+          format: uuid
+        username:
+          type: string
+        name:
+          type: string
+        active:
+          type: boolean
+        role:
+          type: string
+        permissions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Permission'
+        mustChangePassword:
+          type: boolean
+    Session:
+      type: object
+      required:
+      - user
+      - expiresAt
+      - recoveryCodesNeeded
+      properties:
+        user:
+          $ref: '#/components/schemas/Account'
+        expiresAt:
+          type: string
+          format: date-time
+        recoveryCodesNeeded:
+          type: boolean
   securitySchemes:
-    OperatorCookie:
+    SessionCookie:
       type: apiKey
       in: cookie
-      name: papeleria_operator
-      description: Identificación por nombre declarada por el operario. Se establece
-        mediante POST /operators y se recuerda en el navegador durante un año.
-    AppRequestHeader:
-      type: apiKey
-      in: header
-      name: X-Requested-With
-      description: Valor papeleria-ui para las operaciones de escritura.
+      name: papeleria_session
+      description: Token aleatorio opaco. Caducidad absoluta de 24 horas, validado
+        en servidor. La cookie de operario histórica no autentica. Nombre configurable
+        por entorno; PRE usa papeleria_session_pre.
 security:
-- OperatorCookie: []
+- SessionCookie: []
