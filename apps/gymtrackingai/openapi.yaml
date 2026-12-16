@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: GymTrackingAI API
-  version: 0.3.0
+  version: 0.4.0
   description: Identidad, sesiones JDBC y administración de cuentas. ADMIN solo recibe
     metadatos, nunca historiales fitness ajenos. El registro depende de configuración
     SMTP y reautenticación; los enlaces se entregan por outbox cifrado.
@@ -964,6 +964,121 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/InviteInput'
+  /api/v1/me/profile:
+    get:
+      operationId: getFitnessProfile
+      tags:
+      - Profile
+      summary: Consultar mi perfil deportivo
+      responses:
+        '200':
+          description: Operación correcta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FitnessProfile'
+        '400':
+          description: Validación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Sin sesión válida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Rol, origen, CSRF o reautenticación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Recurso inexistente o ajeno
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflicto de estado o revisión
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Límite persistente, Retry-After
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: SMTP o cifrado no configurado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    put:
+      operationId: setFitnessProfile
+      tags:
+      - Profile
+      summary: Guardar mi perfil y sustituir objetivos por revisión
+      responses:
+        '200':
+          description: Operación correcta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FitnessProfile'
+        '400':
+          description: Validación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Sin sesión válida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Rol, origen, CSRF o reautenticación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Recurso inexistente o ajeno
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflicto de estado o revisión
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Límite persistente, Retry-After
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: SMTP o cifrado no configurado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FitnessProfile'
   /api/v1/admin/settings:
     get:
       operationId: getIdentitySettings
@@ -1322,6 +1437,30 @@ paths:
         default: *catalogError
 components:
   schemas:
+    FitnessProfile:
+      type: object
+      required: [displayName, timeZone, units, weekStartsOn, experience, equipment, goals, revision]
+      properties:
+        displayName: {type: string, minLength: 1, maxLength: 80}
+        timeZone: {type: string, maxLength: 64, description: Zona IANA}
+        units: {type: string, enum: [METRIC, IMPERIAL]}
+        weekStartsOn: {type: integer, minimum: 1, maximum: 7}
+        experience: {type: string, maxLength: 32}
+        equipment: {type: string, maxLength: 500}
+        goals:
+          type: array
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/FitnessGoal'
+        revision: {type: integer, format: int64, minimum: 0}
+    FitnessGoal:
+      type: object
+      required: [category, period, value, unit]
+      properties:
+        category: {type: string, enum: [STRENGTH, ENDURANCE, MOBILITY, ACTIVITY]}
+        period: {type: string, enum: [DAY, WEEK, MONTH]}
+        value: {type: number, minimum: 0.01, maximum: 999999.99, multipleOf: 0.01}
+        unit: {type: string, minLength: 1, maxLength: 24}
     ExerciseInput:
       type: object
       required: [name, modality, global]
