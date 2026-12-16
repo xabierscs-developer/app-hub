@@ -1895,16 +1895,15 @@ paths:
               properties:
                 kind:
                   type: string
+                  description: MOVEMENT_HISTORY registra movimientos ya incluidos en el saldo
+                    actual con un ajuste compensatorio por cliente.
                   enum:
                   - CUSTOMERS
                   - MOVEMENTS
+                  - MOVEMENT_HISTORY
                 file:
                   type: string
                   format: binary
-                preserveBalance:
-                  type: boolean
-                  description: Solo para MOVEMENTS ya incluidos en el saldo actual.
-                    Registra el historial con un ajuste compensatorio por cliente.
               required:
               - kind
               - file
