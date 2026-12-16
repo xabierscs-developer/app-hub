@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: GymTrackingAI API
-  version: 0.2.0
+  version: 0.3.0
   description: Identidad, sesiones JDBC y administración de cuentas. ADMIN solo recibe
     metadatos, nunca historiales fitness ajenos. El registro depende de configuración
     SMTP y reautenticación; los enlaces se entregan por outbox cifrado.
@@ -11,6 +11,7 @@ tags:
 - name: System
 - name: Identity
 - name: Administration
+- name: Catalog
 paths:
   /api/v1/system/info:
     get:
@@ -1277,8 +1278,66 @@ paths:
         schema: &id003
           type: string
           format: uuid
+  /api/v1/exercises:
+    get:
+      operationId: listExercises
+      tags: [Catalog]
+      summary: Catálogo activo global y privado de la sesión
+      responses:
+        '200':
+          description: Ejercicios disponibles
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/Exercise'}}
+        default: &catalogError
+          description: Solicitud inválida, sesión ausente o recurso no permitido
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
+    post:
+      operationId: createExercise
+      tags: [Catalog]
+      summary: Crear ejercicio privado o global (solo ADMIN)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ExerciseInput'}
+      responses:
+        '201':
+          description: Ejercicio creado
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Exercise'}
+        default: *catalogError
+  /api/v1/exercises/{id}:
+    delete:
+      operationId: archiveExercise
+      tags: [Catalog]
+      summary: Archivar sin borrar el historial
+      parameters:
+      - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '204': {description: Archivado}
+        default: *catalogError
 components:
   schemas:
+    ExerciseInput:
+      type: object
+      required: [name, modality, global]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 120}
+        modality: {type: string, enum: [STRENGTH, CARDIO, SPINNING, MOBILITY, YOGA, CUSTOM]}
+        muscleGroup: {type: string, maxLength: 80, nullable: true}
+        equipment: {type: string, maxLength: 80, nullable: true}
+        global: {type: boolean}
+    Exercise:
+      allOf:
+      - $ref: '#/components/schemas/ExerciseInput'
+      - type: object
+        required: [id]
+        properties:
+          id: {type: string, format: uuid}
     SystemInfo:
       type: object
       additionalProperties: false
