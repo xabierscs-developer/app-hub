@@ -207,3 +207,14 @@ Playwright correctos de diez. Incluye dos de identidad y perfil, cuatro de
 estado y accesibilidad y cuatro de entrenamiento y conflicto. La recuperación
 sin conexión se probó cerrando la pestaña y recuperando la red antes de volver
 a abrir la aplicación. No acredita arranque sin red.
+
+## Fase 4
+
+Build PWA con Vite preview, JAR, PostgreSQL y Mailpit locales. Se verificaron
+en Chromium de escritorio y emulación móvil el arranque en frío sin red,
+edición y reapertura de IndexedDB sin red, reenvío tras perder la respuesta de
+finalización, conflicto entre pestañas, limpieza al cerrar sesión y cambio
+de cuenta tras expirar la sesión. La prueba de pérdida intercepta el PUT
+después del commit con service worker bloqueado. La prueba sin red usa el
+service worker real. Las comprobaciones se ejecutaron por grupos en bases
+de prueba aisladas por los límites de acceso, sin modificar esos límites.

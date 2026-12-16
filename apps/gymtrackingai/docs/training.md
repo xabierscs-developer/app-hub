@@ -32,15 +32,26 @@ Duplica una sesión si quieres repetirla con otros valores.
 - Las sesiones abiertas se envían tras aproximadamente un segundo sin cambios
   y al recuperar conectividad o cambiar a una pestaña oculta. Las plantillas
   y los planes requieren guardar explícitamente. Comprueba el estado mostrado.
-- Sin red puedes seguir editando en la pestaña abierta. Tras cerrar o recargar
-  vuelve a conectarte e inicia sesión en la misma cuenta. Usa **Recuperar
-  borrador** o **Continuar** para la versión guardada en servidor.
+- Abre primero la aplicación compilada con conexión y carga Entrenar. El
+  service worker precarga únicamente la interfaz y recursos versionados.
+  IndexedDB guarda los borradores editables de la última cuenta activa en
+  este dispositivo. Sin red puedes reabrirlos y editarlos, sin autenticarte
+  de nuevo ni consultar datos nuevos. Quien tenga acceso al navegador con
+  la cuenta abierta puede ver esos borradores. No uses un equipo compartido
+  para datos privados si no puedes cerrar la sesión.
+- Al iniciar y recuperar la conexión se comprueba la cuenta antes de enviar.
+  Si la sesión expiró, vuelve a entrar con la cuenta original. Las peticiones
+  en curso conservan su identificador y contenido aunque se pierda la respuesta.
+  Una modificación posterior se envía tras confirmar la revisión anterior.
+- Al cerrar sesión puedes sincronizar, exportar los pendientes a un archivo
+  privado o confirmar el descarte. Se limpian las copias editables y la cola
+  de la cuenta y se notifica a las demás pestañas.
 - Si dos pestañas guardan revisiones incompatibles, compara los valores y
   conserva el servidor o crea una copia independiente. Los planes copiados
   necesitan una fecha libre. Nunca se fusionan automáticamente.
-- Pendiente de fase 4: arranque completamente sin red, vaciado automático de
-  todos los pendientes al iniciar, pruebas de coordinación entre pestañas al cerrar
-  sesión y recuperación de respuestas perdidas en acciones finales.
+- La prueba de arranque offline requiere el build PWA servido en localhost
+  o HTTPS. Ejecuta las pruebas con un solo worker y la aplicación compilada.
+  El servidor de desarrollo de Vite no instala este service worker.
 
 ## API y comprobaciones
 
