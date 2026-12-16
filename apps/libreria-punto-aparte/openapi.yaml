@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Librería Punto Aparte
-  version: 1.1.0
+  version: 1.2.0
   description: 'API de clientes, saldos prepago, movimientos e importaciones sobre
     MySQL. En el primer acceso se solicita el nombre del operario. POST /operators
     registra o selecciona ese nombre y devuelve una cookie HttpOnly. Los movimientos
@@ -369,6 +369,60 @@ paths:
       description: If-Match contiene la versión del cliente. El código es inmutable.
       tags:
       - Customers
+      security:
+      - AppRequestHeader: []
+        OperatorCookie: []
+    delete:
+      operationId: deleteCustomerPermanently
+      description: Borra definitivamente el cliente, su saldo y todos sus movimientos, incluidas las anulaciones. Conserva una instantánea en la auditoría; no equivale a dar de baja.
+      tags:
+      - MovementManagement
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: Operación completada
+        '400':
+          description: Solicitud inválida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Host u origen no autorizado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Recurso inexistente
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflicto de estado o idempotencia
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Regla de negocio incumplida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '428':
+          description: Es necesario indicar el operario
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
       security:
       - AppRequestHeader: []
         OperatorCookie: []
@@ -1022,6 +1076,257 @@ paths:
           format: int64
       tags:
       - Ledger
+    delete:
+      operationId: deleteMovement
+      description: Borra definitivamente un movimiento y recalcula los saldos. Conserva una instantánea en la auditoría. Rechaza movimientos vinculados a anulaciones.
+      tags:
+      - MovementManagement
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: Operación completada
+        '400':
+          description: Solicitud inválida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Host u origen no autorizado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Recurso inexistente
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflicto de estado o idempotencia
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Regla de negocio incumplida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '428':
+          description: Es necesario indicar el operario
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - AppRequestHeader: []
+        OperatorCookie: []
+  /ledger/{id}/type:
+    patch:
+      operationId: correctMovementType
+      description: Cambia el tipo y adapta el signo del importe; ADJUST conserva su signo. Recalcula los saldos y registra la corrección. Rechaza movimientos vinculados a anulaciones. REFUND y ADJUST requieren que el movimiento ya tenga una nota.
+      tags:
+      - MovementManagement
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: Operación completada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LedgerEntry'
+        '400':
+          description: Solicitud inválida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Host u origen no autorizado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Recurso inexistente
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflicto de estado o idempotencia
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Regla de negocio incumplida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '428':
+          description: Es necesario indicar el operario
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - AppRequestHeader: []
+        OperatorCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MovementTypeInput'
+  /customers/{source}/merge/{target}:
+    post:
+      operationId: mergeCustomers
+      description: Traslada todos los movimientos del origen al destino, recalcula el historial y elimina el origen en una transacción. Conserva datos de contacto del destino, fechas, autores y vínculos de los movimientos. Exige clientes distintos y destino activo; registra auditoría.
+      tags:
+      - MovementManagement
+      parameters:
+      - name: source
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: target
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: Operación completada
+        '400':
+          description: Solicitud inválida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Host u origen no autorizado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Recurso inexistente
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflicto de estado o idempotencia
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Regla de negocio incumplida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '428':
+          description: Es necesario indicar el operario
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - AppRequestHeader: []
+        OperatorCookie: []
+  /customers/{id}/movements:
+    post:
+      operationId: createDatedMovement
+      description: Registra un ingreso, gasto, devolución o ajuste con fecha opcional. Si se omite la fecha usa el instante actual; una fecha YYYY-MM-DD se interpreta a medianoche de Europe/Madrid. Recalcula el historial y conserva la auditoría. La misma Idempotency-Key permite reintentar sin duplicar la operación.
+      tags:
+      - MovementManagement
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Operación completada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LedgerEntry'
+        '400':
+          description: Solicitud inválida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Host u origen no autorizado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Recurso inexistente
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflicto de estado o idempotencia
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Regla de negocio incumplida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '428':
+          description: Es necesario indicar el operario
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - AppRequestHeader: []
+        OperatorCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DatedMovementInput'
   /ledger/{entryId}/reversal:
     post:
       operationId: reverseEntry
@@ -1834,6 +2139,12 @@ paths:
       - Exports
   /imports:
     post:
+      description: >-
+        Valida CSV o XLSX. Los clientes admiten saldo inicial positivo, negativo o cero.
+        Los movimientos admiten INGRESO/INGRESOS/TOPUP y GASTO/GASTOS/SPEND; un importe
+        negativo se normaliza como gasto conservando su magnitud, sin doble negación.
+        Las filas de importe cero se aceptan sin crear asientos. Admite coma o punto
+        decimal, signo + o −, euros y separadores de miles inequívocos; valida céntimos exactos.
       operationId: uploadImport
       responses:
         '201':
@@ -2385,6 +2696,49 @@ components:
       - actorLogin
       - createdAt
       - idempotencyKey
+    MovementTypeInput:
+      type: object
+      required:
+      - type
+      properties:
+        type:
+          type: string
+          enum:
+          - TOPUP
+          - SPEND
+          - REFUND
+          - ADJUST
+          description: 'TOPUP: ingreso; SPEND: gasto; REFUND: devolución; ADJUST: ajuste.'
+    DatedMovementInput:
+      type: object
+      required:
+      - type
+      - amountCents
+      properties:
+        type:
+          type: string
+          enum:
+          - TOPUP
+          - SPEND
+          - REFUND
+          - ADJUST
+        amountCents:
+          type: integer
+          format: int64
+          not:
+            enum:
+            - 0
+          description: Céntimos positivos para TOPUP, SPEND y REFUND. ADJUST admite signo; nunca cero.
+        note:
+          type: string
+          maxLength: 500
+          nullable: true
+          description: Obligatoria y no vacía para REFUND y ADJUST.
+        date:
+          type: string
+          nullable: true
+          description: 'Fecha local de Madrid YYYY-MM-DD o instante ISO 8601. Omitida: instante actual.'
+          example: '2026-12-16'
     MoneyInput:
       type: object
       properties:
@@ -2671,6 +3025,16 @@ components:
     DashboardSummary:
       type: object
       properties:
+        availableBalanceCents:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Suma actual de saldos positivos, independiente del período.
+        pendingDebtCents:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Valor absoluto de la suma actual de saldos negativos, independiente del período.
         totalBalanceCents: *id002
         series:
           type: array
@@ -2729,6 +3093,8 @@ components:
         averageTicketCents: *id002
         reconciliation: *id003
       required:
+      - availableBalanceCents
+      - pendingDebtCents
       - totalBalanceCents
       - series
       - totals
