@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: GymTrackingAI API
-  version: 0.4.0
+  version: 0.5.0
   description: Identidad, sesiones JDBC y administración de cuentas. ADMIN solo recibe
     metadatos, nunca historiales fitness ajenos. El registro depende de configuración
     SMTP y reautenticación; los enlaces se entregan por outbox cifrado.
@@ -964,6 +964,261 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/InviteInput'
+  /api/v1/training:
+    get:
+      operationId: getTraining
+      tags:
+      - Training
+      summary: Consultar mi planificación, rutinas e historial
+      responses:
+        '200':
+          description: Operación correcta
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Training'
+        '400':
+          description: Validación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Sin sesión válida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Rol, origen, CSRF o reautenticación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Recurso inexistente o ajeno
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflicto de estado o revisión
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Límite persistente, Retry-After
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: SMTP o cifrado no configurado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/routines/{id}:
+    put:
+      parameters:
+      - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      - {name: If-Match, in: header, required: true, schema: {type: string}}
+      operationId: saveRoutines
+      tags:
+      - Training
+      summary: Guardar plantilla por revisión. If-Match "0" para crear, UUID de mutación único por cuenta.
+      responses:
+        '200':
+          headers:
+            ETag: {schema: {type: string}, description: Revisión confirmada}
+          description: Operación correcta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Training'
+        '400':
+          description: Validación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Sin sesión válida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Rol, origen, CSRF o reautenticación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Recurso inexistente o ajeno
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflicto de estado o revisión
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Límite persistente, Retry-After
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: SMTP o cifrado no configurado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Training'
+  /api/v1/plans/{id}:
+    put:
+      parameters:
+      - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      - {name: If-Match, in: header, required: true, schema: {type: string}}
+      operationId: savePlans
+      tags:
+      - Training
+      summary: Guardar día por revisión. If-Match "0" para crear, UUID de mutación único por cuenta.
+      responses:
+        '200':
+          headers:
+            ETag: {schema: {type: string}, description: Revisión confirmada}
+          description: Operación correcta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Training'
+        '400':
+          description: Validación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Sin sesión válida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Rol, origen, CSRF o reautenticación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Recurso inexistente o ajeno
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflicto de estado o revisión
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Límite persistente, Retry-After
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: SMTP o cifrado no configurado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Training'
+  /api/v1/workouts/{id}:
+    put:
+      parameters:
+      - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      - {name: If-Match, in: header, required: true, schema: {type: string}}
+      operationId: saveWorkouts
+      tags:
+      - Training
+      summary: Guardar sesión por revisión. If-Match "0" para crear, UUID de mutación único por cuenta.
+      responses:
+        '200':
+          headers:
+            ETag: {schema: {type: string}, description: Revisión confirmada}
+          description: Operación correcta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Training'
+        '400':
+          description: Validación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Sin sesión válida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Rol, origen, CSRF o reautenticación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Recurso inexistente o ajeno
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflicto de estado o revisión
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Límite persistente, Retry-After
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: SMTP o cifrado no configurado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Training'
   /api/v1/me/profile:
     get:
       operationId: getFitnessProfile
@@ -1426,6 +1681,20 @@ paths:
               schema: {$ref: '#/components/schemas/Exercise'}
         default: *catalogError
   /api/v1/exercises/{id}:
+    put:
+      operationId: editExercise
+      tags: [Catalog]
+      summary: Editar nombre, grupo y material sin alterar modalidad, ámbito ni histórico
+      parameters:
+      - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ExerciseInput'}
+      responses:
+        '204': {description: Actualizado}
+        default: *catalogError
     delete:
       operationId: archiveExercise
       tags: [Catalog]
@@ -1437,6 +1706,81 @@ paths:
         default: *catalogError
 components:
   schemas:
+    Training:
+      type: object
+      required: [id, accountId, clientMutationId, revision, state, title, date, zone, notes, items]
+      properties:
+        id: {type: string, format: uuid}
+        accountId: {type: string, format: uuid, description: Debe coincidir con la sesión}
+        clientMutationId: {type: string, format: uuid}
+        revision: {type: integer, format: int64, minimum: 0}
+        state: {type: string, enum: [ROUTINE, ARCHIVED, PLANNED, REST, CANCELLED, DRAFT, IN_PROGRESS, COMPLETED, DISCARDED]}
+        title: {type: string, maxLength: 120}
+        date: {type: string, format: date}
+        zone: {type: string}
+        notes: {type: string, maxLength: 2000}
+        timerEnd: {type: integer, format: int64, nullable: true}
+        startedAt: {type: string, format: date-time, nullable: true}
+        completedAt: {type: string, format: date-time, nullable: true}
+        updatedAt: {type: string, format: date-time, nullable: true}
+        items:
+          type: array
+          maxItems: 60
+          items: {$ref: '#/components/schemas/TrainingItem'}
+    TrainingItem:
+      type: object
+      required: [exerciseId, name, modality, sets, fields, metrics, skipped, schemaVersion]
+      properties:
+        exerciseId: {type: string, format: uuid}
+        name: {type: string}
+        modality: {type: string, enum: [STRENGTH, CARDIO, SPINNING, MOBILITY, YOGA, CUSTOM]}
+        skipped: {type: boolean}
+        schemaVersion: {type: integer, minimum: 1}
+        targetSets: {type: integer}
+        targetReps: {type: integer}
+        targetSeconds: {type: integer}
+        restSeconds: {type: integer}
+        notes: {type: string, maxLength: 500}
+        equipment: {type: string, maxLength: 80}
+        scale: {type: string, maxLength: 80}
+        source: {type: string, maxLength: 80}
+        area: {type: string, maxLength: 80}
+        blocks: {type: string, maxLength: 500}
+        metrics:
+          type: object
+          additionalProperties: {type: number}
+        sets:
+          type: array
+          maxItems: 100
+          items: {$ref: '#/components/schemas/TrainingSet'}
+        fields:
+          type: array
+          maxItems: 30
+          items: {$ref: '#/components/schemas/CustomField'}
+    TrainingSet:
+      type: object
+      required: [kind]
+      properties:
+        kind: {type: string, enum: [WORK, WARMUP]}
+        reps: {type: integer}
+        kg: {type: number}
+        assistanceKg: {type: number}
+        bodyweight: {type: boolean}
+        unilateral: {type: boolean}
+        rpe: {type: number}
+        rir: {type: integer}
+        restSeconds: {type: integer}
+    CustomField:
+      type: object
+      required: [label, kind, value]
+      properties:
+        label: {type: string, maxLength: 80}
+        kind: {type: string, enum: [NUMBER, TEXT, OPTION, BOOLEAN]}
+        value: {type: string, maxLength: 250}
+        unit: {type: string, maxLength: 24}
+        min: {type: number}
+        max: {type: number}
+        options: {type: string, maxLength: 500, description: Opciones separadas por coma}
     FitnessProfile:
       type: object
       required: [displayName, timeZone, units, weekStartsOn, experience, equipment, goals, revision]
@@ -1447,6 +1791,8 @@ components:
         weekStartsOn: {type: integer, minimum: 1, maximum: 7}
         experience: {type: string, maxLength: 32}
         equipment: {type: string, maxLength: 500}
+        weeklyEmail: {type: boolean}
+        automaticAnalysis: {type: boolean}
         goals:
           type: array
           maxItems: 20
