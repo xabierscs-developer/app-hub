@@ -7,16 +7,16 @@ implementada de funcionalidad futura: **el producto completo no está terminado*
 |---|---|---|
 | 1: separación de proyectos | mic-gymtrackingai, spa-gymtrackingai, app-hub/apps/gymtrackingai | builds autocontenidos y contrato idéntico |
 | 1: versiones reproducibles | POM, Maven Wrapper/checksum, package-lock, Dockerfiles/digests | verify backend, npm ci/check, construcción de imágenes |
-| 1: esquema inicial en PostgreSQL | Flyway V1–V4 | FoundationTest, PostgreSQL real con Testcontainers |
+| 1: esquema inicial en PostgreSQL | Flyway V1–V6 | FoundationTest, PostgreSQL real con Testcontainers |
 | 1: constraints privadas anidadas | FK (id,user_id) en sesiones/items/series y planificación | FoundationTest.privateNestedRowsCannotReferenceAnotherOwner |
 | 1: catálogo global sin datos demo | V4, IA/registro false | FoundationTest.migrationsRunOnEmptyPostgresAndSeedOnlyGlobalCatalog |
 | 1: contrato inicial exacto | OpenAPI canónico, copias, TS generado | prueba de mapeos Spring, api:check, verify-contracts.py |
 | 1: API cerrada, CSRF, no-store | SecurityConfiguration, RequestIdFilter | FoundationTest.apiIsClosedAndCsrfRemainsEnabled, publicInfoContainsNoCredentialsOrPrivateData y realHttpPreservesCsrfStatusThroughErrorDispatch |
-| 1: desarrollo mismo origen | compose.dev.yaml, nginx /api, Vite proxy | arranque conjunto y smoke HTTP final correctos; 4 Playwright previos contra backend real, repetición final aplazada por el propietario |
+| 1: desarrollo mismo origen | compose.dev.yaml, nginx /api, Vite proxy | arranque conjunto y smoke HTTP final correctos; Playwright de estado y accesibilidad en escritorio y móvil |
 | 1: calidad y CI | workflows de verificación, Spotless, ESLint, TypeScript, Vitest | comandos y resultados en verification.md |
 | 1: salud | Actuator readiness/liveness privado, healthz nginx | healthchecks Compose y lectura HTTP |
-| 2: identidad y ADMIN | Argon2id, tokens hash de un uso, outbox cifrada SMTP, bootstrap/recuperación no web, sesiones revocables, límites persistentes, reauth y bloqueo último ADMIN; SPA conectada | IdentityTest (12), IdentitySettingsTest (2), BootstrapCliIT; frontend AuthPage (4). Aceptación E2E aplazada; ver verification.md |
-| 3: catálogo/perfil/registro | ExerciseController y /ejercicios para creación, búsqueda y archivo | IdentityTest.privateCatalogIsInvisibleEvenToAdmin y Catalog.test.tsx. PENDIENTE: perfil, rutinas/calendario, formularios, fuerza/spinning/custom |
+| 2: identidad y ADMIN | Argon2id, tokens hash de un uso, outbox cifrada SMTP, bootstrap/recuperación no web, sesiones revocables, límites persistentes, reauth y bloqueo último ADMIN; SPA conectada | IdentityTest (13), IdentitySettingsTest (2), BootstrapCliIT; frontend AuthPage (4). Recorrido E2E con Mailpit correcto en escritorio y móvil; ver verification.md |
+| 3: catálogo/perfil/registro | ExerciseController, /ejercicios, ProfileController y /perfil con objetivos y control de revisión | IdentityTest.privateCatalogIsInvisibleEvenToAdmin y Catalog.test.tsx. Prueba de aislamiento de perfil y dos recorridos Playwright. PENDIENTE: preferencias de notificación e IA, rutinas/calendario, formularios, fuerza/spinning/custom |
 | 4: offline/sincronización | PWA solo shell, dependencias Dexie instaladas | PENDIENTE: cola por cuenta, debounce, ETag/If-Match, conflictos, logout y pérdida de respuesta |
 | 5: métricas y perfil físico | Solo almacenamiento inicial de medidas | PENDIENTE: fórmulas/versiones, fuerza relativa histórica, conversiones, no futura, puntuación independiente de físicos, estados NO_DATA/descanso |
 | 6: IA global | Solo configuración cerrada en DB | PENDIENTE: adaptadores reales, tarifas, ledger/reservas concurrentes, privacidad de contexto y chat/informes |

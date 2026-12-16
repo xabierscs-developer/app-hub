@@ -96,3 +96,24 @@ En los repos nuevos: main y develop parten del commit inicial; las ramas de
 trabajo descienden de develop y las PR apuntan a develop. La base está en
 feat/gymtrackingai-foundation; identidad continúa en feat/identity-administration.
 No fusionar, publicar ni desplegar automáticamente.
+
+## Aceptación local por navegador
+
+En un Compose de desarrollo aislado y recién creado, usa el bootstrap anterior
+con el correo reservado `operator@test.invalid`. Mantén el registro cerrado al
+inicio. Desde la SPA, con Chromium instalado por Playwright o configurado en
+`PLAYWRIGHT_CHROMIUM_PATH`, ejecuta en Bash:
+
+```bash
+read -rs -p 'Contraseña de ADMIN local: ' GYM_TEST_ADMIN_PASSWORD
+export GYM_TEST_ADMIN_PASSWORD
+E2E_BASE_URL=http://localhost:13000 npm run test:e2e -- --workers=1
+unset GYM_TEST_ADMIN_PASSWORD
+```
+
+La prueba de identidad abre el registro durante el alta y lo vuelve a cerrar.
+Usa Mailpit de Compose en 127.0.0.1:18025, crea usuarios de prueba y conserva
+sus datos en la BD de desarrollo. No ejecutar sobre datos compartidos.
+Ejecutar en serie evita cambios simultáneos de registro entre navegadores.
+Las ejecuciones repetidas están sujetas a los límites de registro y acceso.
+Sin la variable de contraseña se omite el recorrido autenticado.

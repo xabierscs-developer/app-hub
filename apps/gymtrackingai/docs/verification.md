@@ -152,3 +152,32 @@ MIC cc54372 y SPA 416db7d. Esta sección actualiza la evidencia histórica previ
 Siguiente paso de fase 3: implementar perfil y planificación junto al registro
 mixto, incluyendo pruebas de aislamiento por propietario. Consultar la matriz
 antes de usar esta rama. No está lista para producción.
+
+## Aceptación de fases 1 y 2 y avance de fase 3
+
+Esta sección sustituye el estado de aceptación anterior para MIC 7f784da,
+SPA e4d0197 y contrato 02953ac (API 0.4.0). La versión del artefacto sigue
+siendo 0.2.0. Entorno de desarrollo aislado, sin despliegue en PRE ni PRO.
+
+- OpenAPI validado con openapi-spec-validator 0.7.2. Copias y hash idénticos.
+  Catálogo y Compose validados. PostgreSQL vacío migrado hasta V6.
+- Java 21 y Maven Wrapper, 23 pruebas más BootstrapCliIT sin fallos ni omisiones.
+  IdentityTest verifica correo real en Mailpit, revocación por suspensión y
+  reset, degradación concurrente de administradores, aislamiento entre cuentas
+  y rechazo de revisiones obsoletas sin perder los objetivos.
+- Node 24, npm ci y npm run check correctos, 7 pruebas Vitest. Lint y tipos
+  repetidos tras añadir identity.spec.ts.
+- Compose dev con cuatro servicios saludables. Bootstrap CLI desde archivos,
+  smoke HTTP por nginx y Playwright en Chromium de escritorio y móvil.
+  Los dos recorridos autenticados abren y cierran el registro desde ADMIN,
+  verifican el correo, guardan perfil y objetivo, recargan, crean y archivan
+  un ejercicio privado y recuperan el acceso por Mailpit. Comprueban el 401
+  de la sesión anterior y el acceso con la nueva contraseña.
+- Por espacio en disco se construyó la imagen SPA con dist compilado en el
+  host y la etapa final de nginx del Dockerfile. Se corrigieron los permisos
+  de lectura de los estáticos y se reforzó smoke.py para detectar errores al
+  servir el HTML. Después de liberar espacio pasó también el build multietapa completo de la SPA.
+  Los cuatro casos de estado, accesibilidad y teclado pasaron en Chromium.
+- Fase 3 parcial. Cada cuenta puede definir hasta 20 objetivos numéricos,
+  con tipo, periodo, valor y unidad. Siguen pendientes la planificación,
+  el registro mixto y las preferencias de notificación e IA.

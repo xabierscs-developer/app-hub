@@ -30,5 +30,8 @@ assert request('/api/v1/workouts')[0] == 401
 assert request('/api/v1/workouts', 'POST')[0] == 403
 assert request('/actuator/health')[0] == 404
 assert request('/healthz')[0] == 200
-assert 'text/html' in request('/')[1]['Content-Type']
+for route in ('/', '/estado', '/perfil'):
+    status, headers, body = request(route)
+    assert status == 200 and 'text/html' in headers['Content-Type']
+    assert b'id="root"' in body
 print('Smoke OK: API, no-store, closed routes, CSRF, private Actuator, nginx and React.')
