@@ -5,3 +5,5 @@
 backups/
 .idea/
 .secrets/
+
+__pycache__/

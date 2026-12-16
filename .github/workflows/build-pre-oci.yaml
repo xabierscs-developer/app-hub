@@ -1,0 +1,107 @@
+name: build-pre-oci
+on:
+  workflow_call:
+    inputs:
+      source-sha:
+        type: string
+        required: true
+      source-ref:
+        type: string
+        required: true
+      context:
+        type: string
+        default: source
+      test-target:
+        type: string
+        default: ''
+      contract-path:
+        type: string
+        default: ''
+    secrets:
+      HUB_READ_TOKEN:
+        required: false
+    outputs:
+      artifact-id:
+        value: ${{ jobs.build.outputs.artifact-id }}
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      artifact-id: ${{ steps.artifact.outputs.artifact-id }}
+    permissions:
+      contents: read
+    steps:
+      - name: Validar SHA
+        env:
+          SOURCE_SHA: ${{ inputs.source-sha }}
+        run: '[[ "$SOURCE_SHA" =~ ^[a-f0-9]{40}$ ]]'
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.source-sha }}
+          path: source
+          persist-credentials: false
+      - name: Contrato de confianza (solo lectura)
+        if: inputs.contract-path != ''
+        uses: actions/checkout@v7
+        with:
+          repository: xabierscs-developer/app-hub
+          ref: develop
+          path: contract
+          sparse-checkout: ${{ inputs.contract-path }}
+          token: ${{ secrets.HUB_READ_TOKEN || github.token }}
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@v4
+      - name: Construir stage de test
+        if: inputs.test-target != ''
+        uses: docker/build-push-action@v7
+        with:
+          context: ${{ inputs.context }}
+          target: ${{ inputs.test-target }}
+          push: false
+      - name: Exportar OCI con SBOM y provenance
+        uses: docker/build-push-action@v7
+        with:
+          context: ${{ inputs.context }}
+          build-contexts: ${{ inputs.contract-path != '' && format('contract=contract/{0}', inputs.contract-path) || '' }}
+          outputs: type=oci,dest=${{ runner.temp }}/image.tar
+          sbom: true
+          provenance: mode=max
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ inputs.source-sha }}
+            org.opencontainers.image.ref.name=${{ inputs.source-ref }}
+      - name: Política de escaneo del workflow de confianza
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          sparse-checkout: .trivyignore
+          sparse-checkout-cone-mode: false
+          path: policy
+          persist-credentials: false
+      - name: Preparar la imagen Linux para Trivy y usar las excepciones revisadas
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y skopeo
+          skopeo copy "oci-archive:$RUNNER_TEMP/image.tar" "docker-archive:$RUNNER_TEMP/scan.tar:pre:scan"
+          if [[ -f policy/.trivyignore ]]; then cp policy/.trivyignore .trivyignore; fi
+          # Prueba sin registro del mismo formato y preservación de digests que usa publish.
+          skopeo copy --all --preserve-digests "oci-archive:$RUNNER_TEMP/image.tar" "oci:$RUNNER_TEMP/check:pre"
+      - name: Trivy (mismo umbral que el build automático)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          input: ${{ runner.temp }}/scan.tar
+          scanners: vuln
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '1'
+          format: table
+      - uses: actions/upload-artifact@v7
+        id: artifact
+        with:
+          name: pre-image-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/image.tar
+          retention-days: 1
+          if-no-files-found: error

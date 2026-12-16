@@ -44,15 +44,16 @@ Copia `docs/templates/compose.yaml` y respeta el patrón:
 Valida: `ENV=pro <APP>_IMAGE=x/y@sha256:<64 ceros> docker compose -f compose.yaml config --quiet`. Los entornos declarados se validan automáticamente con `python3 scripts/validate-compose.py` en CI y en `make validate-compose`.
 
 ## 3. Repo de la aplicación
-1. Copia `docs/templates/ci-cd.yaml` a `.github/workflows/ci-cd.yaml` y ajusta `test`, `codeql-language`, `image-name` y `app`.
-2. Copia `dependabot.yml` y `CODEOWNERS` a `.github/`.
-3. Configura entornos, secretos y variables como en `docs/cicd.md` (§ Configuración).
-4. Crea los directorios/secretos en el servidor (`/srv/data/<env>/<id>`, `/srv/secrets/<env>/<id>`), con los propietarios que pida el compose (p. ej. MySQL `999:999`).
-5. Añade el sitio en `platform/edge/sites/` (Caddy) apuntando a `<proyecto>-<servicio>-1:<puerto>` en la red `edge`. Cada app tiene su propio puerto: declara `{$TS_HOSTNAME}:<puerto>` con `bind {$TAILSCALE_IP}` e `import tls_tailnet`, y publica ese puerto en `platform/edge/compose.yaml` (`${TAILSCALE_IP}:<puerto>:<puerto>`). Puertos usados: 443, 3443, 8443, 8444, 9443, 9444.
-6. Crea los tokens CI (`release:pre`, `release:pro`) para el nuevo `deploymentIds`.
+1. Registra el nombre y el ID numérico del repo en `ids` de `.github/workflows/resolve-source.yaml` en app-hub. Obtén el ID con `gh api repos/<owner>/<repo> --jq .id`. Integra ese cambio en app-hub antes de fijar su SHA en el repo nuevo.
+2. Copia `docs/templates/ci-cd.yaml` a `.github/workflows/ci-cd.yaml`. Sustituye `<app-hub-sha>` en todas sus apariciones por el SHA revisado que incluye el registro. Ajusta `<repo>`, `<app-id>`, `test` y `codeql-language`.
+3. Copia `dependabot.yml` y `CODEOWNERS` a `.github/`.
+4. Configura ramas, entornos, secretos y variables según [Configuración de PRE por rama](manual-pre.md#configuración-manual-obligatoria-en-github).
+5. Crea los directorios/secretos en el servidor (`/srv/data/<env>/<id>`, `/srv/secrets/<env>/<id>`), con los propietarios que pida el compose (p. ej. MySQL `999:999`).
+6. Añade el sitio en `platform/edge/sites/` (Caddy) apuntando a `<proyecto>-<servicio>-1:<puerto>` en la red `edge`. Cada app tiene su propio puerto: declara `{$TS_HOSTNAME}:<puerto>` con `bind {$TAILSCALE_IP}` e `import tls_tailnet`, y publica ese puerto en `platform/edge/compose.yaml` (`${TAILSCALE_IP}:<puerto>:<puerto>`). Puertos usados: 443, 3443, 8443, 8444, 9443, 9444.
+7. Crea los tokens CI (`release:pre`, `release:pro`) para el nuevo `deploymentIds`.
 
 ## 4. Primer despliegue
-Push a `develop` → imagen en GHCR → deploy a PRE por la API. Comprueba en el panel y con `SMOKE_URL`. Merge a `main` → aprobación → PRO.
+Una vez instalado el workflow en `develop`, protege esa rama y la rama de prueba. En Actions, ejecuta `ci-cd` desde `develop` con `source-ref=feature/<rama>`. Verifica en el panel y con `SMOKE_URL` que PRE está sirviendo el SHA esperado. Un push a `develop` conserva el despliegue automático de PRE. Un merge a `main` vuelve a probar PRE antes de pedir la aprobación de `production`.
 
 ## Varios componentes (SPA + API)
 Declara una entrada `images[]` por repo/variable. Cada repo usa `app: <id>` y envía solo su imagen; el executor cambia únicamente su variable. Ejemplos: `libreria` y `finance` (api + spa; `finance` es solo tailnet, ver `apps/finance/README.md`).

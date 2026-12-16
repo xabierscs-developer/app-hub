@@ -1,0 +1,91 @@
+# El código de la rama solo se ejecuta en build, sin paquetes:write, OIDC ni secretos de deploy.
+# publish usa un runner nuevo y nunca hace checkout ni ejecuta código de la rama.
+name: build-pre-image
+on:
+  workflow_call:
+    inputs:
+      source-sha:
+        type: string
+        required: true
+      source-ref:
+        type: string
+        required: true
+      test-target:
+        type: string
+        default: ''
+      contract-path:
+        type: string
+        default: ''
+    secrets:
+      HUB_READ_TOKEN:
+        required: false
+    outputs:
+      image:
+        value: ${{ jobs.publish.outputs.image }}
+      digest:
+        value: ${{ jobs.publish.outputs.digest }}
+permissions:
+  contents: read
+jobs:
+  build:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/develop' && github.ref_protected
+    uses: ./.github/workflows/build-pre-oci.yaml
+    permissions:
+      contents: read
+    with:
+      source-sha: ${{ inputs.source-sha }}
+      source-ref: ${{ inputs.source-ref }}
+      test-target: ${{ inputs.test-target }}
+      contract-path: ${{ inputs.contract-path }}
+    secrets:
+      HUB_READ_TOKEN: ${{ secrets.HUB_READ_TOKEN }}
+
+  publish:
+    needs: [build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    outputs:
+      image: ${{ steps.publish.outputs.image }}
+      digest: ${{ steps.publish.outputs.digest }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact-id }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/oci
+      - name: Instalar cliente de registro
+        run: sudo apt-get update && sudo apt-get install -y skopeo
+      - name: Publicar sin ejecutar el código de la rama
+        id: publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ inputs.source-sha }}
+          REPOSITORY: ${{ github.repository }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          image="ghcr.io/${REPOSITORY,,}"
+          tag="pre-sha-${SOURCE_SHA}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          printf '%s' "$GH_TOKEN" | skopeo login --authfile "$RUNNER_TEMP/auth.json" --username "$ACTOR" --password-stdin ghcr.io
+          skopeo copy --all --preserve-digests --authfile "$RUNNER_TEMP/auth.json" \
+            --digestfile "$RUNNER_TEMP/digest" "oci-archive:$RUNNER_TEMP/oci/image.tar" "docker://${image}:${tag}"
+          digest="$(cat "$RUNNER_TEMP/digest")"
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          echo "image=${image}@${digest}" >> "$GITHUB_OUTPUT"
+          echo "digest=${digest}" >> "$GITHUB_OUTPUT"
+          rm -f "$RUNNER_TEMP/auth.json"
+      - uses: sigstore/cosign-installer@v4.1.4
+      - name: Firmar y mostrar imagen
+        env:
+          IMAGE: ${{ steps.publish.outputs.image }}
+          SOURCE_REF: ${{ inputs.source-ref }}
+          SOURCE_SHA: ${{ inputs.source-sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          cosign sign --yes "$IMAGE"
+          printf '### Imagen PRE\n\nRama: %s\n\nCommit: %s\n\nImagen: %s\n' \
+            "$SOURCE_REF" "$SOURCE_SHA" "$IMAGE" >> "$GITHUB_STEP_SUMMARY"
