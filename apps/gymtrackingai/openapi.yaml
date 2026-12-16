@@ -1,0 +1,1618 @@
+openapi: 3.0.3
+info:
+  title: GymTrackingAI API
+  version: 0.2.0
+  description: Identidad, sesiones JDBC y administración de cuentas. ADMIN solo recibe
+    metadatos, nunca historiales fitness ajenos. El registro depende de configuración
+    SMTP y reautenticación; los enlaces se entregan por outbox cifrado.
+servers:
+- url: /
+tags:
+- name: System
+- name: Identity
+- name: Administration
+paths:
+  /api/v1/system/info:
+    get:
+      operationId: getSystemInfo
+      tags:
+      - System
+      summary: Estado funcional y versión de la instalación
+      security: []
+      responses:
+        '200':
+          description: Información pública sin datos personales ni secretos
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+            X-Request-Id:
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemInfo'
+  /api/v1/auth/csrf:
+    get:
+      operationId: getCsrf
+      tags:
+      - Identity
+      summary: Obtener token CSRF para la sesión
+      responses:
+        '200':
+          description: Operación correcta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CsrfInfo'
+        '400':
+          description: Validación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Sin sesión válida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Rol, origen, CSRF o reautenticación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Recurso inexistente o ajeno
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflicto de estado o revisión
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Límite persistente, Retry-After
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: SMTP o cifrado no configurado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security: []
+  /api/v1/auth/login:
+    post:
+      operationId: login
+      tags:
+      - Identity
+      summary: Iniciar sesión y rotar identificador
+      responses:
+        '200':
+          description: Operación correcta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+        '400':
+          description: Validación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Sin sesión válida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Rol, origen, CSRF o reautenticación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Recurso inexistente o ajeno
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflicto de estado o revisión
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Límite persistente, Retry-After
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: SMTP o cifrado no configurado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credentials'
+  /api/v1/auth/register:
+    post:
+      operationId: register
+      tags:
+      - Identity
+      summary: Registrar una cuenta pendiente de verificación
+      responses:
+        '202':
+          description: Operación aceptada
+        '400':
+          description: Validación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Sin sesión válida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Rol, origen, CSRF o reautenticación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Recurso inexistente o ajeno
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflicto de estado o revisión
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Límite persistente, Retry-After
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: SMTP o cifrado no configurado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Registration'
+  /api/v1/auth/verify:
+    post:
+      operationId: verifyEmail
+      tags:
+      - Identity
+      summary: Consumir enlace de verificación
+      responses:
+        '204':
+          description: Operación correcta
+        '400':
+          description: Validación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Sin sesión válida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Rol, origen, CSRF o reautenticación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Recurso inexistente o ajeno
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflicto de estado o revisión
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Límite persistente, Retry-After
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: SMTP o cifrado no configurado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenInput'
+  /api/v1/auth/resend:
+    post:
+      operationId: resendVerification
+      tags:
+      - Identity
+      summary: Reenviar verificación sin enumerar cuentas
+      responses:
+        '202':
+          description: Operación aceptada
+        '400':
+          description: Validación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Sin sesión válida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Rol, origen, CSRF o reautenticación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Recurso inexistente o ajeno
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflicto de estado o revisión
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Límite persistente, Retry-After
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: SMTP o cifrado no configurado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailInput'
+  /api/v1/auth/recovery:
+    post:
+      operationId: recoverAccess
+      tags:
+      - Identity
+      summary: Solicitar recuperación sin enumerar cuentas
+      responses:
+        '202':
+          description: Operación aceptada
+        '400':
+          description: Validación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Sin sesión válida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Rol, origen, CSRF o reautenticación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Recurso inexistente o ajeno
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflicto de estado o revisión
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Límite persistente, Retry-After
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: SMTP o cifrado no configurado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailInput'
+  /api/v1/auth/reset:
+    post:
+      operationId: resetPassword
+      tags:
+      - Identity
+      summary: Restablecer contraseña y revocar sesiones
+      responses:
+        '204':
+          description: Operación correcta
+        '400':
+          description: Validación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Sin sesión válida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Rol, origen, CSRF o reautenticación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Recurso inexistente o ajeno
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflicto de estado o revisión
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Límite persistente, Retry-After
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: SMTP o cifrado no configurado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResetInput'
+  /api/v1/auth/logout:
+    post:
+      operationId: logout
+      tags:
+      - Identity
+      summary: Cerrar sesión actual
+      responses:
+        '204':
+          description: Operación correcta
+        '400':
+          description: Validación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Sin sesión válida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Rol, origen, CSRF o reautenticación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Recurso inexistente o ajeno
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflicto de estado o revisión
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Límite persistente, Retry-After
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: SMTP o cifrado no configurado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/me:
+    get:
+      operationId: getMyAccount
+      tags:
+      - Identity
+      summary: Consultar identidad propia
+      responses:
+        '200':
+          description: Operación correcta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+        '400':
+          description: Validación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Sin sesión válida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Rol, origen, CSRF o reautenticación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Recurso inexistente o ajeno
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflicto de estado o revisión
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Límite persistente, Retry-After
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: SMTP o cifrado no configurado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/me/reauth:
+    post:
+      operationId: reauthenticate
+      tags:
+      - Identity
+      summary: Confirmar contraseña durante cinco minutos
+      responses:
+        '204':
+          description: Operación correcta
+        '400':
+          description: Validación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Sin sesión válida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Rol, origen, CSRF o reautenticación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Recurso inexistente o ajeno
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflicto de estado o revisión
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Límite persistente, Retry-After
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: SMTP o cifrado no configurado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordInput'
+  /api/v1/me/password:
+    post:
+      operationId: changePassword
+      tags:
+      - Identity
+      summary: Cambiar contraseña y cerrar sesiones
+      responses:
+        '204':
+          description: Operación correcta
+        '400':
+          description: Validación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Sin sesión válida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Rol, origen, CSRF o reautenticación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Recurso inexistente o ajeno
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflicto de estado o revisión
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Límite persistente, Retry-After
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: SMTP o cifrado no configurado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordChange'
+  /api/v1/me/sessions:
+    get:
+      operationId: listMySessions
+      tags:
+      - Identity
+      summary: Listar sesiones propias sin exponer tokens
+      responses:
+        '200':
+          description: Operación correcta
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SessionInfo'
+        '400':
+          description: Validación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Sin sesión válida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Rol, origen, CSRF o reautenticación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Recurso inexistente o ajeno
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflicto de estado o revisión
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Límite persistente, Retry-After
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: SMTP o cifrado no configurado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    delete:
+      operationId: revokeMySessions
+      tags:
+      - Identity
+      summary: Revocar todas las sesiones propias
+      responses:
+        '204':
+          description: Operación correcta
+        '400':
+          description: Validación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Sin sesión válida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Rol, origen, CSRF o reautenticación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Recurso inexistente o ajeno
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflicto de estado o revisión
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Límite persistente, Retry-After
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: SMTP o cifrado no configurado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/me/deletion:
+    post:
+      operationId: requestMyDeletion
+      tags:
+      - Identity
+      summary: Solicitar eliminación de cuenta
+      responses:
+        '202':
+          description: Operación aceptada
+        '400':
+          description: Validación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Sin sesión válida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Rol, origen, CSRF o reautenticación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Recurso inexistente o ajeno
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflicto de estado o revisión
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Límite persistente, Retry-After
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: SMTP o cifrado no configurado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeletionInput'
+  /api/v1/admin/users:
+    get:
+      operationId: listAccounts
+      tags:
+      - Administration
+      summary: Buscar cuentas; solo metadatos de administración
+      responses:
+        '200':
+          description: Operación correcta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountPage'
+        '400':
+          description: Validación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Sin sesión válida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Rol, origen, CSRF o reautenticación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Recurso inexistente o ajeno
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflicto de estado o revisión
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Límite persistente, Retry-After
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: SMTP o cifrado no configurado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 10000
+          default: 0
+      - name: size
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 20
+      - name: query
+        in: query
+        schema:
+          type: string
+          maxLength: 100
+    post:
+      operationId: inviteAccount
+      tags:
+      - Administration
+      summary: Invitar cuenta mediante enlace de un solo uso
+      responses:
+        '201':
+          description: Operación correcta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+        '400':
+          description: Validación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Sin sesión válida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Rol, origen, CSRF o reautenticación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Recurso inexistente o ajeno
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflicto de estado o revisión
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Límite persistente, Retry-After
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: SMTP o cifrado no configurado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InviteInput'
+  /api/v1/admin/settings:
+    get:
+      operationId: getIdentitySettings
+      tags:
+      - Administration
+      summary: Consultar registro y diagnóstico SMTP
+      responses:
+        '200':
+          description: Operación correcta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Settings'
+        '400':
+          description: Validación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Sin sesión válida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Rol, origen, CSRF o reautenticación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Recurso inexistente o ajeno
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflicto de estado o revisión
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Límite persistente, Retry-After
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: SMTP o cifrado no configurado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    put:
+      operationId: setIdentitySettings
+      tags:
+      - Administration
+      summary: Abrir o cerrar registro con reautenticación
+      responses:
+        '200':
+          description: Operación correcta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Settings'
+        '400':
+          description: Validación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Sin sesión válida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Rol, origen, CSRF o reautenticación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Recurso inexistente o ajeno
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflicto de estado o revisión
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Límite persistente, Retry-After
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: SMTP o cifrado no configurado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SettingsInput'
+  /api/v1/admin/audit:
+    get:
+      operationId: getAudit
+      tags:
+      - Administration
+      summary: Consultar auditoría sin contenido fitness
+      responses:
+        '200':
+          description: Operación correcta
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AuditEntry'
+        '400':
+          description: Validación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Sin sesión válida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Rol, origen, CSRF o reautenticación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Recurso inexistente o ajeno
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflicto de estado o revisión
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Límite persistente, Retry-After
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: SMTP o cifrado no configurado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 10000
+          default: 0
+      - name: size
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 20
+  /api/v1/me/sessions/{handle}:
+    delete:
+      operationId: revokeMySession
+      tags:
+      - Identity
+      summary: Revocar una sesión propia por su handle
+      responses:
+        '204':
+          description: Operación correcta
+        '400':
+          description: Validación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Sin sesión válida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Rol, origen, CSRF o reautenticación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Recurso inexistente o ajeno
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflicto de estado o revisión
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Límite persistente, Retry-After
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: SMTP o cifrado no configurado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      parameters:
+      - name: handle
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+  /api/v1/admin/users/{id}/actions:
+    post:
+      operationId: manageAccount
+      tags:
+      - Administration
+      summary: Gestionar cuenta con confirmación y reautenticación; protege último
+        ADMIN
+      responses:
+        '200':
+          description: Operación correcta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+        '400':
+          description: Validación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Sin sesión válida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Rol, origen, CSRF o reautenticación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Recurso inexistente o ajeno
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflicto de estado o revisión
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Límite persistente, Retry-After
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: SMTP o cifrado no configurado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActionInput'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: &id003
+          type: string
+          format: uuid
+components:
+  schemas:
+    SystemInfo:
+      type: object
+      additionalProperties: false
+      required:
+      - application
+      - version
+      - implementationStage
+      - registrationOpen
+      - aiEnabled
+      properties:
+        application:
+          type: string
+          enum:
+          - gymtrackingai
+        version:
+          type: string
+          example: 0.1.0
+        implementationStage:
+          type: string
+          enum:
+          - IDENTITY_ADMIN
+        registrationOpen:
+          type: boolean
+        aiEnabled:
+          type: boolean
+    Credentials:
+      type: object
+      additionalProperties: false
+      properties:
+        email: &id001
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+          minLength: 1
+          maxLength: 128
+          writeOnly: true
+      required:
+      - email
+      - password
+    Registration:
+      type: object
+      additionalProperties: false
+      properties:
+        email: *id001
+        password: &id002
+          type: string
+          minLength: 12
+          maxLength: 128
+          writeOnly: true
+        displayName:
+          type: string
+          maxLength: 80
+      required:
+      - email
+      - password
+    EmailInput:
+      type: object
+      additionalProperties: false
+      properties:
+        email: *id001
+      required:
+      - email
+    TokenInput:
+      type: object
+      additionalProperties: false
+      properties:
+        token:
+          type: string
+          pattern: ^[A-Za-z0-9_-]{43}$
+          writeOnly: true
+      required:
+      - token
+    ResetInput:
+      type: object
+      additionalProperties: false
+      properties:
+        token:
+          type: string
+          pattern: ^[A-Za-z0-9_-]{43}$
+          writeOnly: true
+        password: *id002
+      required:
+      - token
+      - password
+    PasswordInput:
+      type: object
+      additionalProperties: false
+      properties:
+        password:
+          type: string
+          minLength: 1
+          maxLength: 128
+          writeOnly: true
+      required:
+      - password
+    PasswordChange:
+      type: object
+      additionalProperties: false
+      properties:
+        currentPassword:
+          type: string
+          minLength: 1
+          maxLength: 128
+          writeOnly: true
+        newPassword: *id002
+      required:
+      - currentPassword
+      - newPassword
+    DeletionInput:
+      type: object
+      additionalProperties: false
+      properties:
+        password:
+          type: string
+          minLength: 1
+          maxLength: 128
+          writeOnly: true
+        confirm:
+          type: string
+          enum:
+          - DELETE
+      required:
+      - password
+      - confirm
+    CsrfInfo:
+      type: object
+      additionalProperties: false
+      properties:
+        token:
+          type: string
+        headerName:
+          type: string
+      required:
+      - token
+      - headerName
+    Account:
+      type: object
+      additionalProperties: false
+      properties:
+        id: *id003
+        email: *id001
+        state:
+          type: string
+          enum:
+          - PENDING_VERIFICATION
+          - ACTIVE
+          - SUSPENDED
+          - DELETION_PENDING
+        roles:
+          type: array
+          items:
+            type: string
+            enum:
+            - USER
+            - ADMIN
+        createdAt: &id004
+          type: string
+          format: date-time
+        revision: &id005
+          type: integer
+          format: int64
+          minimum: 0
+      required:
+      - id
+      - email
+      - state
+      - roles
+      - createdAt
+      - revision
+    SessionInfo:
+      type: object
+      additionalProperties: false
+      properties:
+        handle:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        createdAt: *id004
+        lastAccessedAt: *id004
+        current:
+          type: boolean
+      required:
+      - handle
+      - createdAt
+      - lastAccessedAt
+      - current
+    AccountPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Account'
+        total:
+          type: integer
+          format: int64
+        page:
+          type: integer
+        size:
+          type: integer
+      required:
+      - items
+      - total
+      - page
+      - size
+    Settings:
+      type: object
+      additionalProperties: false
+      properties:
+        registrationOpen:
+          type: boolean
+        mailConfigured:
+          type: boolean
+        revision: *id005
+      required:
+      - registrationOpen
+      - mailConfigured
+      - revision
+    SettingsInput:
+      type: object
+      additionalProperties: false
+      properties:
+        registrationOpen:
+          type: boolean
+        revision: *id005
+        confirm:
+          type: string
+          enum:
+          - REGISTRATION
+      required:
+      - registrationOpen
+      - revision
+      - confirm
+    InviteInput:
+      type: object
+      additionalProperties: false
+      properties:
+        email: *id001
+        roles:
+          type: array
+          items:
+            type: string
+            enum:
+            - USER
+            - ADMIN
+        confirm:
+          type: string
+          enum:
+          - INVITE
+      required:
+      - email
+      - roles
+      - confirm
+    ActionInput:
+      type: object
+      additionalProperties: false
+      properties:
+        action:
+          type: string
+          enum:
+          - SUSPEND
+          - REACTIVATE
+          - SET_ROLES
+          - SEND_RESET
+          - REVOKE_SESSIONS
+          - REQUEST_DELETION
+        roles:
+          type: array
+          items:
+            type: string
+            enum:
+            - USER
+            - ADMIN
+        revision: *id005
+        confirm:
+          type: string
+      required:
+      - action
+      - revision
+      - confirm
+    AuditEntry:
+      type: object
+      additionalProperties: false
+      properties:
+        id: *id003
+        actorId:
+          type: string
+          format: uuid
+          nullable: true
+        action:
+          type: string
+        targetId:
+          type: string
+          format: uuid
+          nullable: true
+        occurredAt: *id004
+        result:
+          type: string
+        requestId: *id003
+      required:
+      - id
+      - actorId
+      - action
+      - targetId
+      - occurredAt
+      - result
+      - requestId
+    Problem:
+      type: object
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        code:
+          type: string
+        requestId: *id003
+        invalidFields:
+          type: array
+          items:
+            type: string
+  securitySchemes:
+    SessionCookie:
+      type: apiKey
+      in: cookie
+      name: gymtrackingai_session
+      description: Spring Session JDBC; nombre configurable por entorno. HttpOnly,
+        SameSite=Lax y Secure en producción. Mutaciones requieren token de GET /auth/csrf
+        en la cabecera devuelta y Origin autorizado.
+security:
+- SessionCookie: []

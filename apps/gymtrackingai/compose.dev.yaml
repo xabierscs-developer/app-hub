@@ -1,0 +1,59 @@
+# From this directory: docker compose -f compose.dev.yaml up --build --wait
+# Development only. Credentials and Mailpit must not be used in production.
+name: gymtrackingai-dev
+services:
+  postgres:
+    image: postgres:17.7-alpine@sha256:bb377b7239d2774ac8cc76f481596ce96c5a6b5e9d141f6d0a0ee371a6e7c0f2
+    environment:
+      POSTGRES_DB: gymtrackingai
+      POSTGRES_USER: gymtrackingai
+      POSTGRES_PASSWORD: local-development-only
+    volumes: [gym_dev_postgres:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U gymtrackingai -d gymtrackingai']
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  app:
+    image: gymtrackingai-api:dev
+    build: {context: ../../../mic-gymtrackingai}
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      DB_URL: jdbc:postgresql://postgres:5432/gymtrackingai
+      DB_USER: gymtrackingai
+      DB_PASSWORD: local-development-only
+      APP_PUBLIC_URL: http://localhost:13000
+      SMTP_HOST: mailpit
+      SMTP_PORT: '1025'
+      SMTP_AUTH: 'false'
+      SMTP_STARTTLS: 'false'
+      SMTP_FROM: gymtrackingai@local.invalid
+      # Public development fixture only. Generate a private key for PRE/PRO.
+      OUTBOX_ENCRYPTION_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+    depends_on:
+      postgres: {condition: service_healthy}
+      mailpit: {condition: service_started}
+    read_only: true
+    tmpfs: ['/tmp:size=128m,mode=1777']
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 768m
+    ports: ['127.0.0.1:18080:8080']
+  spa:
+    image: gymtrackingai-spa:dev
+    build: {context: ../../../spa-gymtrackingai}
+    depends_on:
+      app: {condition: service_healthy}
+    environment:
+      API_UPSTREAM: http://app:8080
+    ports: ['127.0.0.1:13000:8080']
+    read_only: true
+    tmpfs: ['/tmp:size=32m,mode=1777']
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 96m
+  mailpit:
+    image: axllent/mailpit:v1.27.10@sha256:b1f1be18af530d939a11ee8820b379e0c88eeec204d904bfad68862adced3a5a
+    ports: ['127.0.0.1:18025:8025']
+volumes:
+  gym_dev_postgres:
