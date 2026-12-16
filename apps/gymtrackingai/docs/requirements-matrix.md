@@ -15,8 +15,8 @@ implementada de funcionalidad futura: **el producto completo no está terminado*
 | 1: desarrollo mismo origen | compose.dev.yaml, nginx /api, Vite proxy | arranque conjunto y smoke HTTP final correctos; 4 Playwright previos contra backend real, repetición final aplazada por el propietario |
 | 1: calidad y CI | workflows de verificación, Spotless, ESLint, TypeScript, Vitest | comandos y resultados en verification.md |
 | 1: salud | Actuator readiness/liveness privado, healthz nginx | healthchecks Compose y lectura HTTP |
-| 2: identidad y ADMIN | Argon2id, tokens hash de un uso, outbox cifrada SMTP, bootstrap/recuperación no web, sesiones revocables, límites persistentes, reauth y bloqueo último ADMIN; SPA conectada | IdentityTest (11), IdentitySettingsTest (2), BootstrapCliIT; frontend AuthPage (4). Aceptación E2E aplazada; ver verification.md |
-| 3: catálogo/perfil/registro | Solo esquema; sin API fitness | PENDIENTE: casos de uso, autorización, rutinas/calendario, formularios, fuerza/spinning/custom |
+| 2: identidad y ADMIN | Argon2id, tokens hash de un uso, outbox cifrada SMTP, bootstrap/recuperación no web, sesiones revocables, límites persistentes, reauth y bloqueo último ADMIN; SPA conectada | IdentityTest (12), IdentitySettingsTest (2), BootstrapCliIT; frontend AuthPage (4). Aceptación E2E aplazada; ver verification.md |
+| 3: catálogo/perfil/registro | ExerciseController y /ejercicios para creación, búsqueda y archivo | IdentityTest.privateCatalogIsInvisibleEvenToAdmin y Catalog.test.tsx. PENDIENTE: perfil, rutinas/calendario, formularios, fuerza/spinning/custom |
 | 4: offline/sincronización | PWA solo shell, dependencias Dexie instaladas | PENDIENTE: cola por cuenta, debounce, ETag/If-Match, conflictos, logout y pérdida de respuesta |
 | 5: métricas y perfil físico | Solo almacenamiento inicial de medidas | PENDIENTE: fórmulas/versiones, fuerza relativa histórica, conversiones, no futura, puntuación independiente de físicos, estados NO_DATA/descanso |
 | 6: IA global | Solo configuración cerrada en DB | PENDIENTE: adaptadores reales, tarifas, ledger/reservas concurrentes, privacidad de contexto y chat/informes |

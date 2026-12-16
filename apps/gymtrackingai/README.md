@@ -1,9 +1,15 @@
 # GymTrackingAI
 
+En la rama `feat/seguimiento-fitness`, abre **Ejercicios** tras iniciar sesión.
+En `/ejercicios` puedes buscar por nombre, filtrar por modalidad, equipo y grupo
+muscular o crear ejercicios privados. ADMIN puede compartir ejercicios con
+todos y archivar los globales. Archivar oculta el ejercicio para nuevas
+selecciones y conserva las referencias existentes.
+
 Aplicación fitness multiusuario en desarrollo, con backend `mic-gymtrackingai`
 y frontend `spa-gymtrackingai`. Este directorio es el punto de entrada transversal.
 
-**Estado actual: base e identidad/administración (0.2.0), en ramas de trabajo.
+**Estado actual: base, identidad, administración y catálogo, en ramas de trabajo.
 El producto fitness completo y la puesta en producción siguen pendientes.**
 Login, correo de verificación/reset, sesiones revocables y administración están
 implementados. Las fases 3–9 siguen siendo obligatorias. Ver docs/verification.md,

@@ -129,3 +129,26 @@ docker compose -f app-hub/apps/gymtrackingai/compose.dev.yaml up --no-build -d -
 La interfaz local está en http://localhost:13000; no es una URL pública ni una
 vista previa Cloud configurada para el dispositivo del propietario. El único
 portal Cloud observado era SSH. No se abrió una vista previa automáticamente.
+
+## Rama feat/seguimiento-fitness
+
+Desde develop se conservaron los commits previos de base e identidad en ambos
+consumidores. App Hub incorpora solo el directorio de la aplicación de la rama
+anterior y registra los IDs oficiales en resolve-source.yaml. Contrato 1238e2c,
+MIC cc54372 y SPA 416db7d. Esta sección actualiza la evidencia histórica previa.
+
+- OpenAPI 0.7.2, verify-contracts.py, validate-catalog.py, validate-compose.py y
+  docker compose -f compose.dev.yaml config -q correctos.
+- JDK 21, Maven Wrapper, spotless:apply verify correcto. PostgreSQL 17.7 y
+  Mailpit en Testcontainers. 22 pruebas y BootstrapCliIT. El catálogo incluye
+  denegación de lectura y archivo entre cuentas, también frente a ADMIN.
+- npm ci y npm run check correctos. Siete pruebas Vitest. Playwright con Chromium
+  local contra Vite, JAR y PostgreSQL recién creado, cuatro casos correctos en
+  /estado para escritorio y móvil. Falta el recorrido autenticado de catálogo.
+- Imágenes de esta revisión sin reconstruir. El entorno tenía menos de 2 GB
+  libres frente a los 10 GB recomendados. Sin despliegue ni cambios en el host.
+  No se verificaron CI remota, restauración, reinicio ni proveedores externos.
+
+Siguiente paso de fase 3: implementar perfil y planificación junto al registro
+mixto, incluyendo pruebas de aislamiento por propietario. Consultar la matriz
+antes de usar esta rama. No está lista para producción.
