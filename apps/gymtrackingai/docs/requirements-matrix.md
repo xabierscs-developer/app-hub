@@ -26,6 +26,5 @@ implementada de funcionalidad futura: **el producto completo no está terminado*
 | 8: privacidad/experiencia | Estado real de instalación responsive; temas; sin datos fitness | PENDIENTE: exportación/CSV, purga, consentimientos y pantallas privadas completas |
 | 9: operación final | Compose por digest, plantillas edge y guías de preparación | PENDIENTE: release PRE/PRO real, backup cifrado externo y restore con supresiones, guías finales y E2E completo de 12 pasos |
 
-Una FK de propietario no demuestra aislamiento HTTP de recursos fitness: ese
-criterio exige pruebas negativas de API cuando existan los endpoints. Las pruebas de identidad actuales tampoco demuestran autorización de recursos
-fitness todavía inexistentes.
+Las pruebas HTTP de catálogo, perfil y entrenamiento incluyen un propietario,
+otra cuenta y ADMIN. Cada recurso nuevo debe ampliar esta cobertura.

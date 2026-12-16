@@ -201,3 +201,9 @@ Esta sección sustituye el estado anterior del registro deportivo.
   Otra prueba provoca una edición simultánea y comprueba la copia independiente.
 - El alcance pendiente de sincronización está en [Entrenamientos](training.md).
   No se ha desplegado esta revisión en PRE ni PRO.
+
+Ejecución conjunta final en ambas vistas con un único worker, diez casos
+Playwright correctos de diez. Incluye dos de identidad y perfil, cuatro de
+estado y accesibilidad y cuatro de entrenamiento y conflicto. La recuperación
+sin conexión se probó cerrando la pestaña y recuperando la red antes de volver
+a abrir la aplicación. No acredita arranque sin red.
