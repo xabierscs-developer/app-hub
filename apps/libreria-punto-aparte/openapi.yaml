@@ -3166,7 +3166,7 @@ components:
           - READER
         permissions:
           type: array
-            items:
+          items:
             $ref: '#/components/schemas/Permission'
     AccountUpdate:
       type: object
@@ -3190,7 +3190,7 @@ components:
           - READER
         permissions:
           type: array
-            items:
+          items:
             $ref: '#/components/schemas/Permission'
     TemporaryPassword:
       type: object
@@ -3250,6 +3250,7 @@ components:
       in: cookie
       name: papeleria_session
       description: Token aleatorio opaco. Caducidad absoluta de 24 horas, validado
-        en servidor. La cookie de operario histórica no autentica.
+        en servidor. La cookie de operario histórica no autentica. Nombre configurable
+        por entorno; PRE usa papeleria_session_pre.
 security:
 - SessionCookie: []
