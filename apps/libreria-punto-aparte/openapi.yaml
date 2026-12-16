@@ -3166,8 +3166,7 @@ components:
           - READER
         permissions:
           type: array
-          uniqueItems: true
-          items:
+            items:
             $ref: '#/components/schemas/Permission'
     AccountUpdate:
       type: object
@@ -3191,8 +3190,7 @@ components:
           - READER
         permissions:
           type: array
-          uniqueItems: true
-          items:
+            items:
             $ref: '#/components/schemas/Permission'
     TemporaryPassword:
       type: object
