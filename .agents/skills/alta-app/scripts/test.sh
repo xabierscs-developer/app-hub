@@ -14,10 +14,14 @@ mkdir "$work/apps"
 cp apps/app.schema.json "$work/apps/"
 cd "$work"
 git init -q
+git add docs/templates/ci-cd.yaml
+git -c user.email=test@example.com -c user.name=test commit -qm plantilla
 tool=$skill/scripts/alta.py
 python "$tool" demo init --name Demo --pre 8201 --pro 8202 --api-repo equipo/backend --spa-repo equipo/web
 python "$skill/scripts/workflows.py" demo --api api --spa spa
 python "$skill/scripts/workflows.py" demo --api api --spa spa
+grep -q "hub-ref: $(git rev-parse HEAD)" api/.github/workflows/ci-cd.yaml
+grep -q "resolve-source.yaml@$(git rev-parse HEAD)" spa/.github/workflows/ci-cd.yaml
 grep -q ghcr.io/equipo/backend api/.github/workflows/ci-cd.yaml
 grep -q ghcr.io/equipo/web spa/.github/workflows/ci-cd.yaml
 grep -q javascript-typescript spa/.github/workflows/ci-cd.yaml
