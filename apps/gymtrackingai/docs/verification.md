@@ -181,3 +181,23 @@ siendo 0.2.0. Entorno de desarrollo aislado, sin despliegue en PRE ni PRO.
 - Fase 3 parcial. Cada cuenta puede definir hasta 20 objetivos numéricos,
   con tipo, periodo, valor y unidad. Siguen pendientes la planificación,
   el registro mixto y las preferencias de notificación e IA.
+
+## Fase 3 y primera parte de la fase 4
+
+Revisiones MIC 6153e9c, SPA b7fae8b y contrato 5fcf7be (OpenAPI 0.5.0).
+Esta sección sustituye el estado anterior del registro deportivo.
+
+- V7 aplicada sobre PostgreSQL 17.7 de prueba. Maven Wrapper con JDK 21,
+  24 pruebas más BootstrapCliIT, sin fallos ni omisiones. Se verifican acceso
+  entre cuentas y ADMIN, reenvío idempotente, rechazo de revisión antigua,
+  validación de finalización, traslado de plan e independencia de plantilla.
+- SPA con Node 24, npm run check, diez pruebas Vitest, tipos, lint, contrato
+  generado y compilación PWA. OpenAPI, SHA-256, catálogo y Compose validados.
+- Chromium en escritorio y móvil con Vite, JAR, PostgreSQL y Mailpit locales.
+  El recorrido de entrenamiento prueba crear y editar un ejercicio personalizado,
+  planificar, registrar fuerza con carga cero, recuperar temporizador y notas
+  tras cerrar sin red y reabrir con red, añadir spinning y campos personalizados,
+  completar, modificar la plantilla y duplicar con otras repeticiones.
+  Otra prueba provoca una edición simultánea y comprueba la copia independiente.
+- El alcance pendiente de sincronización está en [Entrenamientos](training.md).
+  No se ha desplegado esta revisión en PRE ni PRO.
