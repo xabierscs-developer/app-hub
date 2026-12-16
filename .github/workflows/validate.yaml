@@ -40,8 +40,11 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install openapi-spec-validator==0.7.2
-      - run: python -m openapi_spec_validator apps/libreria-punto-aparte/openapi.yaml
-      - run: python -m openapi_spec_validator apps/finance/openapi.yaml
+      - name: Contratos de aplicaciones
+        run: |
+          for spec in apps/*/openapi.yaml; do
+            python -m openapi_spec_validator "$spec"
+          done
       - run: python -m openapi_spec_validator platform/openapi.yaml
 
   compose:
@@ -121,6 +124,8 @@ jobs:
           python-version: '3.12'
       - run: pip install pyyaml==6.0.2 jsonschema==4.23.0
       - run: python scripts/validate-catalog.py
+      - run: python scripts/validate-compose.py
+      - run: python -m unittest discover -s platform/host/tests
 
   lint:
     runs-on: ubuntu-latest

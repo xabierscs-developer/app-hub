@@ -1,0 +1,16 @@
+[Unit]
+Description=Sincronizar App Hub validado y recargar el catálogo del executor
+After=network-online.target docker.service platform.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+Environment=GIT_TERMINAL_PROMPT=0
+EnvironmentFile=-/etc/platform/catalog.env
+StateDirectory=platform-catalog
+ExecStart=/usr/bin/python3 -I /usr/local/lib/platform/catalog_sync.py
+TimeoutStartSec=240
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=full

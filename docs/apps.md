@@ -1,5 +1,7 @@
 # Añadir una aplicación nueva (10 minutos)
 
+Para API y SPA usa la [skill de alta](../.agents/skills/alta-app/SKILL.md). El [servicio del host](runbooks/sincronizacion-catalogo.md) sincroniza el catálogo validado y solicita su recarga al executor.
+
 Requisitos: imagen Docker propia que escuche en un puerto no privilegiado, con healthcheck HTTP y sin necesidad de root.
 
 ## 1. Catálogo: `apps/<id>/app.yaml`
@@ -39,7 +41,7 @@ Copia `docs/templates/compose.yaml` y respeta el patrón:
 - `restart: unless-stopped` en PRO; `compose.pre.yaml`: `restart: 'no'`, límites menores y otro `APP_PORT`.
 - Ejemplos de `.env.pro.example` / `.env.pre.example` (sin secretos) junto al compose; el catálogo exige que existan.
 
-Valida: `ENV=pro <APP>_IMAGE=x/y@sha256:<64 ceros> docker compose -f compose.yaml config --quiet` y añade la app a los jobs de `compose` de `.github/workflows/validate.yaml` y a `make validate-compose`.
+Valida: `ENV=pro <APP>_IMAGE=x/y@sha256:<64 ceros> docker compose -f compose.yaml config --quiet`. Los entornos declarados se validan automáticamente con `python3 scripts/validate-compose.py` en CI y en `make validate-compose`.
 
 ## 3. Repo de la aplicación
 1. Registra el nombre y el ID numérico del repo en `ids` de `.github/workflows/resolve-source.yaml` en app-hub. Obtén el ID con `gh api repos/<owner>/<repo> --jq .id`. Integra ese cambio en app-hub antes de fijar su SHA en el repo nuevo.

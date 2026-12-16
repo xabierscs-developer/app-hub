@@ -1,0 +1,9 @@
+services:
+  app:
+    restart: 'no'
+    mem_limit: 384m
+    cpus: 0.5
+  spa:
+    restart: 'no'
+    mem_limit: 128m
+    cpus: 0.5
