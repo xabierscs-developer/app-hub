@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Librería Punto Aparte
-  version: 1.0.0
+  version: 1.1.0
   description: 'API de clientes, saldos prepago, movimientos e importaciones sobre
     MySQL. En el primer acceso se solicita el nombre del operario. POST /operators
     registra o selecciona ese nombre y devuelve una cookie HttpOnly. Los movimientos
@@ -110,6 +110,8 @@ paths:
         schema:
           type: integer
           default: 50
+      tags:
+      - Customers
     post:
       operationId: createCustomer
       responses:
@@ -161,20 +163,17 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
-      parameters:
-      - name: X-Requested-With
-        in: header
-        required: true
-        schema:
-          type: string
-          enum:
-          - papeleria-ui
       requestBody:
         required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/CustomerInput'
+      tags:
+      - Customers
+      security:
+      - AppRequestHeader: []
+        OperatorCookie: []
   /customers/suggest:
     get:
       operationId: suggestCustomers
@@ -235,6 +234,8 @@ paths:
         required: true
         schema:
           type: string
+      tags:
+      - Customers
   /customers/{id}:
     get:
       operationId: getCustomer
@@ -294,6 +295,8 @@ paths:
         schema:
           type: integer
           format: int64
+      tags:
+      - Customers
     put:
       operationId: updateCustomer
       responses:
@@ -357,13 +360,6 @@ paths:
         required: true
         schema:
           type: string
-      - name: X-Requested-With
-        in: header
-        required: true
-        schema:
-          type: string
-          enum:
-          - papeleria-ui
       requestBody:
         required: true
         content:
@@ -371,6 +367,11 @@ paths:
             schema:
               $ref: '#/components/schemas/CustomerInput'
       description: If-Match contiene la versión del cliente. El código es inmutable.
+      tags:
+      - Customers
+      security:
+      - AppRequestHeader: []
+        OperatorCookie: []
   /customers/{id}/deactivate:
     post:
       operationId: deactivateCustomer
@@ -430,13 +431,11 @@ paths:
         schema:
           type: integer
           format: int64
-      - name: X-Requested-With
-        in: header
-        required: true
-        schema:
-          type: string
-          enum:
-          - papeleria-ui
+      tags:
+      - Customers
+      security:
+      - AppRequestHeader: []
+        OperatorCookie: []
   /customers/{id}/reactivate:
     post:
       operationId: reactivateCustomer
@@ -496,13 +495,11 @@ paths:
         schema:
           type: integer
           format: int64
-      - name: X-Requested-With
-        in: header
-        required: true
-        schema:
-          type: string
-          enum:
-          - papeleria-ui
+      tags:
+      - Customers
+      security:
+      - AppRequestHeader: []
+        OperatorCookie: []
   /customers/{id}/topups:
     post:
       operationId: createTopups
@@ -580,19 +577,17 @@ paths:
         schema:
           type: string
           format: uuid
-      - name: X-Requested-With
-        in: header
-        required: true
-        schema:
-          type: string
-          enum:
-          - papeleria-ui
       requestBody:
         required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/MoneyInput'
+      tags:
+      - Ledger
+      security:
+      - AppRequestHeader: []
+        OperatorCookie: []
   /customers/{id}/spends:
     post:
       operationId: createSpends
@@ -670,19 +665,17 @@ paths:
         schema:
           type: string
           format: uuid
-      - name: X-Requested-With
-        in: header
-        required: true
-        schema:
-          type: string
-          enum:
-          - papeleria-ui
       requestBody:
         required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/MoneyInput'
+      tags:
+      - Ledger
+      security:
+      - AppRequestHeader: []
+        OperatorCookie: []
   /customers/{id}/refunds:
     post:
       operationId: createRefunds
@@ -760,19 +753,17 @@ paths:
         schema:
           type: string
           format: uuid
-      - name: X-Requested-With
-        in: header
-        required: true
-        schema:
-          type: string
-          enum:
-          - papeleria-ui
       requestBody:
         required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/RefundInput'
+      tags:
+      - Ledger
+      security:
+      - AppRequestHeader: []
+        OperatorCookie: []
   /customers/{id}/adjustments:
     post:
       operationId: createAdjustments
@@ -850,19 +841,17 @@ paths:
         schema:
           type: string
           format: uuid
-      - name: X-Requested-With
-        in: header
-        required: true
-        schema:
-          type: string
-          enum:
-          - papeleria-ui
       requestBody:
         required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/AdjustInput'
+      tags:
+      - Ledger
+      security:
+      - AppRequestHeader: []
+        OperatorCookie: []
   /ledger:
     get:
       operationId: listLedger
@@ -940,7 +929,7 @@ paths:
         in: query
         required: false
         schema:
-          type: string
+          $ref: '#/components/schemas/EntryType'
       - name: min
         in: query
         required: false
@@ -970,6 +959,8 @@ paths:
         schema:
           type: integer
           default: 50
+      tags:
+      - Ledger
   /ledger/{id}:
     get:
       operationId: getLedgerEntry
@@ -1029,6 +1020,8 @@ paths:
         schema:
           type: integer
           format: int64
+      tags:
+      - Ledger
   /ledger/{entryId}/reversal:
     post:
       operationId: reverseEntry
@@ -1100,19 +1093,17 @@ paths:
         schema:
           type: string
           format: uuid
-      - name: X-Requested-With
-        in: header
-        required: true
-        schema:
-          type: string
-          enum:
-          - papeleria-ui
       requestBody:
         required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/ReasonInput'
+      tags:
+      - Ledger
+      security:
+      - AppRequestHeader: []
+        OperatorCookie: []
   /ledger/{id}/receipt:
     get:
       operationId: getReceipt
@@ -1122,24 +1113,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  businessName:
-                    type: string
-                  footer:
-                    type: string
-                  entry:
-                    $ref: '#/components/schemas/LedgerEntry'
-                  customer:
-                    type: object
-                    properties:
-                      id:
-                        type: integer
-                        format: int64
-                      code:
-                        type: string
-                      name:
-                        type: string
+                $ref: '#/components/schemas/Receipt'
         '400':
           description: Solicitud inválida
           content:
@@ -1189,6 +1163,8 @@ paths:
         schema:
           type: integer
           format: int64
+      tags:
+      - Receipts
   /me:
     get:
       operationId: getMe
@@ -1236,6 +1212,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
       security: []
+      tags:
+      - Operators
   /settings:
     get:
       operationId: getSettings
@@ -1288,6 +1266,8 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+      tags:
+      - Settings
     put:
       operationId: updateSettings
       responses:
@@ -1339,20 +1319,17 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
-      parameters:
-      - name: X-Requested-With
-        in: header
-        required: true
-        schema:
-          type: string
-          enum:
-          - papeleria-ui
       requestBody:
         required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/Settings'
+      tags:
+      - Settings
+      security:
+      - AppRequestHeader: []
+        OperatorCookie: []
   /health:
     get:
       operationId: getHealth
@@ -1400,6 +1377,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
       security: []
+      tags:
+      - Health
   /backup:
     get:
       operationId: getBackupStatus
@@ -1452,6 +1431,8 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+      tags:
+      - Backups
   /backup/run:
     post:
       operationId: runBackup
@@ -1461,10 +1442,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  file:
-                    type: string
+                $ref: '#/components/schemas/BackupResult'
         '400':
           description: Solicitud inválida
           content:
@@ -1507,14 +1485,11 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
-      parameters:
-      - name: X-Requested-With
-        in: header
-        required: true
-        schema:
-          type: string
-          enum:
-          - papeleria-ui
+      tags:
+      - Backups
+      security:
+      - AppRequestHeader: []
+        OperatorCookie: []
   /backup/download:
     post:
       operationId: downloadBackup
@@ -1568,14 +1543,11 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
-      parameters:
-      - name: X-Requested-With
-        in: header
-        required: true
-        schema:
-          type: string
-          enum:
-          - papeleria-ui
+      tags:
+      - Backups
+      security:
+      - AppRequestHeader: []
+        OperatorCookie: []
   /dashboard/summary:
     get:
       operationId: getDashboardSummary
@@ -1585,8 +1557,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: true
+                $ref: '#/components/schemas/DashboardSummary'
         '400':
           description: Solicitud inválida
           content:
@@ -1644,6 +1615,8 @@ paths:
           type: string
         description: Fecha yyyy-MM-dd en Europe/Madrid o instante ISO. from es inclusivo.
           to incluye el día completo cuando se proporciona como fecha.
+      tags:
+      - Dashboard
   /audit:
     get:
       operationId: listAudit
@@ -1653,8 +1626,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: true
+                $ref: '#/components/schemas/AuditPage'
         '400':
           description: Solicitud inválida
           content:
@@ -1739,6 +1711,8 @@ paths:
         schema:
           type: integer
           default: 50
+      tags:
+      - Audit
   /exports/{file}:
     get:
       operationId: exportData
@@ -1826,7 +1800,7 @@ paths:
         in: query
         required: false
         schema:
-          type: string
+          $ref: '#/components/schemas/EntryType'
       - name: min
         in: query
         required: false
@@ -1856,6 +1830,8 @@ paths:
           type: string
       description: Ficheros customers.csv, customers.xlsx, ledger.csv, ledger.xlsx,
         audit.csv o audit.xlsx. Los XLSX usan application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.
+      tags:
+      - Exports
   /imports:
     post:
       operationId: uploadImport
@@ -1865,8 +1841,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: true
+                $ref: '#/components/schemas/ImportJob'
         '400':
           description: Solicitud inválida
           content:
@@ -1911,14 +1886,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
-      parameters:
-      - name: X-Requested-With
-        in: header
-        required: true
-        schema:
-          type: string
-          enum:
-          - papeleria-ui
       requestBody:
         required: true
         content:
@@ -1928,15 +1895,23 @@ paths:
               properties:
                 kind:
                   type: string
+                  description: MOVEMENT_HISTORY registra movimientos ya incluidos en el saldo
+                    actual con un ajuste compensatorio por cliente.
                   enum:
                   - CUSTOMERS
                   - MOVEMENTS
+                  - MOVEMENT_HISTORY
                 file:
                   type: string
                   format: binary
               required:
               - kind
               - file
+      tags:
+      - Imports
+      security:
+      - AppRequestHeader: []
+        OperatorCookie: []
   /imports/{id}:
     get:
       operationId: previewImport
@@ -1946,8 +1921,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: true
+                $ref: '#/components/schemas/ImportJob'
         '400':
           description: Solicitud inválida
           content:
@@ -1996,6 +1970,8 @@ paths:
         required: true
         schema:
           type: string
+      tags:
+      - Imports
     delete:
       operationId: discardImport
       responses:
@@ -2049,13 +2025,11 @@ paths:
         required: true
         schema:
           type: string
-      - name: X-Requested-With
-        in: header
-        required: true
-        schema:
-          type: string
-          enum:
-          - papeleria-ui
+      tags:
+      - Imports
+      security:
+      - AppRequestHeader: []
+        OperatorCookie: []
   /imports/{id}/confirm:
     post:
       operationId: confirmImport
@@ -2065,8 +2039,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: true
+                $ref: '#/components/schemas/ImportJob'
         '400':
           description: Solicitud inválida
           content:
@@ -2115,13 +2088,11 @@ paths:
         required: true
         schema:
           type: string
-      - name: X-Requested-With
-        in: header
-        required: true
-        schema:
-          type: string
-          enum:
-          - papeleria-ui
+      tags:
+      - Imports
+      security:
+      - AppRequestHeader: []
+        OperatorCookie: []
   /imports/{id}/errors.csv:
     get:
       operationId: downloadImportErrors
@@ -2181,6 +2152,8 @@ paths:
         required: true
         schema:
           type: string
+      tags:
+      - Imports
   /imports/templates/{file}:
     get:
       operationId: downloadImportTemplate
@@ -2246,19 +2219,14 @@ paths:
           type: string
       description: customers.csv, customers.xlsx, movements.csv o movements.xlsx.
         XLSX usa su MIME correspondiente.
+      tags:
+      - Imports
   /operators:
     post:
       operationId: identifyOperator
       summary: Indicar o cambiar el operario del navegador
-      security: []
-      parameters:
-      - name: X-Requested-With
-        in: header
-        required: true
-        schema:
-          type: string
-          enum:
-          - papeleria-ui
+      security:
+      - AppRequestHeader: []
       requestBody:
         required: true
         content:
@@ -2283,6 +2251,8 @@ paths:
           description: Nombre inválido
         '403':
           description: Host, origen o cabecera de escritura no permitido
+      tags:
+      - Operators
 components:
   schemas:
     Problem:
@@ -2501,6 +2471,11 @@ components:
         balanceCents:
           type: integer
           format: int64
+      required:
+      - id
+      - code
+      - name
+      - balanceCents
     BackupStatus:
       type: object
       properties:
@@ -2523,11 +2498,12 @@ components:
           enum:
           - UP
           - DEGRADED
-        reconciliation:
+        reconciliation: &id003
           oneOf:
+          - $ref: '#/components/schemas/Reconciliation'
           - type: string
-          - type: object
-            additionalProperties: true
+            enum:
+            - pending
         backup:
           $ref: '#/components/schemas/BackupStatus'
       required:
@@ -2597,6 +2573,236 @@ components:
           description: Nombre del operario. Se eliminan espacios exteriores y se agrupan
             los espacios interiores. Los nombres iguales sin distinguir mayúsculas
             reutilizan el registro existente.
+    EntryType:
+      type: string
+      enum:
+      - TOPUP
+      - SPEND
+      - REFUND
+      - ADJUST
+      - REVERSAL
+    AuditPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditRow'
+        total:
+          type: integer
+          format: int64
+        page:
+          type: integer
+        size:
+          type: integer
+      required:
+      - items
+      - total
+      - page
+      - size
+    BackupResult:
+      type: object
+      properties:
+        file:
+          type: string
+      required:
+      - file
+    Receipt:
+      type: object
+      properties:
+        businessName:
+          type: string
+        footer:
+          type: string
+        entry:
+          $ref: '#/components/schemas/LedgerEntry'
+        customer:
+          type: object
+          properties:
+            id: &id002
+              type: integer
+              format: int64
+            code: &id001
+              type: string
+            name: *id001
+          required:
+          - id
+          - code
+          - name
+      required:
+      - businessName
+      - footer
+      - entry
+      - customer
+    Reconciliation:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        checkedAt: *id001
+        mismatchedCustomers:
+          type: array
+          items: *id002
+        integrity: *id001
+      required:
+      - ok
+      - checkedAt
+      - mismatchedCustomers
+      - integrity
+    AuditRow:
+      type: object
+      properties:
+        id: *id002
+        at: *id001
+        action: *id001
+        entity: *id001
+        entityId: *id001
+        oldValue: *id001
+        newValue: *id001
+        actorLogin: *id001
+        actorName: *id001
+      required:
+      - id
+      - at
+      - action
+      - entity
+      - actorLogin
+      - actorName
+    DashboardSummary:
+      type: object
+      properties:
+        totalBalanceCents: *id002
+        series:
+          type: array
+          items:
+            type: object
+            properties:
+              day: *id001
+              topupsCents: *id002
+              spendsCents: *id002
+            required:
+            - day
+            - topupsCents
+            - spendsCents
+        totals:
+          type: object
+          properties:
+            topupsCents: *id002
+            spendsCents: *id002
+            refundsCents: *id002
+            adjustmentsCents: *id002
+          required:
+          - topupsCents
+          - spendsCents
+          - refundsCents
+          - adjustmentsCents
+        topCustomersBySpend:
+          type: array
+          items:
+            type: object
+            properties:
+              id: *id002
+              code: *id001
+              name: *id001
+              spendCents: *id002
+            required:
+            - id
+            - code
+            - name
+            - spendCents
+        topCustomersByBalance:
+          type: array
+          items:
+            type: object
+            properties:
+              id: *id002
+              code: *id001
+              name: *id001
+              balanceCents: *id002
+            required:
+            - id
+            - code
+            - name
+            - balanceCents
+        inactiveCustomers: *id002
+        lowBalanceCustomers: *id002
+        averageTicketCents: *id002
+        reconciliation: *id003
+      required:
+      - totalBalanceCents
+      - series
+      - totals
+      - topCustomersBySpend
+      - topCustomersByBalance
+      - inactiveCustomers
+      - lowBalanceCustomers
+      - averageTicketCents
+      - reconciliation
+    ImportRowView:
+      type: object
+      properties:
+        row: *id002
+        values:
+          type: object
+          additionalProperties: *id001
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              column: *id001
+              message: *id001
+            required:
+            - column
+            - message
+      required:
+      - row
+      - values
+      - errors
+    ImportJob:
+      type: object
+      properties:
+        id: *id001
+        kind:
+          type: string
+          enum:
+          - CUSTOMERS
+          - MOVEMENTS
+        fileName: *id001
+        preserveBalance:
+          type: boolean
+          description: Indica si el lote conserva el saldo actual de cada cliente.
+        status:
+          type: string
+          enum:
+          - VALIDATED
+          - EXECUTED
+          - FAILED
+          - DISCARDED
+        totalRows: *id002
+        okRows: *id002
+        errorRows: *id002
+        createdAt: *id001
+        executedAt: *id001
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportRowView'
+        sample:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportRowView'
+      required:
+      - id
+      - kind
+      - fileName
+      - status
+      - totalRows
+      - okRows
+      - errorRows
+      - createdAt
+      - errors
+      - sample
   securitySchemes:
     OperatorCookie:
       type: apiKey
@@ -2604,5 +2810,10 @@ components:
       name: papeleria_operator
       description: Identificación por nombre declarada por el operario. Se establece
         mediante POST /operators y se recuerda en el navegador durante un año.
+    AppRequestHeader:
+      type: apiKey
+      in: header
+      name: X-Requested-With
+      description: Valor papeleria-ui para las operaciones de escritura.
 security:
 - OperatorCookie: []
