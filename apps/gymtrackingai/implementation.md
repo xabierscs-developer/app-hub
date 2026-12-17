@@ -2,15 +2,15 @@
 
 ## Estado de implementación
 
-**5 de 9 fases cumplen los criterios de aceptación de la sección 13 en la rama de trabajo.** Las tres PR siguen abiertas hacia `develop`. La entrega completa requiere las fases 6 a 9 y la demostración de la sección 15. El recuento de fases no estima el esfuerzo restante.
+**6 de 9 fases cumplen los criterios de aceptación de la sección 13 en la rama de trabajo.** Las tres PR siguen abiertas hacia `develop`. La entrega completa requiere las fases 7 a 9 y la demostración de la sección 15. El recuento de fases no estima el esfuerzo restante.
 
 | Repositorio y PR | Revisión comprobada | Alcance implementado |
 | --- | --- | --- |
-| [mic-gymtrackingai #2](https://github.com/xabierscs-developer/mic-gymtrackingai/pull/2) | `f36be7d` | API privada, identidad y administración, perfil, catálogo, planificación, sesiones y métricas. PostgreSQL con Flyway V1–V8. |
-| [spa-gymtrackingai #2](https://github.com/xabierscs-developer/spa-gymtrackingai/pull/2) | `3751aac` | Interfaz Awesomic, entrenamiento y PWA sin conexión, historial, medidas, recuperación y gráficas. Cosmica usa la alternativa del sistema cuando no está instalada. |
-| [app-hub #13](https://github.com/xabierscs-developer/app-hub/pull/13) | `7389158` antes de esta revisión documental | Contrato OpenAPI 0.6.0, verificación de copias, Compose de desarrollo y plantillas PRE/PRO, documentación y pruebas de arranque. |
+| [mic-gymtrackingai #2](https://github.com/xabierscs-developer/mic-gymtrackingai/pull/2) | `440ddcb` | API privada, identidad y administración, perfil, catálogo, planificación, sesiones y métricas. IA con reservas y conciliación. PostgreSQL con Flyway V1–V9. |
+| [spa-gymtrackingai #2](https://github.com/xabierscs-developer/spa-gymtrackingai/pull/2) | `6a68342` | Interfaz Awesomic, entrenamiento y PWA sin conexión, historial, medidas, recuperación y gráficas. Informes, chat y panel ADMIN. Cosmica usa la alternativa del sistema cuando no está instalada. |
+| [app-hub #13](https://github.com/xabierscs-developer/app-hub/pull/13) | `ef379f4` antes de esta revisión documental | Contrato OpenAPI 0.7.0, verificación de copias, Compose de desarrollo y plantillas PRE/PRO, documentación y pruebas de arranque. |
 
-Las tres revisiones indicadas superaron sus respectivos flujos de CI. Las ejecuciones registradas suman **30 pruebas de backend, 12 de Vitest y 16 casos de Playwright** en Chromium de escritorio y emulación móvil. Playwright se ejecutó por grupos en entornos locales aislados. El recorrido completo de producción sigue pendiente.
+Las PR partieron de MIC f36be7d, SPA 3751aac y app-hub 131f672 con CI correcta. Las pruebas de fase 6 y los 16 casos históricos de Playwright de las fases anteriores se distinguen en [verificación](docs/verification.md). Sigue pendiente la demostración integral.
 
 | Fase | Estado | Evidencia o siguiente entrega |
 | --- | --- | --- |
@@ -19,8 +19,8 @@ Las tres revisiones indicadas superaron sus respectivos flujos de CI. Las ejecuc
 | 3. Catálogo, planificación y registro | Completa | Perfil, rutinas y calendario, fuerza, spinning y actividad personalizada con histórico independiente de las plantillas. |
 | 4. Autoguardado y offline | Completa | Arranque sin red, recuperación, respuesta perdida tras guardar, conflictos entre pestañas y separación por cuenta. |
 | 5. Métricas y progreso | Completa | Fórmulas, conversiones, récords, cobertura, descansos, correcciones y recálculo explícito de objetivos. |
-| 6. IA y gasto | Pendiente | Hay ajustes iniciales desactivados en base de datos. Faltan los proveedores, el control de gasto y las funciones de usuario. |
-| 7. Trabajos y correo | Parcial | El correo de identidad funciona. Quedan los trabajos de análisis, el cierre diario y los resúmenes. |
+| 6. IA y gasto | Completa | [IA y gasto](docs/ai.md), dos adaptadores con fixtures HTTP, consentimiento, reservas, informes y chat. Sin llamadas reales. |
+| 7. Trabajos y correo | Parcial | El correo de identidad funciona. Quedan la ejecución persistente, el cierre diario y la programación de resúmenes. |
 | 8. Privacidad y experiencia | Parcial | Hay diseño adaptable, temas, exportaciones acotadas y solicitud de borrado. Quedan exportación integral, purga, notificaciones y validación transversal. |
 | 9. Producción | Parcial | Hay plantillas y comprobaciones locales. Quedan despliegue, restauración y aceptación final. |
 
@@ -28,10 +28,7 @@ Consulta la [matriz de requisitos](docs/requirements-matrix.md), el [registro de
 
 ### Próxima entrega
 
-1. Acordar el contrato de configuración ADMIN, consentimiento, informes, chat y consumo en app-hub. Sincronizar las copias de OpenAPI y los tipos de la SPA.
-2. Implementar en el MIC las tarifas versionadas, cuotas y reservas transaccionales antes de habilitar llamadas. Probar concurrencia, agotamiento del presupuesto y costes inciertos.
-3. Conectar OpenAI y DeepSeek con proveedores simulados en pruebas. Verificar el aislamiento del contexto y la ausencia de secretos en respuestas, registros y frontend.
-4. Integrar panel ADMIN, informes y chat en la SPA. Mantener el registro de entrenamientos operativo con IA desactivada. Documentar aparte cualquier prueba real autorizada.
+Fase 7. Persistir la ejecución automática, recuperar trabajos con leases, programar cierres por zona y resúmenes semanales y verificar reinicios, DST, concurrencia de trabajadores y datos tardíos. Reutilizar la admisión transaccional de IA.
 
 ## 1. Contrato de alcance
 
@@ -1467,7 +1464,7 @@ Todas las fases son necesarias para la entrega completa. Las casillas marcadas i
 
 ### Fase 1 — Base y contratos
 
-**Completa.** Ver [verificación](docs/verification.md), FoundationTest y scripts/verify-contracts.py. El contrato vigente es OpenAPI 0.6.0.
+**Completa.** Ver [verificación](docs/verification.md), FoundationTest y scripts/verify-contracts.py. El contrato vigente es OpenAPI 0.7.0.
 
 Implementar:
 
@@ -1571,23 +1568,23 @@ Aceptación:
 
 ### Fase 6 — IA global y control de gasto
 
-**Pendiente.** Existe global_ai_settings. Faltan el panel de proveedores y modelos, las tarifas, reservas y conciliación, la selección de datos que se comparten y los flujos de análisis y conversación. Sin prueba real acreditada con proveedores.
+**Completa en el alcance de aceptación con fixtures.** Ver [operación](docs/ai.md) y [evidencias](docs/verification.md). IA desactivada de inicio. Informes de sesión, día y semana bajo demanda, análisis opcional al completar y chat privado. La recuperación de trabajos automáticos corresponde a fase 7. Sin pruebas de pago ni claves reales.
 
 Implementar:
 
-- [ ] Adaptadores reales.
-- [ ] Configuración ADMIN.
-- [ ] Ledger y reservas.
-- [ ] Informes.
-- [ ] Chat.
+- [x] Adaptadores reales.
+- [x] Configuración ADMIN.
+- [x] Ledger y reservas.
+- [x] Informes.
+- [x] Chat.
 
 Aceptación:
 
-- [ ] Proveedor simulado verifica esquema y contexto.
-- [ ] Pruebas concurrentes bloquean sobreconsumo.
-- [ ] USER no modifica ajustes.
-- [ ] Claves ausentes de API, bundle y logs.
-- [ ] Probar ambos adaptadores mediante fixtures.
+- [x] Proveedor simulado verifica esquema y contexto.
+- [x] Pruebas concurrentes bloquean sobreconsumo.
+- [x] USER no modifica ajustes.
+- [x] Claves ausentes de API, bundle y logs.
+- [x] Probar ambos adaptadores mediante fixtures.
 
 Prueba real con proveedor únicamente si existen claves autorizadas.
 
@@ -1704,7 +1701,7 @@ El proyecto estará terminado cuando:
 
 ### Demostración E2E requerida
 
-**Pendiente de ejecución integral.** Hay pruebas independientes de los pasos 1, 3 a 6 y 8, y de suspensión y reactivación del paso 10. En el paso 2 funciona la configuración del registro y falta la IA. Los pasos 7, 9 y 12 dependen de informes, cierre y restauración. En el paso 11 existe la acción administrativa SEND_RESET y queda demostrarla dentro del recorrido completo con comprobación de privacidad.
+**Pendiente de ejecución integral.** Hay pruebas independientes de los pasos 1, 3 a 6 y 8, y de suspensión y reactivación del paso 10. Los pasos 2 y 7 tienen cobertura de API con proveedores simulados y quedan por recorrer en navegador. Los pasos 9 y 12 dependen de cierre y restauración. En el paso 11 existe la acción administrativa SEND_RESET y queda demostrarla dentro del recorrido completo con comprobación de privacidad.
 
 1. Operador crea ADMIN.
 2. ADMIN configura registro e IA.

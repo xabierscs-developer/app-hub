@@ -1,5 +1,46 @@
 # Verificación
 
+## Fase 6 · IA y control de gasto
+
+Revisiones MIC 440ddcb, SPA 6a68342 y contrato ef379f4. Antes de empezar,
+GitHub confirmó las tres PR abiertas desde feat/seguimiento-fitness hacia
+develop, con verify en ambos consumidores y seis comprobaciones correctas en
+app-hub. Las revisiones iniciales fueron f36be7d, 3751aac y 131f672.
+
+- Java 21 y Maven Wrapper con spotless:apply verify. Pasaron 33 pruebas de Surefire y BootstrapCliIT, sin omisiones ni fallos. Testcontainers con
+  PostgreSQL 17.7 y Mailpit. Flyway V1–V9 sobre base vacía, contrato exacto
+  de Spring y registro de entrenamiento antes de habilitar IA.
+- IdentityTest con servidor HTTP de bucle local para ambos adaptadores.
+  El informe acepta una referencia de repeticiones real, rechaza otra
+  inventada y rechaza JSON sin campos obligatorios. Una edición lo marca
+  obsoleto. Se verifica el aislamiento de informes e hilos ante ADMIN,
+  denegación de ajustes a USER, borrado del chat, consentimiento revocable,
+  cambio de proveedor y selección de peso y limitaciones.
+- Cuatro carreras de cuatro peticiones sincronizadas con una barrera.
+  En cada carrera se aisló un límite diferente, cuota personal, presupuesto
+  mensual, cuota diaria global o concurrencia. Cada grupo produjo una
+  solicitud al fixture, una respuesta 200 con estado UNKNOWN y tres 429.
+  El reloj avanzó 32 días entre grupos sin borrar la contabilidad.
+- DeepSeek recibió 429, 503 y éxito, con tres reservas. El 401 no se
+  reintentó. El timeout mantuvo el máximo. Se verificaron conciliación única
+  y reintento ADMIN de chat con reserva independiente sin revelar contenido.
+- Node 24, npm ci y npm run check. Contrato, ESLint, TypeScript, 14 casos
+  Vitest y build PWA correctos. AiPage.test.tsx cubre la IA apagada,
+  categorías opcionales sin seleccionar, texto escapado y elección de hilo.
+  Con Vite preview y Playwright en Chromium a 375 y 1366 px, una comprobación
+  adicional con API interceptada abrió el panel ADMIN y envió un mensaje en
+  /ia. La anchura del documento coincidió con cada viewport. Esta prueba
+  no acredita un recorrido integrado de navegador con el MIC.
+- La API de los fixtures no devolvió la credencial simulada. Búsqueda sin
+  coincidencias de la credencial de prueba, el marcador de razonamiento y
+  los nombres de las dos variables de clave en dist y en la salida de Maven.
+- openapi-spec-validator 0.7.2, scripts/verify-contracts.py, validate-catalog.py,
+  validate-compose.py y docker compose -f compose.dev.yaml config -q correctos.
+
+No se usaron claves reales ni se contactó a proveedores. Quedan la validación
+opcional con autorización expresa, los trabajos persistentes de fase 7 y la
+demostración integral. Consulta la [guía de IA](ai.md) antes de activar el servicio.
+
 ## Resumen hasta la fase 5
 
 El [plan](../implementation.md) recoge el estado vigente. Las secciones siguientes documentan ejecuciones sucesivas. Los aplazamientos anteriores de Playwright se resolvieron en las verificaciones posteriores.

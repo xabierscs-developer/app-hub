@@ -7,7 +7,7 @@ implementada de funcionalidad futura: **el producto completo no está terminado*
 |---|---|---|
 | 1: separación de proyectos | mic-gymtrackingai, spa-gymtrackingai, app-hub/apps/gymtrackingai | builds autocontenidos y contrato idéntico |
 | 1: versiones reproducibles | POM, Maven Wrapper/checksum, package-lock, Dockerfiles/digests | verify backend, npm ci/check, construcción de imágenes |
-| 1: esquema inicial en PostgreSQL | Flyway V1–V8 | FoundationTest, PostgreSQL real con Testcontainers |
+| 1: esquema inicial en PostgreSQL | Flyway V1–V9 | FoundationTest, PostgreSQL real con Testcontainers |
 | 1: constraints privadas anidadas | FK (id,user_id) en sesiones/items/series y planificación | FoundationTest.privateNestedRowsCannotReferenceAnotherOwner |
 | 1: catálogo global sin datos demo | V4, IA/registro false | FoundationTest.migrationsRunOnEmptyPostgresAndSeedOnlyGlobalCatalog |
 | 1: contrato inicial exacto | OpenAPI canónico, copias, TS generado | prueba de mapeos Spring, api:check, verify-contracts.py |
@@ -21,9 +21,11 @@ implementada de funcionalidad futura: **el producto completo no está terminado*
 | 3: registro | /entrenar, series, sesiones mixtas, temporizador, instantáneas y marcas por ejercicio | Playwright crea, edita, completa y duplica fuerza con spinning y actividad personalizada. Modificar la plantilla conserva el histórico |
 | 4: sincronización y PWA | IndexedDB por cuenta, debounce, guardado manual, If-Match, ETag, idempotencia, conflicto con copia, aviso y limpieza al salir | Playwright valida arranque sin red, pérdida de respuesta, copia ante conflicto, expiración, exportación y aislamiento al cambiar de cuenta. Ver [guía](training.md) |
 | 5: métricas y perfil físico | [Progreso](progress.md), medidas, recuperación, récords, seguimiento versionado y gráficas | ProgressTest, IdentityTest y progress.spec.ts verifican fórmulas, aislamiento, huecos, conversiones, correcciones y recálculo explícito |
-| 6: IA global | Solo configuración cerrada en DB | PENDIENTE: adaptadores reales, tarifas, ledger/reservas concurrentes, privacidad de contexto y chat/informes |
+| 6. Configuración y proveedores | [Guía de IA](ai.md), AiController, Providers, AiPage y contrato 0.7.0 | IdentityTest con Fixture local, denegación USER, credencial ausente, OpenAI y DeepSeek, 401, 429 y 503 |
+| 6. Gasto | V9, tarifas inmutables por revisión, reserva y liquidación en usage_ledger | aiConcurrentReservations, aiRetriesAndUnknown y aiRetryKeepsOriginalAndRechecksConsent |
+| 6. Contexto y aislamiento | AiContext, consentimiento v1 por proveedor, JSON Schema, métricas del servidor, borrado del hilo | privateTrainingSnapshotsSurviveRetriesAndTemplateChanges, aiConsentAndPrivateChat y AiPage.test.tsx. Sin credenciales reales |
 | 7: jobs/cierre/outbox | Outbox de identidad con lease, recuperación y SMTP/reintentos limitados | SMTP Mailpit probado en identidad. PENDIENTE: workers de jobs, heartbeat, DST, cierre/reconciliación y SMTP del propietario |
-| 8: privacidad/experiencia | Diseño Awesomic adaptable, temas, descarga de progreso y pendientes, solicitud de eliminación con revocación | PENDIENTE: exportación integral JSON/CSV, purga, consentimientos, notificaciones y accesibilidad de todos los flujos |
+| 8: privacidad/experiencia | Diseño Awesomic adaptable, temas, descarga de progreso y pendientes, solicitud de eliminación con revocación | PENDIENTE: exportación integral JSON/CSV, purga, notificaciones y accesibilidad de todos los flujos |
 | 9: operación final | Compose por digest, plantillas edge y guías de preparación | PENDIENTE: release PRE/PRO real, backup cifrado externo y restore con supresiones, guías finales y E2E completo de 12 pasos |
 
 Las pruebas HTTP de catálogo, perfil y entrenamiento incluyen un propietario,
