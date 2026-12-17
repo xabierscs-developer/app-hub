@@ -1195,6 +1195,71 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/MovementTypeInput'
+  /ledger/{id}/date:
+    patch:
+      operationId: correctMovementDate
+      description: Cambia el día del movimiento conservando su hora local de Europe/Madrid. Recalcula saldos y último movimiento del cliente y registra auditoría. No admite movimientos vinculados a anulaciones.
+      tags:
+      - MovementManagement
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: Operación completada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LedgerEntry'
+        '400':
+          description: Solicitud inválida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Host u origen no autorizado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Recurso inexistente
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflicto de estado o idempotencia
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Regla de negocio incumplida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '428':
+          description: Es necesario indicar el operario
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - AppRequestHeader: []
+        OperatorCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MovementDateInput'
   /customers/{source}/merge/{target}:
     post:
       operationId: mergeCustomers
@@ -2709,6 +2774,16 @@ components:
           - REFUND
           - ADJUST
           description: 'TOPUP: ingreso; SPEND: gasto; REFUND: devolución; ADJUST: ajuste.'
+    MovementDateInput:
+      type: object
+      required:
+      - date
+      properties:
+        date:
+          type: string
+          pattern: '^\d{4}-\d{2}-\d{2}$'
+          description: Día local de Europe/Madrid YYYY-MM-DD. Conserva la hora del movimiento.
+          example: '2026-12-17'
     DatedMovementInput:
       type: object
       required:
