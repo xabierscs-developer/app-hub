@@ -965,6 +965,12 @@ paths:
         schema:
           type: integer
           format: int64
+      - name: customerName
+        in: query
+        required: false
+        description: Busca una parte del nombre actual del cliente, sin distinguir mayúsculas ni tildes.
+        schema:
+          type: string
       - name: from
         in: query
         required: false
@@ -2152,6 +2158,12 @@ paths:
         schema:
           type: integer
           format: int64
+      - name: customerName
+        in: query
+        required: false
+        description: Busca una parte del nombre actual del cliente, sin distinguir mayúsculas ni tildes.
+        schema:
+          type: string
       - name: from
         in: query
         required: false
@@ -2716,6 +2728,9 @@ components:
         customerId:
           type: integer
           format: int64
+        customerName:
+          type: string
+          description: Nombre actual del cliente, incluido al listar movimientos.
         type:
           type: string
           enum:
