@@ -2,7 +2,7 @@
 
 ## Uso personal
 
-En **Informes y chat**, revisa el proveedor antes de aceptar el aviso v1.
+En **Informes y chat**, revisa el proveedor antes de aceptar el aviso v2.
 Puedes retirar el consentimiento guardando la casilla desmarcada. Si cambia
 el proveedor, revisa tu elección antes de volver a enviar datos. La retirada
 bloquea nuevas solicitudes. Una petición en curso puede terminar y facturarse.
@@ -69,5 +69,6 @@ ADMIN puede duplicar el gasto. Exige reautenticación y genera otra reserva
 sin liberar la anterior. Para contenido personal se comprueban consentimiento,
 revisión, tarifa y huella del contexto. ADMIN solo recibe metadatos.
 
-El análisis tras completar se lanza después del commit. La ejecución persistente
-con recuperación tras reinicio, cierre diario y envío semanal pertenece a fase 7.
+El trabajo de análisis se guarda al completar la sesión. La llamada al
+proveedor sucede después de confirmar el entrenamiento. Las frecuencias
+diaria y semanal se autorizan por separado. Consulta [cierres y recuperación](jobs.md).

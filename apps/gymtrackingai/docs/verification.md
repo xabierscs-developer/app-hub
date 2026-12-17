@@ -1,5 +1,57 @@
 # Verificación
 
+## Fase 7 · Cierres, análisis y correo
+
+Partida comprobada en GitHub con las tres PR abiertas hacia develop y CI
+correcta en MIC 440ddcb, SPA 6a68342 y app-hub bdddba6. La aceptación de
+fase 6 se mantiene con ambos proveedores simulados.
+
+Revisiones MIC ef11c68, SPA 5e7fa46 y contrato 8eabca3.
+
+- Java 21 y Maven Wrapper, spotless:apply verify con PostgreSQL 17.7 y
+  Mailpit en Testcontainers. Pasaron 38 pruebas de Surefire y BootstrapCliIT, sin fallos ni omisiones. Migración V10 sobre base vacía y comprobación
+  de rutas Spring frente al contrato.
+- Con reloj controlado en Europe/Madrid se verificaron la espera hasta el
+  minuto cinco, el día de 23 horas de marzo y el instante tras el cambio
+  de octubre. Repetir el barrido y cambiar a America/New_York no duplicó
+  fechas. El atraso de 25 días se recuperó en lotes. La semana sin actividad
+  quedó omitida y los días NO_DATA mantuvieron puntuación nula sin usar IA.
+- Una sesión iniciada el domingo a las 23:59 UTC seguía en curso a las 00:06.
+  Al completarla conservó el domingo, el cierre dejó de ser provisional y
+  se encolaron análisis de sesión, día y semana. Mailpit recibió un único
+  aviso semanal. Un 503 del fixture se reprogramó y los tres análisis
+  terminaron correctamente con cuatro peticiones. Otra edición invalidó
+  los resultados anteriores.
+- Dos reclamaciones concurrentes sobre la misma fila, renovación y
+  recuperación con otro trabajador. Se rechazó el heartbeat del propietario
+  anterior y se comprobó el reintento ADMIN tras tres intentos agotados.
+  Una reserva en vuelo con lease vencido quedó UNKNOWN sin segundo envío.
+  La retirada de preferencias bloqueó el análisis y canceló el correo.
+- npm run check con Node 24, 15 pruebas Vitest, ESLint, TypeScript y PWA.
+  El panel distingue FAILED de UNKNOWN y pide confirmación antes de repetir.
+  OpenAPI 0.8.0 validado con openapi-spec-validator y verify-contracts.py.
+  Las copias, SHA-256 y tipos generados coinciden.
+
+### Reinicio y navegador con el MIC real
+
+En una base efímera PostgreSQL 17.7 se creó un ADMIN de prueba por CLI y se
+arrancó el JAR con los trabajos desactivados. Se insertaron un trabajo en
+cola y otro con concesión vencida. Tras detener el proceso y arrancarlo de
+nuevo con trabajos activos, se recuperaron ambos, con uno y dos intentos
+respectivamente. Al estar la IA desactivada, ambos terminaron en SKIPPED
+con motivo AI_OFF. El cierre guardó NO_DATA, puntuación nula y cero filas
+de consumo.
+
+Playwright con Chromium y Vite preview contra ese MIC a 375 y 1366 píxeles
+comprobó el inicio de sesión, la tabla de trabajos, la ausencia de
+desbordamiento horizontal en administración, el bloqueo de envío con IA
+desactivada, la recarga de las preferencias sin consentimiento y la
+apertura de Entrenamiento. El proceso de prueba y su base se retiraron.
+
+Sin llamadas reales a IA, SMTP del propietario, fusión ni despliegue.
+La [guía operativa](jobs.md) describe la política de recuperación y sus límites.
+
+
 ## Fase 6 · IA y control de gasto
 
 Revisiones MIC 440ddcb, SPA 6a68342 y contrato ef379f4. Antes de empezar,

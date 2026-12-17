@@ -2,15 +2,15 @@
 
 ## Estado de implementación
 
-**6 de 9 fases cumplen los criterios de aceptación de la sección 13 en la rama de trabajo.** Las tres PR siguen abiertas hacia `develop`. La entrega completa requiere las fases 7 a 9 y la demostración de la sección 15. El recuento de fases no estima el esfuerzo restante.
+**7 de 9 fases cumplen los criterios de aceptación de la sección 13 en la rama de trabajo.** Las tres PR siguen abiertas hacia `develop`. La entrega completa requiere las fases 8 y 9 y la demostración de la sección 15. El recuento de fases no estima el esfuerzo restante.
 
 | Repositorio y PR | Revisión comprobada | Alcance implementado |
 | --- | --- | --- |
-| [mic-gymtrackingai #2](https://github.com/xabierscs-developer/mic-gymtrackingai/pull/2) | `440ddcb` | API privada, identidad y administración, perfil, catálogo, planificación, sesiones y métricas. IA con reservas y conciliación. PostgreSQL con Flyway V1–V9. |
-| [spa-gymtrackingai #2](https://github.com/xabierscs-developer/spa-gymtrackingai/pull/2) | `6a68342` | Interfaz Awesomic, entrenamiento y PWA sin conexión, historial, medidas, recuperación y gráficas. Informes, chat y panel ADMIN. Cosmica usa la alternativa del sistema cuando no está instalada. |
-| [app-hub #13](https://github.com/xabierscs-developer/app-hub/pull/13) | `ef379f4` antes de esta revisión documental | Contrato OpenAPI 0.7.0, verificación de copias, Compose de desarrollo y plantillas PRE/PRO, documentación y pruebas de arranque. |
+| [mic-gymtrackingai #2](https://github.com/xabierscs-developer/mic-gymtrackingai/pull/2) | `ef11c68` | API privada, identidad y administración, perfil, catálogo, planificación, sesiones y métricas. IA con reservas y conciliación. PostgreSQL con Flyway V1–V10, cierres y trabajos persistentes. |
+| [spa-gymtrackingai #2](https://github.com/xabierscs-developer/spa-gymtrackingai/pull/2) | `5e7fa46` | Interfaz Awesomic, entrenamiento y PWA sin conexión, historial, medidas, recuperación y gráficas. Informes, chat, panel ADMIN y gestión de trabajos. Cosmica usa la alternativa del sistema cuando no está instalada. |
+| [app-hub #13](https://github.com/xabierscs-developer/app-hub/pull/13) | `8eabca3` antes de esta revisión documental | Contrato OpenAPI 0.8.0, verificación de copias, Compose de desarrollo y plantillas PRE/PRO, documentación y pruebas de arranque. |
 
-Las PR partieron de MIC f36be7d, SPA 3751aac y app-hub 131f672 con CI correcta. Las pruebas de fase 6 y los 16 casos históricos de Playwright de las fases anteriores se distinguen en [verificación](docs/verification.md). Sigue pendiente la demostración integral.
+Al iniciar la fase 7, MIC 440ddcb, SPA 6a68342 y app-hub bdddba6 tenían CI correcta. Las pruebas de las fases 6 y 7 y los 16 casos históricos de Playwright de las fases anteriores se distinguen en [verificación](docs/verification.md). Sigue pendiente la demostración integral.
 
 | Fase | Estado | Evidencia o siguiente entrega |
 | --- | --- | --- |
@@ -20,7 +20,7 @@ Las PR partieron de MIC f36be7d, SPA 3751aac y app-hub 131f672 con CI correcta. 
 | 4. Autoguardado y offline | Completa | Arranque sin red, recuperación, respuesta perdida tras guardar, conflictos entre pestañas y separación por cuenta. |
 | 5. Métricas y progreso | Completa | Fórmulas, conversiones, récords, cobertura, descansos, correcciones y recálculo explícito de objetivos. |
 | 6. IA y gasto | Completa | [IA y gasto](docs/ai.md), dos adaptadores con fixtures HTTP, consentimiento, reservas, informes y chat. Sin llamadas reales. |
-| 7. Trabajos y correo | Parcial | El correo de identidad funciona. Quedan la ejecución persistente, el cierre diario y la programación de resúmenes. |
+| 7. Trabajos y correo | Completa | [Trabajos, cierres y correo](docs/jobs.md), recuperación tras reinicio, cambios de hora y reintentos controlados. |
 | 8. Privacidad y experiencia | Parcial | Hay diseño adaptable, temas, exportaciones acotadas y solicitud de borrado. Quedan exportación integral, purga, notificaciones y validación transversal. |
 | 9. Producción | Parcial | Hay plantillas y comprobaciones locales. Quedan despliegue, restauración y aceptación final. |
 
@@ -28,7 +28,7 @@ Consulta la [matriz de requisitos](docs/requirements-matrix.md), el [registro de
 
 ### Próxima entrega
 
-Fase 7. Persistir la ejecución automática, recuperar trabajos con leases, programar cierres por zona y resúmenes semanales y verificar reinicios, DST, concurrencia de trabajadores y datos tardíos. Reutilizar la admisión transaccional de IA.
+Fase 8. Completar exportación privada, purga, supresiones, notificaciones y accesibilidad transversal. Conservar reservas inciertas y verificar el aislamiento de cada recurso nuevo.
 
 ## 1. Contrato de alcance
 
@@ -1464,7 +1464,7 @@ Todas las fases son necesarias para la entrega completa. Las casillas marcadas i
 
 ### Fase 1 — Base y contratos
 
-**Completa.** Ver [verificación](docs/verification.md), FoundationTest y scripts/verify-contracts.py. El contrato vigente es OpenAPI 0.7.0.
+**Completa.** Ver [verificación](docs/verification.md), FoundationTest y scripts/verify-contracts.py. El contrato vigente es OpenAPI 0.8.0.
 
 Implementar:
 
@@ -1592,25 +1592,25 @@ Documentar cuando no se haya realizado.
 
 ### Fase 7 — Jobs, correo y cierre diario
 
-**Parcial.** Existen scheduled_jobs, la invalidación de resultados dependientes y una bandeja de salida para identidad con reintentos y recuperación de bloqueos vencidos. Las casillas se refieren al ciclo completo de trabajos de fitness, incluida la recuperación con dos trabajadores y los cambios de hora.
+**Completa en el alcance de aceptación.** Ver [operación](docs/jobs.md) y [verificación](docs/verification.md). Las dos frecuencias de IA requieren elección explícita. El aviso semanal enlaza al progreso privado. Las pruebas de correo usan Mailpit y las de IA usan fixtures.
 
 Implementar:
 
-- [ ] Persistencia.
-- [ ] Leases.
-- [ ] Barrido por zona horaria.
-- [ ] Resúmenes semanales.
-- [ ] Outbox.
+- [x] Persistencia.
+- [x] Leases.
+- [x] Barrido por zona horaria.
+- [x] Resúmenes semanales.
+- [x] Outbox.
 
 Aceptación:
 
-- [ ] Reinicios recuperan pendientes.
-- [ ] DST no duplica cierres.
-- [ ] Cambio de zona no duplica trabajos.
-- [ ] Sesiones a medianoche conservan asignación coherente.
-- [ ] Datos tardíos invalidan informes anteriores.
-- [ ] Fallos externos no pierden trabajos.
-- [ ] NO_DATA no genera cero ni llamada innecesaria.
+- [x] Reinicios recuperan pendientes.
+- [x] DST no duplica cierres.
+- [x] Cambio de zona no duplica trabajos.
+- [x] Sesiones a medianoche conservan asignación coherente.
+- [x] Datos tardíos invalidan informes anteriores.
+- [x] Fallos externos no pierden trabajos.
+- [x] NO_DATA no genera cero ni llamada innecesaria.
 
 ### Fase 8 — Privacidad y experiencia completa
 
@@ -1701,7 +1701,7 @@ El proyecto estará terminado cuando:
 
 ### Demostración E2E requerida
 
-**Pendiente de ejecución integral.** Hay pruebas independientes de los pasos 1, 3 a 6 y 8, y de suspensión y reactivación del paso 10. Los pasos 2 y 7 tienen cobertura de API con proveedores simulados y quedan por recorrer en navegador. Los pasos 9 y 12 dependen de cierre y restauración. En el paso 11 existe la acción administrativa SEND_RESET y queda demostrarla dentro del recorrido completo con comprobación de privacidad.
+**Pendiente de ejecución integral.** Hay pruebas independientes de los pasos 1, 3 a 6 y 8, y de suspensión y reactivación del paso 10. Los pasos 2 y 7 tienen cobertura de API con proveedores simulados y quedan por recorrer en navegador. El paso 9 tiene pruebas independientes de calendario y métricas. El paso 12 requiere la restauración. En el paso 11 existe la acción administrativa SEND_RESET y queda demostrarla dentro del recorrido completo con comprobación de privacidad.
 
 1. Operador crea ADMIN.
 2. ADMIN configura registro e IA.
