@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: GymTrackingAI API
-  version: 0.8.0
+  version: 0.9.0
   description: Identidad, sesiones JDBC y administración de cuentas. ADMIN solo recibe
     metadatos, nunca historiales fitness ajenos. El registro depende de configuración
     SMTP y reautenticación; los enlaces se entregan por outbox cifrado.
@@ -2009,6 +2009,126 @@ paths:
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
+  /api/v1/me/exports:
+    get:
+      operationId: myExports
+      summary: Cuenta propia · Últimas 20 exportaciones vigentes
+      responses:
+        '200':
+          description: Resultado
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ExportJob'
+        default:
+          description: Error de autenticación, permisos, caducidad o validación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    post:
+      operationId: createExport
+      summary: Cuenta propia · Preparar mis datos con reautenticación reciente, disponibles
+        durante 24 horas
+      responses:
+        '202':
+          description: Resultado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExportJob'
+        default:
+          description: Error de autenticación, permisos, caducidad o validación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/me/exports/{id}:
+    get:
+      operationId: downloadExport
+      summary: Cuenta propia · Descarga autenticada con comprobación de cuenta y caducidad
+      responses:
+        '200':
+          description: Resultado
+          content:
+            application/json:
+              schema:
+                type: string
+                format: binary
+            text/csv:
+              schema:
+                type: string
+                format: binary
+        default:
+          description: Error de autenticación, permisos, caducidad o validación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: format
+        in: query
+        required: true
+        schema:
+          type: string
+          enum:
+          - JSON
+          - CSV
+  /api/v1/notifications:
+    get:
+      operationId: notifications
+      summary: Cuenta propia · Veinte avisos por página
+      responses:
+        '200':
+          description: Resultado
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Notice'
+        default:
+          description: Error de autenticación, permisos, caducidad o validación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+          default: 0
+  /api/v1/notifications/{id}/read:
+    post:
+      operationId: readNotice
+      summary: Cuenta propia · Marcar como leído
+      responses:
+        '204':
+          description: Resultado
+        default:
+          description: Error de autenticación, permisos, caducidad o validación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
 components:
   schemas:
     Measurement:
@@ -2821,6 +2941,22 @@ components:
           type: string
       required:
       - confirm
+    ExportJob:
+      type: object
+      required: [id, status, created, expires]
+      properties:
+        id: {type: string, format: uuid}
+        status: {type: string, enum: [QUEUED, READY, FAILED]}
+        created: {type: string, format: date-time}
+        expires: {type: string, format: date-time}
+    Notice:
+      type: object
+      required: [id, kind, created]
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string}
+        created: {type: string, format: date-time}
+        readAt: {type: string, format: date-time, nullable: true}
   securitySchemes:
     SessionCookie:
       type: apiKey
