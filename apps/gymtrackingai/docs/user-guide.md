@@ -25,3 +25,9 @@
 7. Privacidad y avisos reúne notificaciones, exportaciones y eliminación de
    cuenta. Consulta [plazos y borradores](privacy.md) antes de borrar. En
    Mi cuenta puedes cambiar la contraseña y revocar sesiones.
+
+## Puesta en servicio
+
+La disponibilidad del servicio privado depende de la validación en PRE y PRO.
+Para incidencias tras una actualización, conserva el borrador local y consulta
+al operador antes de borrar los datos del navegador.

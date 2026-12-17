@@ -82,15 +82,13 @@ X-Forwarded-For de clientes. Tras un proxy compartido el límite IP es compartid
 configurar un esquema de proxies de confianza antes de cambiar esta política.
 
 Solicitud de borrado: invalida sesiones y pone la cuenta en DELETION_PENDING;
-la purga y las supresiones de restore pertenecen a la fase 8 y siguen pendientes.
-No presentar este endpoint como borrado definitivo.
+la purga y la reaplicación durante una restauración se describen en [privacidad](privacy.md).
 
 ## Verificación y ramas
 
 `./mvnw -B verify` requiere Docker: PostgreSQL y Mailpit son contenedores efímeros
 sin relay externo. Incluye pruebas HTTP nativas y el JAR no web real. `npm run check`
-verifica tipos, contrato, lint, Vitest y build. Playwright está aplazado por el
-propietario; no hay aceptación E2E actual de estos flujos.
+verifica tipos, contrato, lint, Vitest y build. Playwright verifica estos flujos con Mailpit en un entorno desechable.
 
 En los repos nuevos: main y develop parten del commit inicial; las ramas de
 trabajo descienden de develop y las PR apuntan a develop. La base está en

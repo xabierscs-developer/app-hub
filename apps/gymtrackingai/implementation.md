@@ -22,7 +22,7 @@ Al iniciar la fase 9, las ocho comprobaciones de CI eran correctas en MIC 7c759d
 | 6. IA y gasto | Completa | [IA y gasto](docs/ai.md), dos adaptadores con fixtures HTTP, consentimiento, reservas, informes y chat. Sin llamadas reales. |
 | 7. Trabajos y correo | Completa | [Trabajos, cierres y correo](docs/jobs.md), recuperación tras reinicio, cambios de hora y reintentos controlados. |
 | 8. Privacidad y experiencia | Completa | [Exportación, avisos, bajas y restauración](docs/privacy.md). Pruebas de aislamiento, limpieza, teclado y móvil. |
-| 9. Producción | Parcial | Recorrido de 12 pasos y restauración en laboratorio. Falta validar la [operación en destino](docs/operations.md). |
+| 9. Producción | Parcial | Recorrido de 12 pasos y restauración en laboratorio. CI transversal preparada. Falta validar la [operación en destino](docs/operations.md). |
 | 10. Diseño y experiencia de uso | Planificada | Sistema visual compartido, inicio, navegación móvil y revisión de todas las pantallas antes del despliegue definitivo. |
 
 Consulta la [matriz de requisitos](docs/requirements-matrix.md), el [registro de verificaciones](docs/verification.md), la [guía de identidad](docs/identity-operations.md), la [guía de entrenamiento](docs/training.md) y las [reglas de progreso](docs/progress.md).

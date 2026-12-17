@@ -17,3 +17,9 @@
 - Revisa [trabajos y correo](jobs.md), errores de entrega y auditoría.
   Concilia los intentos inciertos con la facturación antes de reintentar.
   Escala al operador las purgas fallidas o próximas a superar 24 horas.
+
+## Puesta en servicio
+
+En el primer arranque autorizado, comprueba el estado del servicio y la entrega
+SMTP antes de abrir el registro. Mantén la IA desactivada hasta que el
+propietario autorice el proveedor. Consulta la [puesta en servicio](operations.md).

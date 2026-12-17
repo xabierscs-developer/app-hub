@@ -54,6 +54,9 @@ interno. No se usa un dominio, SMTP o clave IA real para este arranque.
 
 ## Verificar
 
+[GymTrackingAI integration](../../.github/workflows/gymtrackingai.yaml) fija las dos
+revisiones compatibles, verifica el contrato y ejecuta los ensayos aislados.
+
 ```sh
 cd mic-gymtrackingai
 ./mvnw -B verify                        # Docker disponible: Testcontainers PostgreSQL
@@ -66,7 +69,7 @@ python3 apps/gymtrackingai/scripts/verify-contracts.py
 
 Se han verificado los recorridos actuales con Playwright en escritorio y móvil.
 Consulta las [ejecuciones por fase](docs/verification.md) y las condiciones de
-las pruebas de identidad con Mailpit. Falta el recorrido integral de entrega.
+las pruebas de identidad con Mailpit y el recorrido integral de 12 pasos en laboratorio.
 
 Comprobaciones portables desde app-hub:
 `bash apps/gymtrackingai/scripts/check.sh`; si E2E_BASE_URL está definido también
@@ -78,12 +81,13 @@ mic-gymtrackingai/src/test/resources/openapi.yaml y spa-gymtrackingai/api/openap
 revisa los cambios, actualiza specSha256 en api-contract.json y ejecuta
 `npm run api:generate`. Los builds no requieren acceder a otro repo por red.
 
-## Integración futura en la plataforma privada
+## Integración en la plataforma privada
 
 Catálogo `gymtrackingai`, despliegues `gymtrackingai:pre` / `gymtrackingai:pro`.
 Compose de producción no construye: exige las dos imágenes por digest.
 Registro e IA permanecen cerrados y no hay credenciales predeterminadas ni
-endpoint de bootstrap. No hay workflow de publicación/despliegue automático.
+endpoint de bootstrap. Los componentes publican imágenes firmadas tras pasar CI
+en referencias protegidas. La promoción de los dos digest requiere autorización.
 
 Cuando se superen las fases pendientes:
 
@@ -96,7 +100,7 @@ Cuando se superen las fases pendientes:
    archivo root:20000 modo 0640 y directorios root:20000 modo 0750. Compose añade
    ese grupo suplementario a ambos servicios. No usar 0644.
 3. La API lee DB_PASSWORD con Spring configtree. Las imágenes no contienen secretos.
-   El backup de plataforma descubre PostgreSQL por `platform.backup=postgres`.
+   La copia de GymTrackingAI usa los [timers dedicados](docs/operations.md#automatización-de-copias-en-el-host) para excluir sesiones y exportaciones.
 4. Preparar copias de caddy/*.example como `.caddy` en platform/edge/sites y fusionar
    edge.override.yaml con el Compose del edge. Puertos propuestos 10443/10444,
    solo Tailscale. Ajustar ACLs de clientes/CI. No abrir puertos WAN.

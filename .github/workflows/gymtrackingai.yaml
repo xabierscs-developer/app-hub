@@ -1,0 +1,131 @@
+name: GymTrackingAI integration
+on:
+  pull_request:
+    paths:
+      - 'apps/gymtrackingai/**'
+      - '.github/workflows/gymtrackingai.yaml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: gymtrackingai-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      OPENAI_API_KEY: ''
+      DEEPSEEK_API_KEY: ''
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: app-hub
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: xabierscs-developer/mic-gymtrackingai
+          ref: 4f3a9440ccdd9dcd2d444bac76c8a4577be6248e
+          path: mic-gymtrackingai
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: xabierscs-developer/spa-gymtrackingai
+          ref: 8bac121956abcdeb4f932db72d216a1a11f366fc
+          path: spa-gymtrackingai
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24.22.3'
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Validar contrato OpenAPI y configuración de release
+        run: |
+          pip install openapi-spec-validator==0.7.2
+          python -m openapi_spec_validator app-hub/apps/gymtrackingai/openapi.yaml
+          python app-hub/apps/gymtrackingai/scripts/check-release.py
+      - name: Verificar MIC, SPA y tipos
+        run: bash app-hub/apps/gymtrackingai/scripts/check.sh
+      - name: Instalar Chromium
+        working-directory: spa-gymtrackingai
+        run: npx playwright install --with-deps chromium
+      - name: Probar imágenes Docker en escritorio y móvil
+        run: |
+          compose=(docker compose -f "$GITHUB_WORKSPACE/app-hub/apps/gymtrackingai/compose.dev.yaml")
+          bootstrap=$(mktemp -d "$RUNNER_TEMP/gym-admin.XXXXXX")
+          trap '"${compose[@]}" down -v; sudo rm -f "$bootstrap/email" "$bootstrap/password"; rmdir "$bootstrap"' EXIT
+          "${compose[@]}" up --build --wait --wait-timeout 180
+          python app-hub/apps/gymtrackingai/scripts/smoke.py http://localhost:13000
+          password=$(openssl rand -hex 18)
+          echo "::add-mask::$password"
+          umask 077
+          printf '%s\n' operator@test.invalid > "$bootstrap/email"
+          printf '%s\n' "$password" > "$bootstrap/password"
+          sudo chown 10001:10001 "$bootstrap/email" "$bootstrap/password"
+          "${compose[@]}" run --rm --no-deps -T \
+            -v "$bootstrap/email:/run/bootstrap-email:ro" \
+            -v "$bootstrap/password:/run/bootstrap-password:ro" \
+            -e BOOTSTRAP_EMAIL_FILE=/run/bootstrap-email \
+            -e BOOTSTRAP_PASSWORD_FILE=/run/bootstrap-password \
+            app --spring.main.web-application-type=none --gym.bootstrap=true
+          cd spa-gymtrackingai
+          GYM_TEST_ADMIN_PASSWORD=$password E2E_BASE_URL=http://localhost:13000 \
+            npm run test:e2e -- --grep-invert 'entrega local' --workers=1 --fail-on-flaky-tests
+        env:
+          COMPOSE_PROJECT_NAME: gym-ci-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Entrega integral, reinicio y recuperación cifrada
+        run: |
+          set -o pipefail
+          bash app-hub/apps/gymtrackingai/scripts/acceptance.sh |
+            tee "$RUNNER_TEMP/gym-acceptance.log"
+      - name: Publicar evidencia sin logs ni trazas
+        if: always()
+        env:
+          RESULT: ${{ job.status }}
+        run: |
+          {
+            echo "## GymTrackingAI — $RESULT"
+            for repo in app-hub mic-gymtrackingai spa-gymtrackingai; do
+              printf -- '- %s: %s\n' "$repo" "$(git -C "$repo" rev-parse HEAD || echo unavailable)"
+            done
+            grep -E '^Isolated recovery verified in [0-9]+ seconds including backup$' \
+              "$RUNNER_TEMP/gym-acceptance.log" || true
+          } > "$RUNNER_TEMP/gym-evidence.md"
+          cat "$RUNNER_TEMP/gym-evidence.md" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: gymtrackingai-evidence
+          path: ${{ runner.temp }}/gym-evidence.md
+          retention-days: 14
+  secrets:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        include:
+          - repository: xabierscs-developer/app-hub
+            revision: ${{ github.sha }}
+          - repository: xabierscs-developer/mic-gymtrackingai
+            revision: 4f3a9440ccdd9dcd2d444bac76c8a4577be6248e
+          - repository: xabierscs-developer/spa-gymtrackingai
+            revision: 8bac121956abcdeb4f932db72d216a1a11f366fc
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ matrix.repository }}
+          ref: ${{ matrix.revision }}
+          persist-credentials: false
+      - uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: fs
+          scanners: vuln,secret
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+          format: json
+          output: scan-results.json

@@ -41,7 +41,7 @@ services:
     labels:
       <<: *labels
       platform.component: postgres
-      platform.backup: postgres
+      # Copia dedicada: excluye sesiones y exportaciones temporales.
 
   app:
     <<: *app-security

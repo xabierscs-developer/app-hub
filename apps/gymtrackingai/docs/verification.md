@@ -438,3 +438,16 @@ a cuatro series previstas y 25 tras recalcular. Comprueba también el cambio
 de fuerza relativa de 1,6 a 2 al corregir 75 kg a 60 kg, la retirada del
 indicador al borrar el peso, recuperación y cambios en marcas tras corregir
 o descartar la sesión. Usar una base nueva para evitar planes del mismo día.
+
+## CI transversal de fase 9
+
+GymTrackingAI integration ejecuta el contrato, las comprobaciones de release,
+Maven, la SPA y sus dos imágenes, Playwright en escritorio y móvil con
+PostgreSQL y Mailpit efímeros y el recorrido de entrega con restauración GPG.
+El artefacto conserva los SHA, el estado y la duración de la restauración
+de laboratorio. Los escaneos guardan su salida estructurada en el runner.
+La prueba específica de privacidad con fixture Vite y la réplica real
+de supresiones tienen requisitos propios descritos en privacidad.md.
+Los resultados de cada ejecución están asociados a la PR de app-hub.
+El cronómetro del ensayo integral mide copia y restauración en laboratorio.
+El RPO/RTO en destino requiere un simulacro aparte y una copia externa real.

@@ -125,3 +125,112 @@ El reloj del ensayo usa el día UTC actual. Evita cruzar la medianoche UTC.
 Una referencia inicial para el servidor son 2 vCPU y 4 GB de RAM. Dimensiona
 almacenamiento, memoria y coste de copias tras medir el volumen propio. El
 presupuesto de IA no incluye el coste del servidor, almacenamiento ni SMTP.
+
+## Inventario del 17 de diciembre de 2026
+
+Debian 13.8, i5-8300H con 8 CPU lógicas, 15 GiB de RAM y 11 GiB disponibles
+en la muestra. Quedaban 92 GiB libres en raíz y 869 GiB en el HDD.
+Docker 29.10.2 y Compose 5.8.1. El edge actual escucha en la IP de Tailscale
+en 443, 3443, 8443/8444 y 9443/9444. 10443/10444 estaban libres en la muestra.
+Prometheus y Alertmanager responden en loopback. Los timers de backup y
+simulacro estaban activos y systemd reportó éxito para ambos servicios.
+El montaje local de copias es /dev/sdb1; su éxito no acredita la existencia
+de una réplica remota. El usuario SSH no puede leer el socket Docker ni usar
+sudo sin contraseña.
+
+Verificaciones de operador en el host, de solo lectura y sin volcar entornos:
+
+~~~bash
+sudo docker ps --format 'table {{.Names}}	{{.Status}}	{{.Ports}}'
+sudo docker network ls
+sudo docker volume ls
+sudo docker stats --no-stream
+sudo docker exec edge-caddy-1 caddy validate --config /etc/caddy/Caddyfile
+sudo nft list ruleset
+sudo systemctl show platform-backup.service platform-restore-test.service -p Result -p ExecMainStatus
+sudo awk -F= '/^[[:space:]]*RESTIC_REPOSITORY_REMOTE=/{print "Revisar destino remoto en configuración privada"}' /etc/platform/restic.env
+sudo git -C /srv/platform rev-parse --short HEAD
+~~~
+
+El Compose limita PRE a 864 MiB y 2 CPU, y PRO a 1376 MiB y 3 CPU.
+Son límites configurados. Obtener consumos con docker stats durante PRE.
+Para tailscale, confirmar con cada perfil autorizado que el sitio es accesible y
+que PostgreSQL, Mailpit y Actuator quedan fuera del edge. PRE propuesto
+https://debian-pc.tailb13047.ts.net:10444 y PRO :10443. Publicar nuevos puertos
+en el Caddy existente puede recrear el contenedor e interrumpir brevemente
+los otros sitios. Programar esa intervención con autorización.
+
+## Primera instalación autorizada
+
+Con el catálogo aprobado instalado en /srv/platform y ambos digest firmados
+verificados, ejecutar en una consola de administración. Ejemplo PRE:
+
+~~~bash
+stage=pre
+app=/srv/platform/apps/gymtrackingai
+secret=/srv/secrets/$stage/gymtrackingai
+sudo install -d -o 70 -g 70 -m 0700 /srv/data/$stage/gymtrackingai/postgres
+sudo install -d -o root -g 20000 -m 0750 "$secret"
+# Una sola vez y antes de arrancar la BD. Los archivos existentes se conservan.
+sudo bash -s -- "$secret" <<'BOOTSTRAP'
+set -eu
+set -o noclobber
+umask 077
+cd "$1"
+[[ -e db_password ]] || openssl rand -hex 32 > db_password
+[[ -e outbox_encryption_key ]] || openssl rand -base64 32 > outbox_encryption_key
+for key in openai_api_key deepseek_api_key; do
+  [[ -e "$key" ]] || : > "$key"
+done
+chown root:20000 db_password outbox_encryption_key openai_api_key deepseek_api_key
+chmod 0640 db_password outbox_encryption_key openai_api_key deepseek_api_key
+BOOTSTRAP
+sudo test -e "$app/.env.pre" || sudo install -o root -g root -m 0600 "$app/.env.pre.example" "$app/.env.pre"
+sudoedit "$app/.env.pre"
+# Guardar smtp_password mediante el gestor del operador, root:20000 modo 0640.
+sudo python3 "$app/scripts/update.py" pre "$app/.env.pre"
+compose=(sudo docker compose --env-file "$app/.env.pre" -f "$app/compose.yaml" -f "$app/compose.pre.yaml")
+"${compose[@]}" pull
+"${compose[@]}" up -d --wait --no-build
+"${compose[@]}" run --rm --no-deps -it app --spring.main.web-application-type=none --gym.bootstrap=true
+~~~
+
+Instalar la plantilla .env solo si todavía no existe. Rellenar los dos digest,
+APP_PUBLIC_URL, usuario y remitente SMTP con la configuración aprobada.
+Para actualizaciones, el catálogo reconoce ambos repositorios. El script
+scripts/deploy.sh realiza actualizaciones por componente. Para una pareja que
+requiera cambiar ambos componentes a la vez, aplicar los dos digest en una
+operación Compose con update.py, tras copia y revisión de compatibilidad.
+La publicación desde Actions requiere referencias protegidas. La promoción
+PRE requiere autorización explícita y PRO una segunda autorización tras PRE.
+
+## Automatización de copias en el host
+
+Usar montajes externos distintos para copia y bajas. Preferir un NAS o segundo
+host existente con control de acceso independiente. Otra opción es almacenamiento
+de objetos con cifrado, inmutabilidad y ciclo de vida mediante un cliente
+compatible, sujeto a aprobación y cotización de capacidad y transferencia.
+Los timers incluidos esperan sistemas de archivos montados con soporte de
+enlaces duros. Validar restauración y alertas antes de habilitar los timers PRO.
+
+En /etc/platform/gymtrackingai-pre-recovery.env (root:root 0600), configurar
+BACKUP_MOUNT, SUPPRESSIONS_MOUNT y BACKUP_ENCRYPTION_RECIPIENT. Importar solo
+la clave pública en el llavero root. Custodiar fuera del host la clave privada
+y, por separado, la clave de la outbox. El PostgreSQL de GymTrackingAI se
+excluye del pg_dumpall genérico para preservar la exclusión de datos efímeros.
+
+~~~bash
+units=/srv/platform/apps/gymtrackingai/docs/systemd
+sudo install -m 0644 "$units"/gymtrackingai-* /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl start gymtrackingai-backup@pre.service gymtrackingai-suppressions@pre.service
+sudo systemctl show -p Result -p ExecMainStatus gymtrackingai-backup@pre.service gymtrackingai-suppressions@pre.service
+sudo systemctl enable --now gymtrackingai-backup@pre.timer gymtrackingai-suppressions@pre.timer
+~~~
+
+Conectar fallos de estas unidades y antigüedad de cada destino al Alertmanager
+existente y simular fallo de entrega. Verificar los checksum y autenticidad
+del almacenamiento en el host de recuperación. La suma lateral detecta daños
+accidentales. Para supresiones, el checkpoint por minuto es una salvaguarda
+operativa. La réplica duradera por evento y su reconciliación siguen pendientes.
+No abrir un servicio restaurado cuyo registro de bajas tenga cobertura incierta.

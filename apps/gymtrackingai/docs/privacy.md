@@ -42,8 +42,9 @@ para la cuenta y jurisdicción antes de habilitar cada servicio.
 
 Usar psql con PGHOST, PGDATABASE, PGUSER y PGPASSFILE privado. El registro
 mínimo de supresiones contiene UUID y fecha. Mantener una réplica independiente
-y cifrada, actualizada con cada solicitud. El script permite extraer el
-registro a un volumen protegido. Una copia diaria por sí sola puede perder
+y cifrada, actualizada con cada solicitud. El timer de [operación](operations.md) permite obtener un checkpoint cifrado cada
+minuto. Ese intervalo deja una ventana de pérdida y requiere completar la réplica
+por evento antes de certificar la recuperación de bajas. Una copia diaria por sí sola puede perder
 solicitudes posteriores. El MIC conserva las entradas al menos 32 días
 para cubrir los 30 días de backups. Si se amplía esa ventana o una purga
 excede el plazo, prolongar también la retención independiente.
