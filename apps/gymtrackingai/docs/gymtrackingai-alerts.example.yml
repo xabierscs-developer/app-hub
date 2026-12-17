@@ -1,0 +1,21 @@
+groups:
+  - name: gymtrackingai-recovery
+    rules:
+      - alert: GymTrackingAIRecoveryTaskFailed
+        expr: gymtrackingai_recovery_last_run_ok == 0
+        labels:
+          severity: critical
+        annotations:
+          summary: "Falló una tarea de copia o supresiones de GymTrackingAI"
+      - alert: GymTrackingAIBackupLate
+        expr: time() - gymtrackingai_recovery_last_success_timestamp{operation="backup"} > 86400
+        labels:
+          severity: critical
+        annotations:
+          summary: "La última copia de GymTrackingAI supera las 24 horas"
+      - alert: GymTrackingAISuppressionsLate
+        expr: time() - gymtrackingai_recovery_last_success_timestamp{operation="registry"} > 180
+        labels:
+          severity: critical
+        annotations:
+          summary: "El checkpoint de supresiones de GymTrackingAI supera los tres minutos"

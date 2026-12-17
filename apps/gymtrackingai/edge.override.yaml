@@ -1,0 +1,9 @@
+# Optional, activate only when the operator is ready. Merge with platform/edge/compose.yaml.
+services:
+  caddy:
+    environment:
+      GYM_PRO_UPSTREAM: gymtrackingai-pro-spa-1:8080
+      GYM_PRE_UPSTREAM: gymtrackingai-pre-spa-1:8080
+    ports:
+      - '${TAILSCALE_IP}:10443:10443/tcp'
+      - '${TAILSCALE_IP}:10444:10444/tcp'
