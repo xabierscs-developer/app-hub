@@ -29,6 +29,10 @@ case ${1:-} in
   restore)
     [[ $# == 3 && $PGDATABASE =~ ^gym_restore_[a-z0-9_]+$ ]] || exit 2
     [[ -s $2 && -s $3 && ${ISOLATED_TARGET:-} == "$PG_CONTAINER/$PGDATABASE" ]] || exit 2
+    [[ $(docker inspect --type container --format '{{.HostConfig.NetworkMode}}' "$PG_CONTAINER") == none ]] || {
+      echo 'Restore requires a PostgreSQL container with --network none.' >&2
+      exit 2
+    }
     [[ $("${sql[@]}" -c "SELECT count(*) FROM pg_class WHERE relnamespace='public'::regnamespace") == 0 ]] || exit 1
     # Verify both encrypted streams before making any change. Never open this DB on a failure.
     decrypt "$2" >/dev/null

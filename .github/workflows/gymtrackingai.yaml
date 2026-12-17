@@ -25,7 +25,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: xabierscs-developer/mic-gymtrackingai
-          ref: afafeca846cfb86ed101e20655f73cc28dd2e0c6
+          ref: c58a72b08aed973d04309eddc157eb5a76f4b02e
           path: mic-gymtrackingai
           persist-credentials: false
       - uses: actions/checkout@v7
@@ -112,7 +112,7 @@ jobs:
           - repository: xabierscs-developer/app-hub
             revision: ${{ github.sha }}
           - repository: xabierscs-developer/mic-gymtrackingai
-            revision: afafeca846cfb86ed101e20655f73cc28dd2e0c6
+            revision: c58a72b08aed973d04309eddc157eb5a76f4b02e
           - repository: xabierscs-developer/spa-gymtrackingai
             revision: 84554616ef607443ae3af0e4161b43836de19c90
     steps:

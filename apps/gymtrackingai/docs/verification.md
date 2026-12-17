@@ -60,7 +60,7 @@ TLS y ACL reales, SMTP del propietario, rotación y alertas de logs,
 almacenamiento externo cifrado con retención y réplica independiente de bajas.
 Falta comprobar RPO de 24 h y RTO de 4 h con datos representativos, realizar
 el smoke de servicio y automatizar la aceptación entre repositorios, revisión
-de dependencias y detección de secretos en CI. Sin fusión ni despliegue.
+de dependencias y detección de secretos en CI en la revisión de ese ensayo.
 
 ## Fase 8 · Privacidad y experiencia
 
@@ -451,3 +451,8 @@ de supresiones tienen requisitos propios descritos en privacidad.md.
 Los resultados de cada ejecución están asociados a la PR de app-hub.
 El cronómetro del ensayo integral mide copia y restauración en laboratorio.
 El RPO/RTO en destino requiere un simulacro aparte y una copia externa real.
+
+Trivy detectó cuatro avisos altos o críticos en Bouncy Castle 1.83
+(CVE-2025-14813, CVE-2026-8763, CVE-2026-13506 y CVE-2026-5598).
+MIC actualizó el proveedor a 1.85. El escaneo directo sustituye el endpoint
+de comparación de GitHub, que devolvió HTTP 403 en ambos repositorios.

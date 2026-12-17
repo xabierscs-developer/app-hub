@@ -84,6 +84,7 @@ check(){ docker exec "$restore_pg" psql -U postgres -d gym_restore_test -Atq -v 
 [[ $(check "SELECT count(*) FROM workout_sessions WHERE state='COMPLETED'") == 1 ]]
 [[ $(check "SELECT count(*) FROM ai_content WHERE answer IS NOT NULL") == 1 ]]
 [[ $(check "SELECT count(*) FROM spring_session") == 0 ]]
+[[ $(check "SELECT count(*) FROM export_jobs") == 0 ]]
 [[ $(check "SELECT count(*) FROM flyway_schema_history WHERE success AND version::integer BETWEEN 1 AND 11") == 11 ]]
 [[ $(check "SELECT count(*) FROM ai_content c JOIN workout_sessions w ON w.id=c.workout AND c.user_id=w.user_id WHERE w.state='COMPLETED' AND c.answer IS NOT NULL") == 1 ]]
 echo "Isolated recovery verified in $((SECONDS-start)) seconds including backup"
