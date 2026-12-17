@@ -33,7 +33,7 @@ implementada de funcionalidad futura: **el producto completo no está terminado*
 | 9. Preparación y seguridad | [Operación](operations.md), update.py, Compose, secretos configtree, Caddy, smoke.py | check-release.py acepta PRE/PRO sintéticos y rechaza cuatro configuraciones inseguras por entorno. Pendientes HTTPS, SMTP, logs, imágenes de release y despliegue en destino |
 | 9. Continuidad | recovery.sh, suppressions.sh y acceptance.sh | Reinicio del MIC y recuperación GPG en otra base sin red. Pendientes copia externa diaria, réplica de bajas y RPO/RTO en destino |
 | 9. Demostración | DeliveryFixture, delivery.spec.ts, acceptance.sh y guías de [usuario](user-guide.md) y [ADMIN](admin-guide.md) | 12 pasos en laboratorio. Los servicios externos se simulan. Pendiente automatizar este ensayo entre repositorios en CI |
-
+| 10. Diseño y experiencia | Planificada en la sección 10.1–10.3 de la fase 10. Inter, tokens, componentes, Inicio y navegación móvil | Pendientes capturas antes y después, accesibilidad y regresiones en móvil y escritorio con ambos temas |
 
 Las pruebas HTTP de catálogo, perfil y entrenamiento incluyen un propietario,
 otra cuenta y ADMIN. Cada recurso nuevo debe ampliar esta cobertura.

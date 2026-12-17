@@ -2,7 +2,7 @@
 
 ## Estado de implementación
 
-**8 de 9 fases cumplen los criterios de aceptación de la sección 13 en la rama de trabajo.** Las tres PR siguen abiertas hacia `develop`. La demostración de la sección 15 pasó en laboratorio. Falta la validación en destino de la fase 9. El recuento de fases no estima el esfuerzo restante.
+**8 de 10 fases cumplen los criterios de aceptación de la sección 13 en la rama de trabajo.** Las tres PR siguen abiertas hacia `develop`. La demostración de la sección 15 pasó en laboratorio. Quedan la validación en destino de la fase 9 y el rediseño de la fase 10. El recuento de fases no estima el esfuerzo restante.
 
 | Repositorio y PR | Revisión comprobada | Alcance implementado |
 | --- | --- | --- |
@@ -23,10 +23,13 @@ Al iniciar la fase 9, las ocho comprobaciones de CI eran correctas en MIC 7c759d
 | 7. Trabajos y correo | Completa | [Trabajos, cierres y correo](docs/jobs.md), recuperación tras reinicio, cambios de hora y reintentos controlados. |
 | 8. Privacidad y experiencia | Completa | [Exportación, avisos, bajas y restauración](docs/privacy.md). Pruebas de aislamiento, limpieza, teclado y móvil. |
 | 9. Producción | Parcial | Recorrido de 12 pasos y restauración en laboratorio. Falta validar la [operación en destino](docs/operations.md). |
+| 10. Diseño y experiencia de uso | Planificada | Sistema visual compartido, inicio, navegación móvil y revisión de todas las pantallas antes del despliegue definitivo. |
 
 Consulta la [matriz de requisitos](docs/requirements-matrix.md), el [registro de verificaciones](docs/verification.md), la [guía de identidad](docs/identity-operations.md), la [guía de entrenamiento](docs/training.md) y las [reglas de progreso](docs/progress.md).
 
 ### Próxima entrega
+
+Prioridad de desarrollo: fase 10. Empezar por los componentes compartidos y validar el registro de un entrenamiento en móvil antes de extender los cambios al resto de la SPA. Puede avanzar mientras se prepara la infraestructura.
 
 Fase 9. Pendientes publicación por digest, despliegue limpio autorizado, HTTPS y SMTP en destino, réplica externa de bajas, copias externas y medición de RPO/RTO con volumen representativo.
 
@@ -1656,6 +1659,54 @@ Aceptación:
 
 La entrega en destino sigue pendiente. Los objetivos de RPO de 24 h y RTO de 4 h no se han acreditado en producción.
 
+### Fase 10 — Rediseño visual y experiencia de uso
+
+**Planificada.** Mantener el minimalismo de Awesomic y dar prioridad a las tareas que se hacen entre series. Conservar el MIC, OpenAPI, la lógica de negocio, los datos y las rutas existentes. Completar la revisión visual antes del despliegue definitivo.
+
+#### 10.1. Sistema de diseño
+
+- [ ] Centralizar los valores en los tokens de la SPA y sincronizar las variables CSS y los temas. Usar Inter como única familia de marca, con respaldo del sistema.
+- [ ] Aplicar la siguiente escala tipográfica en unidades relativas, respetando el zoom del navegador.
+
+| Uso | Tamaño de referencia | Peso |
+| --- | --- | --- |
+| Métricas destacadas | 32 px | 700 |
+| Título de página | 28 px | 700 |
+| Sección | 20 px | 600 |
+| Título de tarjeta | 16 px | 600 |
+| Texto general | 14–16 px | 400 |
+| Texto secundario | 13 px | 400 |
+
+- [ ] Usar radios de 10 px para campos, 12 px para botones, 16 px para tarjetas y 20 px para diálogos. Unificar espaciados en 4, 8, 12, 16, 24 y 32 px.
+- [ ] Mantener fondos neutros y reservar el verde esmeralda para acciones principales, navegación activa, progreso y objetivos cumplidos. Verificar el contraste de cada combinación antes de adoptarla.
+
+| Función | Color de partida |
+| --- | --- |
+| Acento y estado al pasar el puntero | `#047857` y `#065F46` |
+| Acento en tema oscuro | `#34D399` |
+| Fondos claro y oscuro | `#F6F7F9` y `#101114` |
+| Texto sobre fondo claro | `#18181B` |
+| Error | `#DC2626` |
+
+- [ ] Crear `Button` con variantes `primary`, `secondary`, `outline`, `ghost` y `danger`. Cubrir foco visible, pulsación, puntero, carga y deshabilitado. Preservar el tipo de botón y evitar envíos duplicados.
+- [ ] Compartir `Card`, `StatCard`, `Input`, `Badge`, `Modal`, `Tabs`, `ProgressBar` y `Skeleton`. Unificar iconos con Lucide y proporcionar nombres accesibles a los controles.
+
+#### 10.2. Pantallas y navegación
+
+- [ ] Diseñar Inicio con resumen del día, actividad prevista, borradores y una acción destacada para empezar o continuar. Usar datos reales de la cuenta y distinguir descanso de ausencia de datos.
+- [ ] En móvil, colocar Inicio, Entrenar, Progreso, IA y Perfil en la barra inferior. Mantener accesibles Ejercicios, Mi cuenta, Privacidad y avisos, Estado, apariencia, cierre de sesión y Administración según permisos.
+- [ ] Compactar calendario, catálogo, rutinas e historial. En el editor, mantener visibles la última marca, el temporizador y el estado del autoguardado. Evitar que la barra o el teclado tapen los campos y las acciones.
+- [ ] Mejorar la jerarquía de métricas, gráficas, unidades y leyendas en Progreso. Conservar las alternativas tabulares y aprovechar el ancho disponible en escritorio.
+- [ ] Extender los componentes a acceso, registro, recuperación, perfil, cuenta, privacidad, informes, chat, estado y administración. Revisar carga, error, reintento, confirmaciones, estados vacíos y funcionamiento con IA desactivada.
+
+#### 10.3. Criterios de aceptación
+
+- [ ] Registrar con Playwright capturas comparables antes y después por pantalla, en móvil y escritorio, con tema claro y oscuro y datos de prueba. Verificar también la preferencia del sistema.
+- [ ] A 390 px de ancho, poder iniciar o retomar un entrenamiento desde Inicio sin desplazarse. Comparar el número de pasos y el desplazamiento para registrar una serie con la versión anterior.
+- [ ] Verificar teclado, foco en diálogos, etiquetas, contraste WCAG AA y controles táctiles de al menos 44 × 44 px. Comprobar que no hay desbordamiento horizontal de página ni información transmitida solo por color.
+- [ ] Pasar `npm run check`, las pruebas de componentes y las regresiones Playwright de entrenamiento, recuperación offline, conflictos entre pestañas, privacidad y permisos. Repetir el recorrido de la sección 15 con proveedores simulados.
+- [ ] Registrar resultados, capturas y limitaciones en la matriz y en `docs/verification.md`. Usar exclusivamente datos de prueba sin secretos.
+
 ## 14. Matriz mínima de pruebas
 
 | Área | Evidencia obligatoria |
@@ -1668,6 +1719,7 @@ La entrega en destino sigue pendiente. Los objetivos de RPO de 24 h y RTO de 4 h
 | IA | Credencial ausente, 401, 429, 5xx, respuesta inválida, timeout incierto, reintentos y presupuestos concurrentes |
 | Jobs | Reinicio, lease vencido, dos workers, DST, cambio de zona y sesión tardía |
 | Privacidad | Exportación ajena denegada, CSV seguro, borrado reintentable y supresiones tras restaurar |
+| Diseño y experiencia | Capturas comparables, navegación móvil, foco, contraste y regresiones de la fase 10 |
 | Producción | Migraciones, imágenes, salud, persistencia, backup/restore y configuración insegura rechazada |
 
 Usar reloj controlable y proveedores HTTP simulados.

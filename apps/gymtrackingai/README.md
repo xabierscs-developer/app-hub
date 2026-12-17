@@ -11,7 +11,7 @@ y frontend `spa-gymtrackingai`. Este directorio es el punto de entrada transvers
 
 **Fases 1 a 8 completadas en la rama de trabajo.** Ya se puede planificar y
 registrar actividad en `/entrenar`, recuperar borradores sin conexión y consultar
-métricas en `/progreso`. Quedan la validación en destino de la fase 9, la integración de las PR y el
+métricas en `/progreso`. Quedan la validación en destino de la fase 9, el rediseño de la fase 10, la integración de las PR y el
 despliegue. Consulta el [plan actualizado](implementation.md#estado-de-implementación)
 y la [matriz de requisitos](docs/requirements-matrix.md).
 
