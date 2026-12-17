@@ -30,7 +30,10 @@ implementada de funcionalidad futura: **el producto completo no está terminado*
 | 8. Exportación | [Privacidad](privacy.md), PrivacyController, PrivacyWorker, PersonalData, JSON y CSV, 24 horas | privacyDownloadsArePrivateSafeAndTemporary incluye otra cuenta, ADMIN, caducidad y fórmulas. privateTrainingSnapshotsSurviveRetriesAndTemplateChanges cubre métricas e informes |
 | 8. Borrado | V11, cancelación, purga, registro de bajas y scripts/suppressions.sh | privacyPurgeRetainsUncertainSpendAndReplaysSuppression fuerza fallo y reintento con gasto incierto. Borrado por ADMIN en la prueba de entrenamiento |
 | 8. Experiencia | Privacidad y avisos, estados de espera y error, temas Awesomic, avisos privados y correo de seguridad | privacy.spec.ts con cuenta desechable, Chromium, teclado y axe. Ver alcance en [verificación](verification.md) |
-| 9: operación final | Compose por digest, plantillas edge y guías de preparación | PENDIENTE: release PRE/PRO real, backup cifrado externo y restore con supresiones, guías finales y E2E completo de 12 pasos |
+| 9. Preparación y seguridad | [Operación](operations.md), update.py, Compose, secretos configtree, Caddy, smoke.py | check-release.py acepta PRE/PRO sintéticos y rechaza cuatro configuraciones inseguras por entorno. Pendientes HTTPS, SMTP, logs, imágenes de release y despliegue en destino |
+| 9. Continuidad | recovery.sh, suppressions.sh y acceptance.sh | Reinicio del MIC y recuperación GPG en otra base sin red. Pendientes copia externa diaria, réplica de bajas y RPO/RTO en destino |
+| 9. Demostración | DeliveryFixture, delivery.spec.ts, acceptance.sh y guías de [usuario](user-guide.md) y [ADMIN](admin-guide.md) | 12 pasos en laboratorio. Los servicios externos se simulan. Pendiente automatizar este ensayo entre repositorios en CI |
+
 
 Las pruebas HTTP de catálogo, perfil y entrenamiento incluyen un propietario,
 otra cuenta y ADMIN. Cada recurso nuevo debe ampliar esta cobertura.

@@ -2,15 +2,15 @@
 
 ## Estado de implementación
 
-**8 de 9 fases cumplen los criterios de aceptación de la sección 13 en la rama de trabajo.** Las tres PR siguen abiertas hacia `develop`. La entrega completa requiere la fase 9 y la demostración de la sección 15. El recuento de fases no estima el esfuerzo restante.
+**8 de 9 fases cumplen los criterios de aceptación de la sección 13 en la rama de trabajo.** Las tres PR siguen abiertas hacia `develop`. La demostración de la sección 15 pasó en laboratorio. Falta la validación en destino de la fase 9. El recuento de fases no estima el esfuerzo restante.
 
 | Repositorio y PR | Revisión comprobada | Alcance implementado |
 | --- | --- | --- |
-| [mic-gymtrackingai #2](https://github.com/xabierscs-developer/mic-gymtrackingai/pull/2) | `7c759dd` | API privada, identidad y administración, perfil, catálogo, planificación, sesiones y métricas. IA con reservas y conciliación. PostgreSQL con Flyway V1–V11, trabajos persistentes, exportaciones, avisos y purga. |
-| [spa-gymtrackingai #2](https://github.com/xabierscs-developer/spa-gymtrackingai/pull/2) | `d09a414` | Interfaz Awesomic, entrenamiento y PWA sin conexión, historial, medidas, recuperación y gráficas. Informes, chat, panel ADMIN y gestión de trabajos, privacidad y avisos. Cosmica usa la alternativa del sistema cuando no está instalada. |
-| [app-hub #13](https://github.com/xabierscs-developer/app-hub/pull/13) | `03b4b6a` antes de esta revisión documental | Contrato OpenAPI 0.9.0, verificación de copias, Compose de desarrollo y plantillas PRE/PRO, documentación y pruebas de arranque. |
+| [mic-gymtrackingai #2](https://github.com/xabierscs-developer/mic-gymtrackingai/pull/2) | `f904906` | API privada, identidad y administración, perfil, catálogo, planificación, sesiones y métricas. IA con reservas y conciliación. PostgreSQL con Flyway V1–V11, trabajos persistentes, exportaciones, avisos, purga, secretos por archivo y entorno E2E de pruebas. |
+| [spa-gymtrackingai #2](https://github.com/xabierscs-developer/spa-gymtrackingai/pull/2) | `768fbb2` | Interfaz Awesomic, entrenamiento y PWA sin conexión, historial, medidas, recuperación y gráficas. Informes, chat, panel ADMIN y gestión de trabajos, privacidad, avisos y recorrido de entrega. Cosmica usa la alternativa del sistema cuando no está instalada. |
+| [app-hub #13](https://github.com/xabierscs-developer/app-hub/pull/13) | `fc07ece` antes de esta revisión documental | Contrato OpenAPI 0.9.0, verificación de copias, Compose de desarrollo y plantillas PRE/PRO, guías y simulacro de recuperación cifrada. |
 
-Al iniciar la fase 8, las ocho comprobaciones de CI eran correctas en MIC ef11c68, SPA 5e7fa46 y app-hub 85467bf. El [registro de verificaciones](docs/verification.md) distingue la cobertura por fase de la demostración integral pendiente.
+Al iniciar la fase 9, las ocho comprobaciones de CI eran correctas en MIC 7c759dd, SPA d09a414 y app-hub a21d201. El [registro de verificaciones](docs/verification.md) distingue la cobertura por fase de la validación en destino pendiente.
 
 | Fase | Estado | Evidencia o siguiente entrega |
 | --- | --- | --- |
@@ -22,13 +22,13 @@ Al iniciar la fase 8, las ocho comprobaciones de CI eran correctas en MIC ef11c6
 | 6. IA y gasto | Completa | [IA y gasto](docs/ai.md), dos adaptadores con fixtures HTTP, consentimiento, reservas, informes y chat. Sin llamadas reales. |
 | 7. Trabajos y correo | Completa | [Trabajos, cierres y correo](docs/jobs.md), recuperación tras reinicio, cambios de hora y reintentos controlados. |
 | 8. Privacidad y experiencia | Completa | [Exportación, avisos, bajas y restauración](docs/privacy.md). Pruebas de aislamiento, limpieza, teclado y móvil. |
-| 9. Producción | Parcial | Hay plantillas y comprobaciones locales. Quedan despliegue, restauración y aceptación final. |
+| 9. Producción | Parcial | Recorrido de 12 pasos y restauración en laboratorio. Falta validar la [operación en destino](docs/operations.md). |
 
 Consulta la [matriz de requisitos](docs/requirements-matrix.md), el [registro de verificaciones](docs/verification.md), la [guía de identidad](docs/identity-operations.md), la [guía de entrenamiento](docs/training.md) y las [reglas de progreso](docs/progress.md).
 
 ### Próxima entrega
 
-Fase 9. Preparar la operación, la réplica del registro de supresiones, backups cifrados, restauración y demostración integral. Las pruebas locales no acreditan un despliegue.
+Fase 9. Pendientes publicación por digest, despliegue limpio autorizado, HTTPS y SMTP en destino, réplica externa de bajas, copias externas y medición de RPO/RTO con volumen representativo.
 
 ## 1. Contrato de alcance
 
@@ -1636,27 +1636,25 @@ Aceptación:
 
 ### Fase 9 — Producción y entrega
 
-**Parcial.** Se verificaron Compose y el arranque local. Quedan publicación de imágenes por digest, validación de HTTPS y endurecimiento en destino, copia cifrada externa, restauración aislada con supresiones y guías finales. Los objetivos de RPO de 24 h y RTO de 4 h requieren un simulacro documentado.
+**Parcial.** Pasó el [simulacro local](docs/verification.md) con base vacía, reinicio del MIC, copia cifrada y restauración sin red. Las guías de [usuario](docs/user-guide.md), [ADMIN](docs/admin-guide.md) y [operación](docs/operations.md) incluyen los pasos de puesta en servicio. Sin despliegue ni publicación de imágenes de release.
 
 Implementar:
 
 - [x] Compose de producción.
-- [ ] HTTPS documentado.
-- [ ] Endurecimiento.
-- [ ] Backup y restore.
-- [ ] Guías.
-- [ ] Matriz final.
+- [x] HTTPS documentado.
+- [ ] Endurecimiento. Controles de configuración probados, falta verificar el edge y la retención de logs en destino.
+- [ ] Backup y restore. Scripts y simulacro local probados, falta almacenamiento independiente y programación real.
+- [x] Guías.
+- [x] Matriz final con las comprobaciones pendientes identificadas.
 
 Aceptación:
 
-- [ ] Despliegue limpio de prueba.
-- [ ] Reinicio conservando datos.
-- [ ] Restauración probada.
-- [ ] Flujo E2E completo.
+- [ ] Despliegue limpio de prueba. Requiere autorización para desplegar y entorno de destino.
+- [x] Reinicio conservando datos en laboratorio.
+- [x] Restauración probada en PostgreSQL aislado.
+- [x] Flujo E2E completo en laboratorio con proveedor HTTP y SMTP locales.
 
-Identificar verificaciones pendientes de dominio, infraestructura o claves.
-
-No inventar resultados.
+La entrega en destino sigue pendiente. Los objetivos de RPO de 24 h y RTO de 4 h no se han acreditado en producción.
 
 ## 14. Matriz mínima de pruebas
 
@@ -1701,7 +1699,7 @@ El proyecto estará terminado cuando:
 
 ### Demostración E2E requerida
 
-**Pendiente de ejecución integral.** Hay pruebas independientes de los pasos 1, 3 a 6 y 8, y de suspensión y reactivación del paso 10. Los pasos 2 y 7 tienen cobertura de API con proveedores simulados y quedan por recorrer en navegador. El paso 9 tiene pruebas independientes de calendario y métricas. El paso 12 requiere la restauración. En el paso 11 existe la acción administrativa SEND_RESET y queda demostrarla dentro del recorrido completo con comprobación de privacidad.
+**Ejecutada en laboratorio.** scripts/acceptance.sh combina CLI de bootstrap, navegador, Mailpit, proveedor HTTP local, control de calendario en PostgreSQL y restauración aislada. Ver [evidencias y alcance](docs/verification.md). La comprobación de cierre se realiza al reiniciar el MIC tras las acciones ADMIN.
 
 1. Operador crea ADMIN.
 2. ADMIN configura registro e IA.

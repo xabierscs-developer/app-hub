@@ -1,5 +1,67 @@
 # Verificación
 
+## Fase 9 · Ensayo local y preparación de operación
+
+Se partió de MIC 7c759dd, SPA d09a414 y app-hub a21d201 con las ocho
+comprobaciones de CI correctas. Revisiones ensayadas MIC f904906,
+SPA 768fbb2 y app-hub fc07ece. Las PR siguen abiertas hacia develop.
+Pasaron las ocho comprobaciones remotas de estas revisiones.
+
+### Compilación y controles
+
+- Maven Wrapper offline con Java 21, spotless:apply verify. Pasaron 40
+  pruebas de Surefire y BootstrapCliIT. Se comprobó que el JAR contiene
+  Providers y excluye DeliveryFixture. Incluye los dos proveedores HTTP
+  simulados y límites de reserva concurrentes.
+- npm run check pasó contrato, lint, tipos, 15 pruebas y build. El contrato
+  0.9.0 sigue coincidiendo en las tres copias según verify-contracts.py.
+- validate-catalog.py, validate-compose.py y ShellCheck sobre acceptance.sh,
+  recovery.sh y suppressions.sh. check-release.py validó PRE y PRO con
+  secretos temporales y rechazó HTTP, SMTP sin autenticación, etiqueta sin
+  digest y grupo incorrecto en cada entorno. No se ejecutó update.py --apply.
+
+### Regresión de entrenamiento
+
+El recorrido reveló una carrera al recuperar un borrador entre la lectura del
+calendario y la confirmación de una revisión. Se espera la sincronización que
+ya esté en curso y solo se adopta una revisión en caché si corresponde al
+comando previo exacto. Se evita además que el inicio de sesión recargue su
+propia pestaña. Tras corregir también un reintento prematuro, pasaron los
+cuatro casos de escritorio de offline.spec.ts y training.spec.ts contra la
+SPA compilada y el MIC local. Cubren reapertura sin red, pérdida de respuesta
+tras commit, registro mixto y conflicto real entre dos pestañas.
+
+### Demostración de la sección 15
+
+Se ejecutó scripts/acceptance.sh siguiendo [operación](operations.md). Se
+usaron datos sintéticos, PostgreSQL 17.7, Mailpit y Chromium de escritorio,
+con la SPA compilada en Vite preview. El MIC local usa el classpath de
+pruebas y el servidor HTTP de Fixture. Sin credenciales de IA reales.
+
+| Pasos | Evidencia |
+| --- | --- |
+| 1–3 | CLI del JAR sobre base vacía, ADMIN configuró proveedor, tarifa, presupuesto y registro. Alta y verificación mediante enlace recibido en Mailpit |
+| 4–6 | Rutina de fuerza de ocho repeticiones, autoguardado, nota sin conexión, cierre y recuperación, spinning de 1200 s y 175 W, sesión completada |
+| 7–8 | Consentimiento y generación manual de informe de sesión desde navegador. Se comprobó el resumen y la barra de repeticiones con su valor tabular de ocho |
+| 9 | Se registró descanso por API con CSRF. Se adelantó el vencimiento del cursor de cierre en la base de prueba y se reinició el MIC sobre los mismos datos. Se verificaron UNPLANNED_REST y NO_DATA sin puntuación y la persistencia de la sesión |
+| 10–11 | ADMIN suspendió y reactivó al usuario y envió el enlace de recuperación a Mailpit. Sesión del usuario revocada, lista de entrenamientos de ADMIN vacía e informe del usuario ausente de su consulta de IA |
+| 12 | pg_dump comprimido y cifrado GPG, registro de una baja simulada posterior a la copia, nueva exportación cifrada de bajas y pg_restore en otro PostgreSQL sin red. Once migraciones, entrenamiento e informe vinculados, sin sesiones ni cuenta suprimida |
+
+El cierre se comprobó tras las acciones ADMIN para aprovechar el reinicio.
+La copia y recuperación de esta muestra tardaron 11 segundos desde el inicio
+de pg_dump hasta las comprobaciones SQL. En un ensayo aparte se rechazaron
+una copia truncada y un segundo restore sobre destino ocupado. El laboratorio
+no abrió tráfico sobre la restauración ni midió un RTO de servicio completo.
+
+### Pendiente de validación en destino
+
+Publicación de imágenes de release por digest, instalación limpia PRE/PRO,
+TLS y ACL reales, SMTP del propietario, rotación y alertas de logs,
+almacenamiento externo cifrado con retención y réplica independiente de bajas.
+Falta comprobar RPO de 24 h y RTO de 4 h con datos representativos, realizar
+el smoke de servicio y automatizar la aceptación entre repositorios, revisión
+de dependencias y detección de secretos en CI. Sin fusión ni despliegue.
+
 ## Fase 8 · Privacidad y experiencia
 
 Partida con las tres PR abiertas hacia develop, con ocho comprobaciones
