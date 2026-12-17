@@ -1,5 +1,43 @@
 # Verificación
 
+## Fase 8 · Privacidad y experiencia
+
+Partida con las tres PR abiertas hacia develop, con ocho comprobaciones
+correctas en MIC ef11c68, SPA 5e7fa46 y app-hub 85467bf. Revisiones de
+implementación MIC 7c759dd, SPA d09a414 y app-hub 03b4b6a. Las ocho
+comprobaciones de CI pasaron también en estas revisiones.
+
+- Java 21, Maven Wrapper y PostgreSQL 17.7 con Mailpit en Testcontainers.
+  Spotless y verify, 40 pruebas Surefire y una BootstrapCliIT. Migración
+  V11 desde base vacía. Se vuelven a ejecutar los fixtures HTTP de OpenAI
+  y DeepSeek y aiConcurrentReservations sin claves reales.
+- IdentityTest comprueba la copia con sesión, rutina, métricas e informe,
+  avisos de informe correcto y fallido, lectura privada, CSV hostil, rechazo
+  de otra cuenta y ADMIN, no-store, caducidad y limpieza. Incluye solicitud
+  propia con contraseña y desde ADMIN, revocación y eliminación de historial.
+  Una referencia externa de prueba interrumpe la purga. Al avanzar el reloj
+  se reintenta, desaparece el contenido y se mantiene UNKNOWN con coste
+  reservado sin el UUID original.
+- OpenAPI 0.9.0 validado con openapi-spec-validator y verify-contracts.py.
+  npm run check valida tipos regenerados, lint, TypeScript, 15 pruebas
+  Vitest y build.
+- Chromium y MIC local, sin claves, sobre base desechable con ADMIN de prueba.
+  tests/e2e/privacy.spec.ts pasa en escritorio claro de 1366 px y móvil
+  oscuro de 375 px. Tab y Enter para abrir privacidad, preparar y descargar
+  JSON y CSV y leer un aviso. Axe en esa pantalla sin infracciones para
+  wcag2a, wcag2aa y wcag21aa. Entrenar, progreso, IA, perfil, ejercicios,
+  cuenta y administración muestran encabezado sin desbordamiento horizontal.
+  Es una comprobación de navegación, no una certificación WCAG del producto.
+  Para reproducir con la cuenta local fixture@test.invalid, iniciar el MIC y
+  la SPA con proxy local, proporcionar el archivo efímero de contraseña en
+  PRIVACY_FIXTURE_FILE y ejecutar con E2E_BASE_URL=http://127.0.0.1:5173
+  npm run test:e2e -- privacy --workers=1. Se omite sin esa configuración.
+- En PostgreSQL aislado se extrajo el registro con snapshot, se simuló su
+  ausencia en una base con la cuenta activa y se ejecutó replay dos veces
+  con el MIC detenido. Quedaron cero usuarios de prueba. Ver
+  [procedimiento](privacy.md). Pendientes réplica independiente, retenciones
+  de infraestructura, restauración completa y demostración de la fase 9.
+
 ## Fase 7 · Cierres, análisis y correo
 
 Partida comprobada en GitHub con las tres PR abiertas hacia develop y CI

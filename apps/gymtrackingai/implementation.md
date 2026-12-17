@@ -2,15 +2,15 @@
 
 ## Estado de implementación
 
-**7 de 9 fases cumplen los criterios de aceptación de la sección 13 en la rama de trabajo.** Las tres PR siguen abiertas hacia `develop`. La entrega completa requiere las fases 8 y 9 y la demostración de la sección 15. El recuento de fases no estima el esfuerzo restante.
+**8 de 9 fases cumplen los criterios de aceptación de la sección 13 en la rama de trabajo.** Las tres PR siguen abiertas hacia `develop`. La entrega completa requiere la fase 9 y la demostración de la sección 15. El recuento de fases no estima el esfuerzo restante.
 
 | Repositorio y PR | Revisión comprobada | Alcance implementado |
 | --- | --- | --- |
-| [mic-gymtrackingai #2](https://github.com/xabierscs-developer/mic-gymtrackingai/pull/2) | `ef11c68` | API privada, identidad y administración, perfil, catálogo, planificación, sesiones y métricas. IA con reservas y conciliación. PostgreSQL con Flyway V1–V10, cierres y trabajos persistentes. |
-| [spa-gymtrackingai #2](https://github.com/xabierscs-developer/spa-gymtrackingai/pull/2) | `5e7fa46` | Interfaz Awesomic, entrenamiento y PWA sin conexión, historial, medidas, recuperación y gráficas. Informes, chat, panel ADMIN y gestión de trabajos. Cosmica usa la alternativa del sistema cuando no está instalada. |
-| [app-hub #13](https://github.com/xabierscs-developer/app-hub/pull/13) | `8eabca3` antes de esta revisión documental | Contrato OpenAPI 0.8.0, verificación de copias, Compose de desarrollo y plantillas PRE/PRO, documentación y pruebas de arranque. |
+| [mic-gymtrackingai #2](https://github.com/xabierscs-developer/mic-gymtrackingai/pull/2) | `7c759dd` | API privada, identidad y administración, perfil, catálogo, planificación, sesiones y métricas. IA con reservas y conciliación. PostgreSQL con Flyway V1–V11, trabajos persistentes, exportaciones, avisos y purga. |
+| [spa-gymtrackingai #2](https://github.com/xabierscs-developer/spa-gymtrackingai/pull/2) | `d09a414` | Interfaz Awesomic, entrenamiento y PWA sin conexión, historial, medidas, recuperación y gráficas. Informes, chat, panel ADMIN y gestión de trabajos, privacidad y avisos. Cosmica usa la alternativa del sistema cuando no está instalada. |
+| [app-hub #13](https://github.com/xabierscs-developer/app-hub/pull/13) | `03b4b6a` antes de esta revisión documental | Contrato OpenAPI 0.9.0, verificación de copias, Compose de desarrollo y plantillas PRE/PRO, documentación y pruebas de arranque. |
 
-Al iniciar la fase 7, MIC 440ddcb, SPA 6a68342 y app-hub bdddba6 tenían CI correcta. Las pruebas de las fases 6 y 7 y los 16 casos históricos de Playwright de las fases anteriores se distinguen en [verificación](docs/verification.md). Sigue pendiente la demostración integral.
+Al iniciar la fase 8, las ocho comprobaciones de CI eran correctas en MIC ef11c68, SPA 5e7fa46 y app-hub 85467bf. El [registro de verificaciones](docs/verification.md) distingue la cobertura por fase de la demostración integral pendiente.
 
 | Fase | Estado | Evidencia o siguiente entrega |
 | --- | --- | --- |
@@ -21,14 +21,14 @@ Al iniciar la fase 7, MIC 440ddcb, SPA 6a68342 y app-hub bdddba6 tenían CI corr
 | 5. Métricas y progreso | Completa | Fórmulas, conversiones, récords, cobertura, descansos, correcciones y recálculo explícito de objetivos. |
 | 6. IA y gasto | Completa | [IA y gasto](docs/ai.md), dos adaptadores con fixtures HTTP, consentimiento, reservas, informes y chat. Sin llamadas reales. |
 | 7. Trabajos y correo | Completa | [Trabajos, cierres y correo](docs/jobs.md), recuperación tras reinicio, cambios de hora y reintentos controlados. |
-| 8. Privacidad y experiencia | Parcial | Hay diseño adaptable, temas, exportaciones acotadas y solicitud de borrado. Quedan exportación integral, purga, notificaciones y validación transversal. |
+| 8. Privacidad y experiencia | Completa | [Exportación, avisos, bajas y restauración](docs/privacy.md). Pruebas de aislamiento, limpieza, teclado y móvil. |
 | 9. Producción | Parcial | Hay plantillas y comprobaciones locales. Quedan despliegue, restauración y aceptación final. |
 
 Consulta la [matriz de requisitos](docs/requirements-matrix.md), el [registro de verificaciones](docs/verification.md), la [guía de identidad](docs/identity-operations.md), la [guía de entrenamiento](docs/training.md) y las [reglas de progreso](docs/progress.md).
 
 ### Próxima entrega
 
-Fase 8. Completar exportación privada, purga, supresiones, notificaciones y accesibilidad transversal. Conservar reservas inciertas y verificar el aislamiento de cada recurso nuevo.
+Fase 9. Preparar la operación, la réplica del registro de supresiones, backups cifrados, restauración y demostración integral. Las pruebas locales no acreditan un despliegue.
 
 ## 1. Contrato de alcance
 
@@ -1464,7 +1464,7 @@ Todas las fases son necesarias para la entrega completa. Las casillas marcadas i
 
 ### Fase 1 — Base y contratos
 
-**Completa.** Ver [verificación](docs/verification.md), FoundationTest y scripts/verify-contracts.py. El contrato vigente es OpenAPI 0.8.0.
+**Completa.** Ver [verificación](docs/verification.md), FoundationTest y scripts/verify-contracts.py. El contrato vigente es OpenAPI 0.9.0.
 
 Implementar:
 
@@ -1614,25 +1614,25 @@ Aceptación:
 
 ### Fase 8 — Privacidad y experiencia completa
 
-**Parcial.** Ya se puede descargar el progreso del intervalo y los borradores pendientes. La solicitud de eliminación revoca sesiones y deja la cuenta en DELETION_PENDING. Faltan exportación asíncrona JSON y CSV seguro con descarga temporal, purga reintentable en 24 horas, limpieza de temporales y supresiones tras restaurar. Se han probado recorridos actuales en móvil y teclado. Falta ampliar la cobertura a todas las funciones.
+**Completa en la rama de trabajo.** Ver [privacidad](docs/privacy.md) y [evidencias](docs/verification.md). La comprobación de accesibilidad cubre los recorridos ensayados. Quedan para la fase 9 la validación en destino y el simulacro integral de restauración.
 
 Implementar:
 
-- [ ] Exportación.
-- [ ] Borrado.
-- [ ] Notificaciones.
-- [ ] Accesibilidad.
-- [ ] Estados completos.
+- [x] Exportación.
+- [x] Borrado.
+- [x] Notificaciones.
+- [x] Accesibilidad.
+- [x] Estados completos.
 - [x] Móvil.
 - [x] Modo oscuro.
 
 Aceptación:
 
-- [ ] Exportación solo de la cuenta propia.
-- [ ] Purga de datos y temporales.
-- [ ] Recorridos por teclado.
+- [x] Exportación solo de la cuenta propia.
+- [x] Purga de datos y temporales.
+- [x] Recorridos por teclado.
 - [x] Recorridos en viewport móvil.
-- [ ] Sin páginas vacías o botones esenciales ficticios.
+- [x] Sin páginas vacías o botones esenciales ficticios.
 
 ### Fase 9 — Producción y entrega
 
