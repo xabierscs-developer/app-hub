@@ -1,5 +1,38 @@
 # Plan de implementación — seguimiento fitness multiusuario
 
+## Estado de implementación
+
+**5 de 9 fases cumplen los criterios de aceptación de la sección 13 en la rama de trabajo.** Las tres PR siguen abiertas hacia `develop`. La entrega completa requiere las fases 6 a 9 y la demostración de la sección 15. El recuento de fases no estima el esfuerzo restante.
+
+| Repositorio y PR | Revisión comprobada | Alcance implementado |
+| --- | --- | --- |
+| [mic-gymtrackingai #2](https://github.com/xabierscs-developer/mic-gymtrackingai/pull/2) | `f36be7d` | API privada, identidad y administración, perfil, catálogo, planificación, sesiones y métricas. PostgreSQL con Flyway V1–V8. |
+| [spa-gymtrackingai #2](https://github.com/xabierscs-developer/spa-gymtrackingai/pull/2) | `3751aac` | Interfaz Awesomic, entrenamiento y PWA sin conexión, historial, medidas, recuperación y gráficas. Cosmica usa la alternativa del sistema cuando no está instalada. |
+| [app-hub #13](https://github.com/xabierscs-developer/app-hub/pull/13) | `7389158` antes de esta revisión documental | Contrato OpenAPI 0.6.0, verificación de copias, Compose de desarrollo y plantillas PRE/PRO, documentación y pruebas de arranque. |
+
+Las tres revisiones indicadas superaron sus respectivos flujos de CI. Las ejecuciones registradas suman **30 pruebas de backend, 12 de Vitest y 16 casos de Playwright** en Chromium de escritorio y emulación móvil. Playwright se ejecutó por grupos en entornos locales aislados. El recorrido completo de producción sigue pendiente.
+
+| Fase | Estado | Evidencia o siguiente entrega |
+| --- | --- | --- |
+| 1. Base y contratos | Completa | Arranque, migraciones en PostgreSQL vacío, salud, builds y copias de OpenAPI verificadas. |
+| 2. Identidad y administración | Completa | Registro y recuperación con Mailpit, revocación, aislamiento y último ADMIN concurrente. |
+| 3. Catálogo, planificación y registro | Completa | Perfil, rutinas y calendario, fuerza, spinning y actividad personalizada con histórico independiente de las plantillas. |
+| 4. Autoguardado y offline | Completa | Arranque sin red, recuperación, respuesta perdida tras guardar, conflictos entre pestañas y separación por cuenta. |
+| 5. Métricas y progreso | Completa | Fórmulas, conversiones, récords, cobertura, descansos, correcciones y recálculo explícito de objetivos. |
+| 6. IA y gasto | Pendiente | Hay ajustes iniciales desactivados en base de datos. Faltan los proveedores, el control de gasto y las funciones de usuario. |
+| 7. Trabajos y correo | Parcial | El correo de identidad funciona. Quedan los trabajos de análisis, el cierre diario y los resúmenes. |
+| 8. Privacidad y experiencia | Parcial | Hay diseño adaptable, temas, exportaciones acotadas y solicitud de borrado. Quedan exportación integral, purga, notificaciones y validación transversal. |
+| 9. Producción | Parcial | Hay plantillas y comprobaciones locales. Quedan despliegue, restauración y aceptación final. |
+
+Consulta la [matriz de requisitos](docs/requirements-matrix.md), el [registro de verificaciones](docs/verification.md), la [guía de identidad](docs/identity-operations.md), la [guía de entrenamiento](docs/training.md) y las [reglas de progreso](docs/progress.md).
+
+### Próxima entrega
+
+1. Acordar el contrato de configuración ADMIN, consentimiento, informes, chat y consumo en app-hub. Sincronizar las copias de OpenAPI y los tipos de la SPA.
+2. Implementar en el MIC las tarifas versionadas, cuotas y reservas transaccionales antes de habilitar llamadas. Probar concurrencia, agotamiento del presupuesto y costes inciertos.
+3. Conectar OpenAI y DeepSeek con proveedores simulados en pruebas. Verificar el aislamiento del contexto y la ausencia de secretos en respuestas, registros y frontend.
+4. Integrar panel ADMIN, informes y chat en la SPA. Mantener el registro de entrenamientos operativo con IA desactivada. Documentar aparte cualquier prueba real autorizada.
+
 ## 1. Contrato de alcance
 
 Este documento define un proyecto completo, no un MVP. Todas las fases son obligatorias.
@@ -1430,119 +1463,131 @@ No publicar ni desplegar automáticamente sin configuración expresa del propiet
 
 ## 13. Plan de ejecución y puertas de aceptación
 
-Todas las fases son necesarias para la entrega completa.
+Todas las fases son necesarias para la entrega completa. Las casillas marcadas indican criterios cumplidos en el alcance actual. Una casilla abierta puede tener avances parciales, descritos al inicio de su fase.
 
 ### Fase 1 — Base y contratos
 
+**Completa.** Ver [verificación](docs/verification.md), FoundationTest y scripts/verify-contracts.py. El contrato vigente es OpenAPI 0.6.0.
+
 Implementar:
 
-- Estructura.
-- Versiones.
-- Compose de desarrollo.
-- Esquema inicial.
-- Convenciones.
-- Registro de decisiones técnicas.
-- OpenAPI inicial.
-- CI.
+- [x] Estructura.
+- [x] Versiones.
+- [x] Compose de desarrollo.
+- [x] Esquema inicial.
+- [x] Convenciones.
+- [x] Registro de decisiones técnicas.
+- [x] OpenAPI inicial.
+- [x] CI.
 
 Aceptación:
 
-- Frontend y backend arrancan.
-- Migraciones sobre DB vacía.
-- Lint, typecheck y build pasan.
-- Salud básica verificable.
+- [x] Frontend y backend arrancan.
+- [x] Migraciones sobre DB vacía.
+- [x] Lint, typecheck y build pasan.
+- [x] Salud básica verificable.
 
 ### Fase 2 — Identidad y administración
 
+**Completa.** Ver IdentityTest, BootstrapCliIT e identity.spec.ts. El correo se probó con Mailpit. El SMTP del propietario queda para la puesta en servicio.
+
 Implementar:
 
-- Registro y correo.
-- Sesiones.
-- Recuperación.
-- Bootstrap.
-- Roles.
-- Panel de cuentas.
+- [x] Registro y correo.
+- [x] Sesiones.
+- [x] Recuperación.
+- [x] Bootstrap.
+- [x] Roles.
+- [x] Panel de cuentas.
 
 Aceptación:
 
-- Recorrido completo con Mailpit.
-- Suspensión y reset revocan acceso.
-- Pruebas de aislamiento.
-- Protección concurrente del último ADMIN.
+- [x] Recorrido completo con Mailpit.
+- [x] Suspensión y reset revocan acceso.
+- [x] Pruebas de aislamiento.
+- [x] Protección concurrente del último ADMIN.
 
 ### Fase 3 — Catálogo, planificación y registro
 
+**Completa.** Ver [entrenamiento](docs/training.md), Training.test.ts y training.spec.ts. Las sesiones conservan instantáneas de la plantilla.
+
 Implementar:
 
-- Perfil.
-- Objetivos.
-- Catálogo.
-- Rutinas.
-- Calendario.
-- Sesiones mixtas.
-- Series.
-- Temporizador.
+- [x] Perfil.
+- [x] Objetivos.
+- [x] Catálogo.
+- [x] Rutinas.
+- [x] Calendario.
+- [x] Sesiones mixtas.
+- [x] Series.
+- [x] Temporizador.
 
 Aceptación:
 
-- Crear, editar, duplicar y completar fuerza.
-- Registrar spinning.
-- Registrar actividad personalizada.
-- Cambiar plantillas no altera sesiones previas.
+- [x] Crear, editar, duplicar y completar fuerza.
+- [x] Registrar spinning.
+- [x] Registrar actividad personalizada.
+- [x] Cambiar plantillas no altera sesiones previas.
 
 ### Fase 4 — Autoguardado y offline
 
+**Completa.** Ver offline.spec.ts, training.spec.ts e identity.spec.ts. La cola de entrenamiento se conserva por cuenta y permite recuperar o exportar cambios.
+
 Implementar:
 
-- IndexedDB.
-- Cola.
-- Revisión.
-- Idempotencia.
-- PWA.
-- Resolución de conflictos.
+- [x] IndexedDB.
+- [x] Cola.
+- [x] Revisión.
+- [x] Idempotencia.
+- [x] PWA.
+- [x] Resolución de conflictos.
 
 Aceptación:
 
-- Recuperación tras recargar, cerrar y reabrir.
-- Repetir mutaciones no duplica.
-- Conflicto visible entre dos pestañas.
-- Cuentas distintas no comparten caché ni pendientes.
+- [x] Recuperación tras recargar, cerrar y reabrir.
+- [x] Repetir mutaciones no duplica.
+- [x] Conflicto visible entre dos pestañas.
+- [x] Cuentas distintas no comparten caché ni pendientes.
 
 ### Fase 5 — Métricas y progreso
 
+**Completa.** Ver [progreso](docs/progress.md), ProgressTest, Progress.test.tsx y progress.spec.ts. Cambiar el plan histórico conserva la puntuación hasta confirmar una nueva versión.
+
 Implementar:
 
-- Agregados.
-- Récords.
-- Recuperación.
-- Puntuación versionada.
-- Gráficas.
+- [x] Agregados.
+- [x] Récords.
+- [x] Recuperación.
+- [x] Puntuación versionada.
+- [x] Gráficas.
 
 Aceptación:
 
-- Fixtures calculables verifican fórmulas.
-- Conversiones de unidades correctas.
-- Huecos y descansos correctos.
-- Recalcular tras editar o eliminar.
-- Diferenciar seguimiento y rendimiento fisiológico.
+- [x] Fixtures calculables verifican fórmulas.
+- [x] Conversiones de unidades correctas.
+- [x] Huecos y descansos correctos.
+- [x] Recalcular tras editar o eliminar.
+- [x] Diferenciar seguimiento y rendimiento fisiológico.
 
 ### Fase 6 — IA global y control de gasto
 
+**Pendiente.** Existe global_ai_settings. Faltan el panel de proveedores y modelos, las tarifas, reservas y conciliación, la selección de datos que se comparten y los flujos de análisis y conversación. Sin prueba real acreditada con proveedores.
+
 Implementar:
 
-- Adaptadores reales.
-- Configuración ADMIN.
-- Ledger y reservas.
-- Informes.
-- Chat.
+- [ ] Adaptadores reales.
+- [ ] Configuración ADMIN.
+- [ ] Ledger y reservas.
+- [ ] Informes.
+- [ ] Chat.
 
 Aceptación:
 
-- Proveedor simulado verifica esquema y contexto.
-- Pruebas concurrentes bloquean sobreconsumo.
-- USER no modifica ajustes.
-- Claves ausentes de API, bundle y logs.
-- Probar ambos adaptadores mediante fixtures.
+- [ ] Proveedor simulado verifica esquema y contexto.
+- [ ] Pruebas concurrentes bloquean sobreconsumo.
+- [ ] USER no modifica ajustes.
+- [ ] Claves ausentes de API, bundle y logs.
+- [ ] Probar ambos adaptadores mediante fixtures.
 
 Prueba real con proveedor únicamente si existen claves autorizadas.
 
@@ -1550,61 +1595,67 @@ Documentar cuando no se haya realizado.
 
 ### Fase 7 — Jobs, correo y cierre diario
 
+**Parcial.** Existen scheduled_jobs, la invalidación de resultados dependientes y una bandeja de salida para identidad con reintentos y recuperación de bloqueos vencidos. Las casillas se refieren al ciclo completo de trabajos de fitness, incluida la recuperación con dos trabajadores y los cambios de hora.
+
 Implementar:
 
-- Persistencia.
-- Leases.
-- Barrido por zona horaria.
-- Resúmenes semanales.
-- Outbox.
+- [ ] Persistencia.
+- [ ] Leases.
+- [ ] Barrido por zona horaria.
+- [ ] Resúmenes semanales.
+- [ ] Outbox.
 
 Aceptación:
 
-- Reinicios recuperan pendientes.
-- DST no duplica cierres.
-- Cambio de zona no duplica trabajos.
-- Sesiones a medianoche conservan asignación coherente.
-- Datos tardíos invalidan informes anteriores.
-- Fallos externos no pierden trabajos.
-- NO_DATA no genera cero ni llamada innecesaria.
+- [ ] Reinicios recuperan pendientes.
+- [ ] DST no duplica cierres.
+- [ ] Cambio de zona no duplica trabajos.
+- [ ] Sesiones a medianoche conservan asignación coherente.
+- [ ] Datos tardíos invalidan informes anteriores.
+- [ ] Fallos externos no pierden trabajos.
+- [ ] NO_DATA no genera cero ni llamada innecesaria.
 
 ### Fase 8 — Privacidad y experiencia completa
 
+**Parcial.** Ya se puede descargar el progreso del intervalo y los borradores pendientes. La solicitud de eliminación revoca sesiones y deja la cuenta en DELETION_PENDING. Faltan exportación asíncrona JSON y CSV seguro con descarga temporal, purga reintentable en 24 horas, limpieza de temporales y supresiones tras restaurar. Se han probado recorridos actuales en móvil y teclado. Falta ampliar la cobertura a todas las funciones.
+
 Implementar:
 
-- Exportación.
-- Borrado.
-- Notificaciones.
-- Accesibilidad.
-- Estados completos.
-- Móvil.
-- Modo oscuro.
+- [ ] Exportación.
+- [ ] Borrado.
+- [ ] Notificaciones.
+- [ ] Accesibilidad.
+- [ ] Estados completos.
+- [x] Móvil.
+- [x] Modo oscuro.
 
 Aceptación:
 
-- Exportación solo de la cuenta propia.
-- Purga de datos y temporales.
-- Recorridos por teclado.
-- Recorridos en viewport móvil.
-- Sin páginas vacías o botones esenciales ficticios.
+- [ ] Exportación solo de la cuenta propia.
+- [ ] Purga de datos y temporales.
+- [ ] Recorridos por teclado.
+- [x] Recorridos en viewport móvil.
+- [ ] Sin páginas vacías o botones esenciales ficticios.
 
 ### Fase 9 — Producción y entrega
 
+**Parcial.** Se verificaron Compose y el arranque local. Quedan publicación de imágenes por digest, validación de HTTPS y endurecimiento en destino, copia cifrada externa, restauración aislada con supresiones y guías finales. Los objetivos de RPO de 24 h y RTO de 4 h requieren un simulacro documentado.
+
 Implementar:
 
-- Compose de producción.
-- HTTPS documentado.
-- Endurecimiento.
-- Backup y restore.
-- Guías.
-- Matriz final.
+- [x] Compose de producción.
+- [ ] HTTPS documentado.
+- [ ] Endurecimiento.
+- [ ] Backup y restore.
+- [ ] Guías.
+- [ ] Matriz final.
 
 Aceptación:
 
-- Despliegue limpio de prueba.
-- Reinicio conservando datos.
-- Restauración probada.
-- Flujo E2E completo.
+- [ ] Despliegue limpio de prueba.
+- [ ] Reinicio conservando datos.
+- [ ] Restauración probada.
+- [ ] Flujo E2E completo.
 
 Identificar verificaciones pendientes de dominio, infraestructura o claves.
 
@@ -1652,6 +1703,8 @@ El proyecto estará terminado cuando:
 - Existan `.env.example` y scripts de verificación, actualización y backup/restore.
 
 ### Demostración E2E requerida
+
+**Pendiente de ejecución integral.** Hay pruebas independientes de los pasos 1, 3 a 6 y 8, y de suspensión y reactivación del paso 10. En el paso 2 funciona la configuración del registro y falta la IA. Los pasos 7, 9 y 12 dependen de informes, cierre y restauración. En el paso 11 existe la acción administrativa SEND_RESET y queda demostrarla dentro del recorrido completo con comprobación de privacidad.
 
 1. Operador crea ADMIN.
 2. ADMIN configura registro e IA.

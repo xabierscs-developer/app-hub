@@ -9,11 +9,11 @@ selecciones y conserva las referencias existentes.
 Aplicación fitness multiusuario en desarrollo, con backend `mic-gymtrackingai`
 y frontend `spa-gymtrackingai`. Este directorio es el punto de entrada transversal.
 
-**Estado actual: base, identidad, administración y catálogo, en ramas de trabajo.
-El producto fitness completo y la puesta en producción siguen pendientes.**
-Login, correo de verificación/reset, sesiones revocables y administración están
-implementados. Las fases 3–9 siguen siendo obligatorias. Ver docs/verification.md,
-docs/requirements-matrix.md y docs/identity-operations.md.
+**Fases 1 a 5 completadas en la rama de trabajo.** Ya se puede planificar y
+registrar actividad en `/entrenar`, recuperar borradores sin conexión y consultar
+métricas en `/progreso`. Quedan las fases 6 a 9, la integración de las PR y el
+despliegue. Consulta el [plan actualizado](implementation.md#estado-de-implementación)
+y la [matriz de requisitos](docs/requirements-matrix.md).
 
 ## Estructura requerida en una máquina limpia
 
@@ -57,8 +57,9 @@ cd ../app-hub
 python3 apps/gymtrackingai/scripts/verify-contracts.py
 ```
 
-Playwright está aplazado por petición del propietario; su repetición y la
-aceptación E2E de identidad quedan pendientes.
+Se han verificado los recorridos actuales con Playwright en escritorio y móvil.
+Consulta las [ejecuciones por fase](docs/verification.md) y las condiciones de
+las pruebas de identidad con Mailpit. Falta el recorrido integral de entrega.
 
 Comprobaciones portables desde app-hub:
 `bash apps/gymtrackingai/scripts/check.sh`; si E2E_BASE_URL está definido también

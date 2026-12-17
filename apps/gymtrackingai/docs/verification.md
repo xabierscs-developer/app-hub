@@ -1,5 +1,16 @@
 # Verificación
 
+## Resumen hasta la fase 5
+
+El [plan](../implementation.md) recoge el estado vigente. Las secciones siguientes documentan ejecuciones sucesivas. Los aplazamientos anteriores de Playwright se resolvieron en las verificaciones posteriores.
+
+- MIC `f36be7d` — 29 pruebas de Surefire y una de Failsafe.
+- SPA `3751aac` — 12 pruebas de Vitest y build PWA correcto.
+- Playwright — 14 casos de estado, entrenamiento, progreso y uso sin conexión, más dos de identidad con Mailpit. El caso móvil de identidad alcanzó el límite de solicitudes en una ejecución compartida y pasó al repetirlo en una base aislada sin cambiar el límite.
+- La revisión visual a 375 y 1366 píxeles cubrió cuenta, progreso, entrenamiento, perfil, ejercicios y administración. La tabla de usuarios conserva desplazamiento interno sin ensanchar la página.
+
+Estas comprobaciones locales no acreditan un despliegue PRE/PRO ni la restauración de una copia.
+
 ## Identidad 0.2.0 (rama de trabajo)
 
 Frontend: `npm run check` correcto, seis pruebas Vitest, tipos, lint, contrato y
