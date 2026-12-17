@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: GymTrackingAI API
-  version: 0.6.0
+  version: 0.7.0
   description: Identidad, sesiones JDBC y administración de cuentas. ADMIN solo recibe
     metadatos, nunca historiales fitness ajenos. El registro depende de configuración
     SMTP y reautenticación; los enlaces se entregan por outbox cifrado.
@@ -1780,6 +1780,188 @@ paths:
       responses:
         '204': {description: Eliminado}
         default: *catalogError
+  /api/v1/admin/ai:
+    get:
+      operationId: aiAdmin
+      summary: ADMIN · Configuración y consumo mensual UTC en USD
+      responses:
+        default:
+          description: Error RFC 9457, incluidos permisos, conflictos y límites
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '200':
+          description: Resultado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AiAdmin'
+    put:
+      operationId: aiConfigure
+      summary: ADMIN · Guardar tarifas USD por millón y límites con reautenticación
+      responses:
+        default:
+          description: Error RFC 9457, incluidos permisos, conflictos y límites
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '204':
+          description: Guardado
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AiSettings'
+  /api/v1/admin/ai/test:
+    post:
+      operationId: aiTest
+      summary: ADMIN · Prueba facturable con reautenticación
+      responses:
+        default:
+          description: Error RFC 9457, incluidos permisos, conflictos y límites
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '200':
+          description: Resultado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AiEntry'
+  /api/v1/admin/ai/{id}/retry:
+    post:
+      operationId: aiRetry
+      summary: ADMIN · Reintentar UNKNOWN con aviso de posible duplicación y reautenticación
+      responses:
+        default:
+          description: Error RFC 9457, incluidos permisos, conflictos y límites
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '204':
+          description: Guardado
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AiRetry'
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/v1/admin/ai/{id}/settle:
+    post:
+      operationId: aiSettle
+      summary: ADMIN · Conciliar UNKNOWN tras verificar factura con reautenticación
+      responses:
+        default:
+          description: Error RFC 9457, incluidos permisos, conflictos y límites
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '204':
+          description: Guardado
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AiSettlement'
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/v1/ai:
+    get:
+      operationId: aiState
+      summary: Cuenta propia · Cuota local e historial reciente
+      responses:
+        default:
+          description: Error RFC 9457, incluidos permisos, conflictos y límites
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '200':
+          description: Resultado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AiState'
+    post:
+      operationId: aiGenerate
+      summary: Cuenta propia · Generar informe o mensaje con coste
+      responses:
+        default:
+          description: Error RFC 9457, incluidos permisos, conflictos y límites
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '200':
+          description: Resultado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AiEntry'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AiRequest'
+  /api/v1/ai/choice:
+    put:
+      operationId: aiChoice
+      summary: Cuenta propia · Aviso v1 y categorías autorizadas
+      responses:
+        default:
+          description: Error RFC 9457, incluidos permisos, conflictos y límites
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '204':
+          description: Guardado
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AiChoice'
+  /api/v1/ai/conversations/{id}:
+    delete:
+      operationId: aiDelete
+      summary: Cuenta propia · Borrar conversación
+      responses:
+        default:
+          description: Error RFC 9457, incluidos permisos, conflictos y límites
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '204':
+          description: Guardado
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
 components:
   schemas:
     Measurement:
@@ -2312,6 +2494,269 @@ components:
           type: array
           items:
             type: string
+    AiSettings:
+      type: object
+      properties:
+        revision:
+          type: integer
+        provider:
+          type: string
+          enum:
+          - OPENAI
+          - DEEPSEEK
+        model:
+          type: string
+        enabled:
+          type: boolean
+        analysis:
+          type: boolean
+        chat:
+          type: boolean
+        daily:
+          type: boolean
+        weekly:
+          type: boolean
+        tokens:
+          type: integer
+        timeout:
+          type: integer
+        concurrency:
+          type: integer
+        personal:
+          type: integer
+        global:
+          type: integer
+        budget:
+          type: number
+        input:
+          type: number
+        cached:
+          type: number
+        output:
+          type: number
+      required:
+      - revision
+      - provider
+      - model
+      - enabled
+      - analysis
+      - chat
+      - daily
+      - weekly
+      - tokens
+      - timeout
+      - concurrency
+      - personal
+      - global
+      - budget
+      - input
+      - cached
+      - output
+    AiChoice:
+      type: object
+      properties:
+        provider:
+          type: string
+        consent:
+          type: boolean
+        automatic:
+          type: boolean
+        physical:
+          type: boolean
+        composition:
+          type: boolean
+        limitations:
+          type: boolean
+        notes:
+          type: boolean
+        revision:
+          type: integer
+      required:
+      - provider
+      - consent
+      - automatic
+      - physical
+      - composition
+      - limitations
+      - notes
+      - revision
+    AiRequest:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+          - SESSION
+          - DAILY
+          - WEEKLY
+          - CHAT
+        date:
+          type: string
+        workout:
+          type: string
+        conversation:
+          type: string
+        message:
+          type: string
+      required:
+      - kind
+    AiEntry:
+      type: object
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+        status:
+          type: string
+        reason:
+          type: string
+        created:
+          type: string
+        provider:
+          type: string
+        model:
+          type: string
+        cost:
+          type: number
+        conversation:
+          type: string
+          nullable: true
+        question:
+          type: string
+          nullable: true
+        answer:
+          type: string
+          nullable: true
+        metrics:
+          type: string
+          nullable: true
+      required:
+      - id
+      - kind
+      - status
+      - reason
+      - created
+      - provider
+      - model
+      - cost
+    AiState:
+      type: object
+      properties:
+        choice:
+          $ref: '#/components/schemas/AiChoice'
+        available:
+          type: boolean
+        analysis:
+          type: boolean
+        chat:
+          type: boolean
+        daily:
+          type: boolean
+        weekly:
+          type: boolean
+        remaining:
+          type: integer
+        provider:
+          type: string
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/AiEntry'
+      required:
+      - choice
+      - available
+      - analysis
+      - chat
+      - daily
+      - weekly
+      - remaining
+      - provider
+      - entries
+    AiUsage:
+      type: object
+      properties:
+        account:
+          type: string
+        attempts:
+          type: integer
+        cost:
+          type: number
+      required:
+      - account
+      - attempts
+      - cost
+    AiAttempt:
+      type: object
+      properties:
+        id:
+          type: string
+        account:
+          type: string
+        kind:
+          type: string
+        status:
+          type: string
+        reason:
+          type: string
+        cost:
+          type: number
+        created:
+          type: string
+        model:
+          type: string
+      required:
+      - id
+      - account
+      - kind
+      - status
+      - reason
+      - cost
+      - created
+      - model
+    AiAdmin:
+      type: object
+      properties:
+        settings:
+          $ref: '#/components/schemas/AiSettings'
+        openai:
+          type: boolean
+        deepseek:
+          type: boolean
+        spent:
+          type: number
+        accounts:
+          type: array
+          items:
+            $ref: '#/components/schemas/AiUsage'
+        attempts:
+          type: array
+          items:
+            $ref: '#/components/schemas/AiAttempt'
+      required:
+      - settings
+      - openai
+      - deepseek
+      - spent
+      - accounts
+      - attempts
+    AiSettlement:
+      type: object
+      properties:
+        cost:
+          type: number
+        confirm:
+          type: string
+      required:
+      - cost
+      - confirm
+    AiRetry:
+      type: object
+      properties:
+        confirm:
+          type: string
+      required:
+      - confirm
   securitySchemes:
     SessionCookie:
       type: apiKey

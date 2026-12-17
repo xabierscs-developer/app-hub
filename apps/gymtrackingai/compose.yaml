@@ -59,6 +59,8 @@ services:
       SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME:-gymtrackingai_pro_session}
       COOKIE_SECURE: 'true'
       APP_PUBLIC_URL: ${APP_PUBLIC_URL:?Define APP_PUBLIC_URL como origen HTTPS}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_USERNAME: ${SMTP_USERNAME:-}

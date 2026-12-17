@@ -23,6 +23,8 @@ services:
       DB_USER: gymtrackingai
       DB_PASSWORD: local-development-only
       APP_PUBLIC_URL: http://localhost:13000
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
       SMTP_HOST: mailpit
       SMTP_PORT: '1025'
       SMTP_AUTH: 'false'
