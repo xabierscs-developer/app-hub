@@ -456,3 +456,14 @@ Trivy detectó cuatro avisos altos o críticos en Bouncy Castle 1.83
 (CVE-2025-14813, CVE-2026-8763, CVE-2026-13506 y CVE-2026-5598).
 MIC actualizó el proveedor a 1.85. El escaneo directo sustituye el endpoint
 de comparación de GitHub, que devolvió HTTP 403 en ambos repositorios.
+
+### Resultado del ensayo transversal del 17 de diciembre de 2026
+
+[GitHub Actions 50170782336](https://github.com/xabierscs-developer/app-hub/actions/runs/50170782336)
+verificó MIC 199352c, SPA 12d7a41 y app-hub 1640eb4. Pasaron 40 casos Surefire,
+BootstrapCliIT, 15 casos Vitest y ocho casos Playwright por cada proyecto de
+escritorio y móvil. La prueba de privacidad que requiere su fixture Vite se
+omitió en ambos proyectos. El ensayo integral pasó los 12 pasos con el fixture local
+y los proveedores simulados, con reinicio del MIC y recuperación
+cifrada. El tramo entre el inicio de la copia y la comprobación SQL de la base
+aislada duró cuatro segundos. Los tres escaneos terminaron correctamente.

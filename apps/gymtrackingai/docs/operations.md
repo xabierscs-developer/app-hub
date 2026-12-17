@@ -19,8 +19,9 @@ separada las claves necesarias para descifrar el correo pendiente y las copias.
 
 ## HTTPS y comprobaciones
 
-Para el edge privado copia los ejemplos de caddy a platform/edge/sites
-con extensión .caddy. Integra edge.override.yaml, valida los puertos y las
+Para el edge privado instala solo el sitio y el puerto del entorno autorizado.
+Copia su plantilla de caddy a platform/edge/sites con extensión .caddy y
+traslada su entrada de edge.override.yaml al Compose administrado. Valida las
 ACL de tailnet e instala un certificado válido para TS_HOSTNAME mediante
 tls_tailnet. APP_PUBLIC_URL debe coincidir con el origen exacto del navegador,
 incluido el puerto 10444 en PRE o 10443 en PRO. Comprueba antes que la IP de
@@ -129,7 +130,7 @@ presupuesto de IA no incluye el coste del servidor, almacenamiento ni SMTP.
 ## Inventario del 17 de diciembre de 2026
 
 Debian 13.8, i5-8300H con 8 CPU lógicas, 15 GiB de RAM y 11 GiB disponibles
-en la muestra. Quedaban 92 GiB libres en raíz y 869 GiB en el HDD.
+en la muestra. pre.slice aplica una cuota compartida de 1,5 CPU y 4 GiB. Quedaban 92 GiB libres en raíz y 869 GiB en el HDD.
 Docker 29.10.2 y Compose 5.8.1. El edge actual escucha en la IP de Tailscale
 en 443, 3443, 8443/8444 y 9443/9444. 10443/10444 estaban libres en la muestra.
 Prometheus y Alertmanager responden en loopback. Los timers de backup y
@@ -158,7 +159,9 @@ Para tailscale, confirmar con cada perfil autorizado que el sitio es accesible y
 que PostgreSQL, Mailpit y Actuator quedan fuera del edge. PRE propuesto
 https://debian-pc.tailb13047.ts.net:10444 y PRO :10443. Publicar nuevos puertos
 en el Caddy existente puede recrear el contenedor e interrumpir brevemente
-los otros sitios. Programar esa intervención con autorización.
+los otros sitios. Programar esa intervención con autorización. Integrar los nuevos puertos en la
+configuración administrada que carga platform-up al arrancar. Un override
+aplicado manualmente no persiste frente a un arranque con Compose base.
 
 ## Primera instalación autorizada
 
@@ -185,7 +188,7 @@ done
 chown root:20000 db_password outbox_encryption_key openai_api_key deepseek_api_key
 chmod 0640 db_password outbox_encryption_key openai_api_key deepseek_api_key
 BOOTSTRAP
-sudo test -e "$app/.env.pre" || sudo install -o root -g root -m 0600 "$app/.env.pre.example" "$app/.env.pre"
+sudo test -e "$app/.env.pre" || sudo install -o root -g 10002 -m 0640 "$app/.env.pre.example" "$app/.env.pre"
 sudoedit "$app/.env.pre"
 # Guardar smtp_password mediante el gestor del operador, root:20000 modo 0640.
 sudo python3 "$app/scripts/update.py" pre "$app/.env.pre"
@@ -195,7 +198,9 @@ compose=(sudo docker compose --env-file "$app/.env.pre" -f "$app/compose.yaml" -
 "${compose[@]}" run --rm --no-deps -it app --spring.main.web-application-type=none --gym.bootstrap=true
 ~~~
 
-Instalar la plantilla .env solo si todavía no existe. Rellenar los dos digest,
+Instalar la plantilla .env solo si todavía no existe. Usar root:10002 y modo
+0640 para que el executor de AppAdministration pueda leerla, igual que Finance.
+Mantener las credenciales en archivos separados. Rellenar los dos digest,
 APP_PUBLIC_URL, usuario y remitente SMTP con la configuración aprobada.
 Para actualizaciones, el catálogo reconoce ambos repositorios. El script
 scripts/deploy.sh realiza actualizaciones por componente. Para una pareja que
@@ -240,7 +245,8 @@ No abrir un servicio restaurado cuyo registro de bajas tenga cobertura incierta.
 ## Activación de la entrega continua
 
 Proteger develop, main y los tags de versión en ambos repositorios antes de
-publicar imágenes. Configurar los environments pre y production con revisores
+publicar imágenes. Configurar GYMTRACKINGAI_PUBLISH=true solo al autorizar
+la publicación desde referencias protegidas. Configurar los environments pre y production con revisores
 obligatorios, límites de referencias, ADMIN_API_URL y SMOKE_URL para cada etapa,
 los secretos OAuth de Tailscale y un token limitado a gymtrackingai:pre o
 gymtrackingai:pro. Activar GYMTRACKINGAI_DEPLOY_PRE=true solo después de autorizar
