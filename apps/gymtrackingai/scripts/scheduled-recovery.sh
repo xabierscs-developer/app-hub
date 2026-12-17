@@ -6,6 +6,26 @@ stage=${1:-}
 operation=${2:-}
 case "$stage" in pre|pro) ;; *) exit 2 ;; esac
 case "$operation" in backup|registry) ;; *) exit 2 ;; esac
+
+metrics_dir=${TEXTFILE_DIR:-/srv/data/platform/textfile}
+metrics="$metrics_dir/gymtrackingai-$stage-$operation.prom"
+labels="env=\"$stage\",operation=\"$operation\""
+record_status() {
+  local result=$1 tmp
+  [[ -d "$metrics_dir" ]] || return 0
+  tmp=$(mktemp "$metrics_dir/.gymtrackingai.XXXXXX")
+  {
+    printf 'gymtrackingai_recovery_last_run_ok{%s} %s\n' "$labels" "$((result == 0))"
+    if (( result == 0 )); then
+      printf 'gymtrackingai_recovery_last_success_timestamp{%s} %s\n' "$labels" "$(date +%s)"
+    elif [[ -r "$metrics" ]]; then
+      grep '^gymtrackingai_recovery_last_success_timestamp{' "$metrics" || true
+    fi
+  } > "$tmp"
+  chmod 0644 "$tmp"
+  mv -f -- "$tmp" "$metrics"
+}
+trap 'record_status "$?"' EXIT
 : "${BACKUP_MOUNT:?Set the external backup mountpoint}"
 : "${SUPPRESSIONS_MOUNT:?Set the independent external suppression mountpoint}"
 : "${BACKUP_ENCRYPTION_RECIPIENT:?Set the verified public GPG fingerprint}"

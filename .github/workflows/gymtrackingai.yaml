@@ -25,13 +25,13 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: xabierscs-developer/mic-gymtrackingai
-          ref: 4f3a9440ccdd9dcd2d444bac76c8a4577be6248e
+          ref: afafeca846cfb86ed101e20655f73cc28dd2e0c6
           path: mic-gymtrackingai
           persist-credentials: false
       - uses: actions/checkout@v7
         with:
           repository: xabierscs-developer/spa-gymtrackingai
-          ref: 8bac121956abcdeb4f932db72d216a1a11f366fc
+          ref: 84554616ef607443ae3af0e4161b43836de19c90
           path: spa-gymtrackingai
           persist-credentials: false
       - uses: actions/setup-java@v6
@@ -103,17 +103,18 @@ jobs:
           name: gymtrackingai-evidence
           path: ${{ runner.temp }}/gym-evidence.md
           retention-days: 14
-  secrets:
+  dependency-and-secret-scan:
     runs-on: ubuntu-24.04
     strategy:
+      fail-fast: false
       matrix:
         include:
           - repository: xabierscs-developer/app-hub
             revision: ${{ github.sha }}
           - repository: xabierscs-developer/mic-gymtrackingai
-            revision: 4f3a9440ccdd9dcd2d444bac76c8a4577be6248e
+            revision: afafeca846cfb86ed101e20655f73cc28dd2e0c6
           - repository: xabierscs-developer/spa-gymtrackingai
-            revision: 8bac121956abcdeb4f932db72d216a1a11f366fc
+            revision: 84554616ef607443ae3af0e4161b43836de19c90
     steps:
       - uses: actions/checkout@v7
         with:
@@ -129,3 +130,12 @@ jobs:
           exit-code: '1'
           format: json
           output: scan-results.json
+      - name: Resumir hallazgos sin incluir coincidencias de secretos
+        if: always()
+        run: |
+          if [ -f scan-results.json ]; then
+            jq -r '
+              [.Results[]? | .Vulnerabilities[]? | [.VulnerabilityID, .PkgName, .InstalledVersion, .FixedVersion, .Severity] | @tsv] | unique[]
+            ' scan-results.json
+            jq -r '[.Results[]? | .Secrets[]?] | "Secret matches: \(. | length)"' scan-results.json
+          fi

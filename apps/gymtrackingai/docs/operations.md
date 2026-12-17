@@ -228,8 +228,10 @@ sudo systemctl show -p Result -p ExecMainStatus gymtrackingai-backup@pre.service
 sudo systemctl enable --now gymtrackingai-backup@pre.timer gymtrackingai-suppressions@pre.timer
 ~~~
 
-Conectar fallos de estas unidades y antigüedad de cada destino al Alertmanager
-existente y simular fallo de entrega. Verificar los checksum y autenticidad
+El script escribe métricas para node-exporter en /srv/data/platform/textfile.
+Instalar y validar [las reglas de ejemplo](gymtrackingai-alerts.example.yml) en
+Prometheus. Comprobar la presencia de ambas métricas para cada entorno activo y
+simular un fallo para confirmar la entrega en Alertmanager. Verificar los checksum y autenticidad
 del almacenamiento en el host de recuperación. La suma lateral detecta daños
 accidentales. Para supresiones, el checkpoint por minuto es una salvaguarda
 operativa. La réplica duradera por evento y su reconciliación siguen pendientes.
