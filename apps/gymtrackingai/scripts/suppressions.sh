@@ -14,6 +14,8 @@ snapshot)
 replay)
   [ -s "$file" ] && [ "$(head -n 1 "$file")" = user_id,requested_at ] || exit 1
   # Treat the manifest strictly as COPY data, never as SQL or shell input.
+  # PostgreSQL dollar quoting must remain literal.
+  # shellcheck disable=SC2016
   psql -X -q -v ON_ERROR_STOP=1 --single-transaction \
     -c 'CREATE TEMP TABLE restored_suppressions (LIKE suppressions INCLUDING ALL)' \
     -c '\copy restored_suppressions FROM STDIN WITH CSV HEADER' \

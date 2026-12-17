@@ -2,6 +2,7 @@
     bind {$TAILSCALE_IP}
     import tls_tailnet
     import security_headers
+    header >Referrer-Policy no-referrer
     import compress
     import tailnet_only
     # Do not log request URIs or recovery tokens.

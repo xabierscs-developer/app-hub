@@ -1,7 +1,7 @@
 # Operación de identidad (0.2.0)
 
 La aplicación completa no está terminada. No activar PRE/PRO para uso real hasta
-completar privacidad, backup/restore y aceptación de las fases restantes.
+validar HTTPS, copias externas, recuperación y aceptación en destino.
 Registro cerrado e IA desactivada por defecto. No hay endpoint HTTP de bootstrap.
 
 ## Primer administrador
@@ -59,7 +59,7 @@ petición HTTP inicial. SMTP se ejecuta después de guardar la operación, con l
 timeouts y máximo tres intentos. El proveedor puede entregar duplicados tras un
 fallo entre envío y confirmación; los enlaces conservan su condición de un solo uso.
 
-Conservar la clave outbox junto al backup cifrado y acceso restringido. No rotarla
+Conservar la clave outbox en custodia separada de la copia y con acceso restringido. No rotarla
 mientras haya mensajes pendientes cifrados con ella; esta versión no implementa
 un keyring para descifrado con varias claves.
 

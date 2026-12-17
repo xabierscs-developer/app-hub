@@ -25,13 +25,20 @@ assert headers['X-Request-Id']
 info = json.loads(body)
 assert set(info) == {'application', 'version', 'implementationStage', 'registrationOpen', 'aiEnabled'}
 assert info['application'] == 'gymtrackingai'
-assert not info['registrationOpen'] and not info['aiEnabled']
+if '--existing' not in sys.argv:
+    assert not info['registrationOpen'] and not info['aiEnabled']
+assert request('/api/v1/me/exports')[0] == 401
 assert request('/api/v1/workouts')[0] == 401
 assert request('/api/v1/workouts', 'POST')[0] == 403
 assert request('/actuator/health')[0] == 404
 assert request('/healthz')[0] == 200
-for route in ('/', '/estado', '/perfil'):
+for route in ('/', '/estado', '/perfil', '/privacidad', '/ia', '/entrenar'):
     status, headers, body = request(route)
     assert status == 200 and 'text/html' in headers['Content-Type']
+    if base.startswith('https://'):
+        assert 'max-age=' in headers['Strict-Transport-Security']
+        assert "frame-ancestors 'none'" in headers['Content-Security-Policy']
+        assert headers['X-Content-Type-Options'] == 'nosniff'
+        assert headers['Referrer-Policy'] == 'no-referrer'
     assert b'id="root"' in body
 print('Smoke OK: API, no-store, closed routes, CSRF, private Actuator, nginx and React.')

@@ -59,8 +59,6 @@ services:
       SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME:-gymtrackingai_pro_session}
       COOKIE_SECURE: 'true'
       APP_PUBLIC_URL: ${APP_PUBLIC_URL:?Define APP_PUBLIC_URL como origen HTTPS}
-      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
-      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_USERNAME: ${SMTP_USERNAME:-}
@@ -70,6 +68,10 @@ services:
     secrets:
       - source: db_password
         target: DB_PASSWORD
+      - source: openai_api_key
+        target: OPENAI_API_KEY
+      - source: deepseek_api_key
+        target: DEEPSEEK_API_KEY
       - source: outbox_encryption_key
         target: OUTBOX_ENCRYPTION_KEY
       - source: smtp_password
@@ -112,3 +114,7 @@ secrets:
     file: ${SECRETS_DIR:-/srv/secrets}/${ENV}/gymtrackingai/outbox_encryption_key
   smtp_password:
     file: ${SECRETS_DIR:-/srv/secrets}/${ENV}/gymtrackingai/smtp_password
+  openai_api_key:
+    file: ${SECRETS_DIR:-/srv/secrets}/${ENV}/gymtrackingai/openai_api_key
+  deepseek_api_key:
+    file: ${SECRETS_DIR:-/srv/secrets}/${ENV}/gymtrackingai/deepseek_api_key

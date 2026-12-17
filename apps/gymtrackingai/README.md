@@ -9,11 +9,18 @@ selecciones y conserva las referencias existentes.
 Aplicación fitness multiusuario en desarrollo, con backend `mic-gymtrackingai`
 y frontend `spa-gymtrackingai`. Este directorio es el punto de entrada transversal.
 
-**Fases 1 a 5 completadas en la rama de trabajo.** Ya se puede planificar y
+**Fases 1 a 8 completadas en la rama de trabajo.** Ya se puede planificar y
 registrar actividad en `/entrenar`, recuperar borradores sin conexión y consultar
-métricas en `/progreso`. Quedan las fases 6 a 9, la integración de las PR y el
+métricas en `/progreso`. Quedan la validación en destino de la fase 9, la integración de las PR y el
 despliegue. Consulta el [plan actualizado](implementation.md#estado-de-implementación)
 y la [matriz de requisitos](docs/requirements-matrix.md).
+
+## Guías
+
+- [Entrenamiento y privacidad](docs/user-guide.md)
+- [Administración](docs/admin-guide.md)
+- [Operación, HTTPS, actualizaciones y recuperación](docs/operations.md)
+- [Evidencias de pruebas](docs/verification.md)
 
 ## Estructura requerida en una máquina limpia
 
@@ -98,19 +105,13 @@ Cuando se superen las fases pendientes:
    infraestructura automáticamente como parte de esta fase.
 
 El primer ADMIN se crea por consola, sin contraseña predeterminada. Preparar
-también smtp_password y outbox_encryption_key con los permisos de secretos
+también smtp_password, openai_api_key, deepseek_api_key y outbox_encryption_key con los permisos de secretos
 indicados en docs/identity-operations.md; APP_PUBLIC_URL debe fijarse al origen
 HTTPS de cada entorno. No se ha configurado SMTP real, publicado imágenes ni
 activado PRE/PRO.
 
-Ramas de los repos nuevos: `main` → `develop` → `feat/...`; PR dirigidas a
-`develop`. La PR de integración inicial está en
-https://github.com/xabierscs-developer/app-hub/pull/6. Los repos nuevos tienen main y develop publicados; las PR de base e identidad
-se dirigen a develop, sin fusionar ni desplegar automáticamente.
+Las PR de seguimiento se dirigen a develop y permanecen sin fusionar.
 
-Documentación: docs/repository-review.md, docs/architecture/decisions.md,
-docs/requirements-matrix.md y docs/verification.md.
-
-PR de backend: https://github.com/xabierscs-developer/mic-gymtrackingai/pull/1
-
-PR de frontend: https://github.com/xabierscs-developer/spa-gymtrackingai/pull/1
+- [MIC #2](https://github.com/xabierscs-developer/mic-gymtrackingai/pull/2)
+- [SPA #2](https://github.com/xabierscs-developer/spa-gymtrackingai/pull/2)
+- [app-hub #13](https://github.com/xabierscs-developer/app-hub/pull/13)

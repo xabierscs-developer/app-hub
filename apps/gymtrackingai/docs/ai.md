@@ -31,7 +31,7 @@ informe debe superar JSON Schema y referirse a claves reales del contexto.
 
 ## Operación ADMIN
 
-1. Configura únicamente en el entorno del MIC OPENAI_API_KEY o DEEPSEEK_API_KEY.
+1. Monta las claves solo en el MIC mediante openai_api_key y deepseek_api_key en PRE y PRO. Se leen como OPENAI_API_KEY y DEEPSEEK_API_KEY. Deja vacío el archivo del proveedor sin configurar.
    Para rotar recrea el contenedor. Restringe el acceso al entorno, a Docker y
    a la salida de Compose. No incluyas valores en incidencias ni registros.
 2. En **Administración → Configuración y consumo de IA** selecciona el modelo.
