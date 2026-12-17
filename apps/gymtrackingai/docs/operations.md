@@ -236,3 +236,16 @@ del almacenamiento en el host de recuperación. La suma lateral detecta daños
 accidentales. Para supresiones, el checkpoint por minuto es una salvaguarda
 operativa. La réplica duradera por evento y su reconciliación siguen pendientes.
 No abrir un servicio restaurado cuyo registro de bajas tenga cobertura incierta.
+
+## Activación de la entrega continua
+
+Proteger develop, main y los tags de versión en ambos repositorios antes de
+publicar imágenes. Configurar los environments pre y production con revisores
+obligatorios, límites de referencias, ADMIN_API_URL y SMOKE_URL para cada etapa,
+los secretos OAuth de Tailscale y un token limitado a gymtrackingai:pre o
+gymtrackingai:pro. Activar GYMTRACKINGAI_DEPLOY_PRE=true solo después de autorizar
+el uso de Actions para PRE. Activar GYMTRACKINGAI_DEPLOY_PRO=true por separado
+después de aceptar PRE y autorizar PRO. El segundo job exige que PRE haya pasado.
+Los dos jobs consumen el mismo digest del componente. Para cambios que requieran
+MIC y SPA simultáneamente, aplicar la pareja de digest aprobada con update.py
+durante la ventana de mantenimiento y validar con smoke.py.
