@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: GymTrackingAI API
-  version: 0.7.0
+  version: 0.8.0
   description: Identidad, sesiones JDBC y administración de cuentas. ADMIN solo recibe
     metadatos, nunca historiales fitness ajenos. El registro depende de configuración
     SMTP y reautenticación; los enlaces se entregan por outbox cifrado.
@@ -1962,6 +1962,53 @@ paths:
         schema:
           type: string
           format: uuid
+  /api/v1/admin/jobs:
+    get:
+      operationId: listJobs
+      summary: ADMIN · Trabajos y correo sin contenido privado
+      parameters:
+      - name: page
+        in: query
+        schema: {type: integer, minimum: 0, maximum: 100000, default: 0}
+      responses:
+        '200':
+          description: Hasta 25 operaciones recientes
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/Job'}
+        default:
+          description: Error de acceso o paginación
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
+  /api/v1/admin/jobs/{id}/retry:
+    post:
+      operationId: retryJob
+      summary: ADMIN · Reintentar un trabajo fallido con reautenticación
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [confirm]
+              properties:
+                confirm: {type: string, enum: [RETRY_JOB]}
+      responses:
+        '204':
+          description: Reencolado
+        default:
+          description: Error de acceso o estado incompatible
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
 components:
   schemas:
     Measurement:
@@ -2561,6 +2608,12 @@ components:
           type: boolean
         automatic:
           type: boolean
+        daily:
+          type: boolean
+          default: false
+        weekly:
+          type: boolean
+          default: false
         physical:
           type: boolean
         composition:
@@ -2600,9 +2653,20 @@ components:
           type: string
       required:
       - kind
+    Job:
+      type: object
+      required: [id, type, status, attempts, scheduled, reason]
+      properties:
+        id: {type: string, format: uuid}
+        type: {type: string}
+        status: {type: string}
+        attempts: {type: integer}
+        scheduled: {type: string}
+        reason: {type: string}
     AiEntry:
       type: object
       properties:
+        provisional: {type: boolean}
         id:
           type: string
         kind:
