@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: GymTrackingAI API
-  version: 0.5.0
+  version: 0.6.0
   description: Identidad, sesiones JDBC y administración de cuentas. ADMIN solo recibe
     metadatos, nunca historiales fitness ajenos. El registro depende de configuración
     SMTP y reautenticación; los enlaces se entregan por outbox cifrado.
@@ -1704,8 +1704,165 @@ paths:
       responses:
         '204': {description: Archivado}
         default: *catalogError
+
+  /api/v1/metrics:
+    get:
+      operationId: readProgress
+      tags: [Progress]
+      summary: Rendimiento, seguimiento y mediciones de mi cuenta (hasta 366 días)
+      parameters:
+      - {name: from, in: query, required: true, schema: {type: string, format: date}}
+      - {name: to, in: query, required: true, schema: {type: string, format: date}}
+      responses:
+        '200':
+          description: Serie diaria, semanas y observaciones privadas
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Progress'}
+        default: *catalogError
+  /api/v1/metrics/{date}/recalculate:
+    post:
+      operationId: recalculateDay
+      tags: [Progress]
+      summary: Aplicar la última revisión del plan a una fecha pasada o actual
+      parameters:
+      - {name: date, in: path, required: true, schema: {type: string, format: date}}
+      responses:
+        '204': {description: Nueva versión}
+        default: *catalogError
+  /api/v1/measurements/{id}:
+    put:
+      parameters:
+      - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      operationId: saveMeasurement
+      tags: [Progress]
+      summary: Guardar mi medición por revisión
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Measurement'}
+      responses:
+        '204': {description: Guardado}
+        default: *catalogError
+    delete:
+      operationId: deleteMeasurement
+      tags: [Progress]
+      summary: Eliminar mi medición por revisión
+      parameters:
+      - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      - {name: revision, in: query, required: true, schema: {type: integer, format: int64}}
+      responses:
+        '204': {description: Eliminado}
+        default: *catalogError
+  /api/v1/recovery/{id}:
+    put:
+      parameters:
+      - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      operationId: saveRecovery
+      tags: [Progress]
+      summary: Guardar mi recuperación y estado diario por revisión
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Recovery'}
+      responses:
+        '204': {description: Guardado}
+        default: *catalogError
+    delete:
+      operationId: deleteRecovery
+      tags: [Progress]
+      summary: Eliminar mi recuperación y estado diario por revisión
+      parameters:
+      - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      - {name: revision, in: query, required: true, schema: {type: integer, format: int64}}
+      responses:
+        '204': {description: Eliminado}
+        default: *catalogError
 components:
   schemas:
+    Measurement:
+      type: object
+      required: [id, date, kind, value, unit, source, revision]
+      properties:
+        id: {type: string, format: uuid}
+        date: {type: string, format: date}
+        kind: {type: string, enum: [WEIGHT, HEIGHT, BODY_FAT]}
+        value: {type: number, minimum: 0.0001}
+        unit: {type: string, enum: [kg, lb, cm, in, percent]}
+        source: {type: string, maxLength: 80}
+        method: {type: string, maxLength: 80, nullable: true}
+        canonical: {type: number, readOnly: true}
+        captured: {type: string, format: date-time, readOnly: true}
+        revision: {type: integer, format: int64, minimum: 0}
+    Recovery:
+      type: object
+      required: [id, date, revision, state]
+      properties:
+        id: {type: string, format: uuid}
+        date: {type: string, format: date}
+        sleep: {type: number, minimum: 0, maximum: 24, nullable: true}
+        fatigue: {type: integer, minimum: 0, maximum: 10, nullable: true}
+        feeling: {type: integer, minimum: 0, maximum: 10, nullable: true}
+        pain: {type: integer, minimum: 0, maximum: 10, nullable: true}
+        notes: {type: string, maxLength: 500, nullable: true}
+        state: {type: string, enum: [AUTO, UNPLANNED_REST, MISSED_CONFIRMED]}
+        revision: {type: integer, format: int64, minimum: 0}
+    Progress:
+      type: object
+      required: [formula, revision, days, weeks, measurements, recovery, records]
+      properties:
+        formula: {type: string}
+        revision: {type: integer, format: int64}
+        days:
+          type: array
+          items: {$ref: '#/components/schemas/Day'}
+        weeks:
+          type: array
+          items:
+            type: object
+            required: [start, count, days, mean]
+            properties:
+              start: {type: string, format: date}
+              count: {type: integer}
+              days: {type: integer}
+              mean: {type: number, nullable: true}
+        measurements:
+          type: array
+          items: {$ref: '#/components/schemas/Measurement'}
+        recovery:
+          type: array
+          items: {$ref: '#/components/schemas/Recovery'}
+        records:
+          type: array
+          items: {$ref: '#/components/schemas/Performance'}
+    Day:
+      type: object
+      required: [date, state, score, targets, retrospective, changed, version, performance]
+      properties:
+        date: {type: string, format: date}
+        state: {type: string, enum: [ACTIVITY, NO_DATA, PLANNED_REST, UNPLANNED_REST, MISSED_CONFIRMED]}
+        score: {type: integer, nullable: true}
+        targets: {type: array, items: {type: string}}
+        retrospective: {type: boolean}
+        changed: {type: boolean}
+        version: {type: integer, format: int64}
+        performance:
+          type: array
+          items: {$ref: '#/components/schemas/Performance'}
+    Performance:
+      type: object
+      required: [date, exercise, name, modality, variant, values, sources]
+      properties:
+        date: {type: string, format: date}
+        exercise: {type: string, format: uuid}
+        name: {type: string}
+        modality: {type: string}
+        variant: {type: string}
+        values: {type: object, additionalProperties: {type: number}}
+        sources: {type: array, items: {type: string}}
+        weight: {type: string, nullable: true}
     Training:
       type: object
       required: [id, accountId, clientMutationId, revision, state, title, date, zone, notes, items]
@@ -1738,7 +1895,8 @@ components:
         schemaVersion: {type: integer, minimum: 1}
         targetSets: {type: integer}
         targetReps: {type: integer}
-        targetSeconds: {type: integer}
+        targetSeconds: {type: integer, minimum: 1}
+        targetMeters: {type: integer, minimum: 1}
         restSeconds: {type: integer}
         notes: {type: string, maxLength: 500}
         equipment: {type: string, maxLength: 80}
@@ -1791,6 +1949,10 @@ components:
         weekStartsOn: {type: integer, minimum: 1, maximum: 7}
         experience: {type: string, maxLength: 32}
         equipment: {type: string, maxLength: 500}
+        age: {type: integer, minimum: 1, maximum: 120, nullable: true}
+        ageDate: {type: string, format: date, nullable: true}
+        activity: {type: string, maxLength: 32, nullable: true}
+        limitations: {type: string, maxLength: 2000, nullable: true}
         weeklyEmail: {type: boolean}
         automaticAnalysis: {type: boolean}
         goals:

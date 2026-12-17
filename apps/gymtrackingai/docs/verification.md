@@ -218,3 +218,19 @@ de cuenta tras expirar la sesión. La prueba de pérdida intercepta el PUT
 después del commit con service worker bloqueado. La prueba sin red usa el
 service worker real. Las comprobaciones se ejecutaron por grupos en bases
 de prueba aisladas por los límites de acceso, sin modificar esos límites.
+
+## Fase 5 y diseño de la SPA
+
+El contrato 0.6.0 se validó con openapi-spec-validator y verify-contracts.py.
+El backend pasó 29 pruebas de Surefire y una de Failsafe, con PostgreSQL real.
+La SPA pasó 12 pruebas de Vitest. Las pruebas de gráficas distinguen un cero
+de un hueco y descartan comparaciones de cardio fuera de los límites.
+
+En Chromium de escritorio y emulación móvil pasaron los 14 casos de estado,
+entrenamiento, PWA y progreso en una base aislada con un único worker.
+progress.spec.ts registra una serie de seis repeticiones con 100 kg.
+Comprueba 120 kg estimados, cumplimiento congelado en 50 al pasar de dos
+a cuatro series previstas y 25 tras recalcular. Comprueba también el cambio
+de fuerza relativa de 1,6 a 2 al corregir 75 kg a 60 kg, la retirada del
+indicador al borrar el peso, recuperación y cambios en marcas tras corregir
+o descartar la sesión. Usar una base nueva para evitar planes del mismo día.
