@@ -56,13 +56,6 @@ PRE_DB="$(val pre libreria db_password 24)"; PRE_ROOT="$(val pre libreria db_roo
 put pre libreria db_password "$PRE_DB"; put pre libreria db_root_password "$PRE_ROOT"
 meta pre libreria .owner "999:10001"; meta pre libreria .mode 0440
 
-for e in pro pre; do
-  put "$e" finance db_password "$(val "$e" finance db_password 24)"; put "$e" finance db_root_password "$(val "$e" finance db_root_password 24)"
-  put "$e" finance admin_password "$(val "$e" finance admin_password 24)"
-  meta "$e" finance .owner "999:10001"; meta "$e" finance .mode 0440
-  meta "$e" finance .owner.admin_password "10001:10001"; meta "$e" finance .mode.admin_password 0400
-done
-
 # platform: ficheros planos en /srv/secrets/platform (directorio especial "_" de secrets-sync) con distinto propietario (.owner.<clave>)
 GRAFANA_PW="$(val platform _ grafana_admin_password 24)"
 put platform _ grafana_admin_password "$GRAFANA_PW"

@@ -24,7 +24,7 @@ Revisalo tras instalar y cada trimestre. Cada punto lleva su comprobacion.
 - [ ] Imagenes fijadas por version/digest; ultimo informe Trivy sin criticos: `ls -t /srv/data/platform/trivy | head -1`
 
 ## Exposicion y TLS
-- [ ] Todo (panel, Grafana, finance, libreria) solo desde tailnet: desde fuera de la tailnet `curl -sk https://<TS_HOSTNAME>` y los puertos 3443/8443/8444/9443/9444 no conectan
+- [ ] Todo (panel, Grafana, libreria) solo desde tailnet: desde fuera de la tailnet `curl -sk https://<TS_HOSTNAME>` y los puertos 3443/9443/9444 no conectan
 - [ ] Cabeceras de seguridad: `curl -sI https://<TS_HOSTNAME>:9443 | grep -Ei 'strict-transport|x-content-type|x-frame'` (desde la tailnet)
 - [ ] Rate limit activo: rafaga de 200 peticiones devuelve 429
 - [ ] Certificados validos > 14 dias (alertas `CertificateExpiringSoon` sin disparar)

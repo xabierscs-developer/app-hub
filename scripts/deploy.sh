@@ -219,8 +219,6 @@ for img in "$@"; do
   case "$repo" in
     */spa-libreriapuntoaparte) var=LIBRERIA_SPA_IMAGE ;;
     */libreria-punto-aparte) var=LIBRERIA_API_IMAGE ;;
-    */spa-finance) var=FINANCE_SPA_IMAGE ;;
-    */mic-finance) var=FINANCE_API_IMAGE ;;
     */mic-appadministration) var=ADMIN_MIC_IMAGE ;;
     */spa-appadministration) var=ADMIN_SPA_IMAGE ;;
     */exec-appadministration) var=ADMIN_EXECUTOR_IMAGE ;;

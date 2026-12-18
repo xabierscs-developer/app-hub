@@ -11,7 +11,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 SHA = 'a' * 40
 DIGEST = 'b' * 64
-IMAGE = f'ghcr.io/xabierscs-developer/spa-finance@sha256:{DIGEST}'
+IMAGE = f'ghcr.io/xabierscs-developer/libreria-punto-aparte@sha256:{DIGEST}'
 
 
 def workflow(name):
@@ -22,7 +22,7 @@ class DeploymentGuard(unittest.TestCase):
     def run_guard(self, **overrides):
         env = dict(os.environ, TARGET_ENV='pre', EVENT_NAME='workflow_dispatch',
                    WORKFLOW_REF='refs/heads/develop', REF_PROTECTED='true',
-                   HUB_REF=SHA, CALLER='xabierscs-developer/spa-finance', RUNNER_LABEL='ubuntu-latest', GIT_SHA=SHA,
+                   HUB_REF=SHA, CALLER='xabierscs-developer/libreria-punto-aparte', RUNNER_LABEL='ubuntu-latest', GIT_SHA=SHA,
                    GIT_REF='refs/heads/feature/dashboard', IMAGES=IMAGE,
                    ADMIN_API_URL='https://admin.invalid', SMOKE_BASE='https://pre.invalid',
                    DEPLOY_TOKEN='test-only', TS_CLIENT_ID='test-only', TS_CLIENT_SECRET='test-only')
@@ -47,8 +47,8 @@ class DeploymentGuard(unittest.TestCase):
                  dict(GIT_REF='refs/heads/main'), dict(GIT_REF='refs/tags/v1.2.3'),
                  dict(GIT_REF='refs/heads/feature/../main'),
                  dict(GIT_REF='refs/heads/feature/x"'), dict(GIT_SHA='develop'),
-                 dict(IMAGES='ghcr.io/xabierscs-developer/spa-finance:develop'),
-                 dict(HUB_REF='feature/scripts'), dict(CALLER='xabierscs-developer/mic-finance'),
+                 dict(IMAGES='ghcr.io/xabierscs-developer/libreria-punto-aparte:develop'),
+                 dict(HUB_REF='feature/scripts'), dict(CALLER='xabierscs-developer/spa-libreriapuntoaparte'),
                  dict(IMAGES=IMAGE+' '+IMAGE), dict(ADMIN_API_URL='http://admin.invalid'),
                  dict(SMOKE_BASE=''), dict(EVENT_NAME='pull_request'),
                  dict(DEPLOY_TOKEN=''), dict(TS_CLIENT_ID=''), dict(TS_CLIENT_SECRET=''),
@@ -62,8 +62,8 @@ class DeploymentGuard(unittest.TestCase):
 
 class SourceResolution(unittest.TestCase):
     def resolve(self, branch='feature/dashboard', ref='refs/heads/develop', protected=True,
-                trusted_sha=SHA, event='workflow_dispatch', repo_id=1495136981, source_protected=True,
-                repo='spa-finance', backend='develop', backend_id=1494161466):
+                trusted_sha=SHA, event='workflow_dispatch', repo_id=1494161466, source_protected=True,
+                repo='libreria-punto-aparte', backend='develop', backend_id=1494161466):
         script = workflow('resolve-source.yaml')['jobs']['resolve']['steps'][0]['with']['script']
         harness = '''
 const config = JSON.parse(process.argv[1]);
@@ -155,25 +155,25 @@ class ReleaseIdentity(unittest.TestCase):
             for run, image in [('100-1', IMAGE), ('100-1', IMAGE), ('101-1', IMAGE),
                                ('100-1', IMAGE.replace(DIGEST, 'c'*64))]:
                 env['DEPLOY_REQUEST_ID'] = run
-                result = subprocess.run(['bash', str(ROOT/'scripts/deploy.sh'), 'finance', 'pre', image],
+                result = subprocess.run(['bash', str(ROOT/'scripts/deploy.sh'), 'libreria', 'pre', image],
                                         env=env, capture_output=True, text=True)
                 self.assertEqual(result.returncode, 0, result.stderr)
             keys = [r[0] for r in requests]
             self.assertEqual(keys[0], keys[1])  # Retry of the same request.
             self.assertNotEqual(keys[0], keys[2])  # Restore in another run.
             self.assertNotEqual(keys[0], keys[3])  # Different image, same commit.
-            self.assertTrue(all(r[1] == '/deployments/finance:pre/releases' for r in requests))
+            self.assertTrue(all(r[1] == '/deployments/libreria:pre/releases' for r in requests))
             self.assertEqual(requests[0][2], {'image': IMAGE, 'gitSha': SHA, 'ref': 'refs/heads/develop',
                                              'runUrl': env['RUN_URL']})
             requests.clear()
             for run in ['100-1', '100-1', '101-1']:
                 env['DEPLOY_REQUEST_ID'] = run
-                result = subprocess.run(['bash', str(ROOT/'scripts/deploy.sh'), 'rollback', 'finance', 'pre'],
+                result = subprocess.run(['bash', str(ROOT/'scripts/deploy.sh'), 'rollback', 'libreria', 'pre'],
                                         env=env, capture_output=True, text=True)
                 self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(requests[0][0], requests[1][0])
             self.assertNotEqual(requests[0][0], requests[2][0])
-            self.assertTrue(all(r[1] == '/deployments/finance:pre/rollback' for r in requests))
+            self.assertTrue(all(r[1] == '/deployments/libreria:pre/rollback' for r in requests))
         finally:
             server.shutdown()
             thread.join()

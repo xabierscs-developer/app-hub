@@ -4,8 +4,6 @@
 #
 #   /srv/data/<env>/libreria/mysql                 999:999     (usuario mysql de la imagen mysql:8.4)
 #   /srv/data/<env>/libreria/backups               10001:10001 (usuario de la API libreria)
-#   /srv/data/<env>/finance/mysql                  999:999     (usuario mysql de la imagen mysql:8.4)
-#   /srv/data/<env>/finance/backups                10001:10001 (usuario de la API finance)
 #   /srv/data/platform/appadministration           10001:10001 (mic: usuarios, auditoria, historial)
 #   /srv/data/platform/executor                    10002:10002 (executor: estado)
 #   /srv/data/platform/prometheus-targets          root, 0755  (file_sd; lo lee Prometheus como 65534)
@@ -39,9 +37,6 @@ for env_name in $ENVS; do
   mk 0750 0:0 "$SRV/data/$env_name/libreria"
   mk 0750 999:999 "$SRV/data/$env_name/libreria/mysql"
   mk 0750 10001:10001 "$SRV/data/$env_name/libreria/backups"
-  mk 0750 0:0 "$SRV/data/$env_name/finance"
-  mk 0750 999:999 "$SRV/data/$env_name/finance/mysql"
-  mk 0750 10001:10001 "$SRV/data/$env_name/finance/backups"
 done
 mk 0750 10001:10001 "$SRV/data/platform/appadministration"
 mk 0750 10002:10002 "$SRV/data/platform/executor"

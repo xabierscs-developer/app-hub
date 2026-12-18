@@ -37,8 +37,6 @@ jobs:
           script: |
             const owner = 'xabierscs-developer';
             const ids = new Map([
-              ['mic-finance', 1495014876], ['spa-finance', 1495136981],
-              ['mic-gymtrackingai', 1497832420], ['spa-gymtrackingai', 1497833071],
               ['libreria-punto-aparte', 1494161466], ['spa-libreriapuntoaparte', 1494209414]
             ]);
             async function resolve(repo, branch) {

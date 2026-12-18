@@ -18,12 +18,12 @@ Runbooks en `docs/runbooks/`.
 ## Supuestos
 
 - Debian 12 o 13, sin GUI, un host, Docker Engine 29 + Compose v2 desde el repo oficial.
-- Tailscale ya es la via de administracion; sshd y Caddy (443, 3443, 8443, 8444, 9443, 9444) solo escuchan en la IP de Tailscale.
+- Tailscale ya es la via de administracion; sshd y Caddy (443, 3443, 9443, 9444) solo escuchan en la IP de Tailscale.
 - No hay exposicion publica: todo el acceso es por la tailnet, con UN nombre MagicDNS (`TS_HOSTNAME`) y UN puerto por app. Los certificados los emite tailscaled (requiere MagicDNS y HTTPS Certificates activos) y Caddy los obtiene por el socket `/var/run/tailscale/tailscaled.sock` montado en el contenedor.
 - Redes externas `edge` y `plat` (las crea `platform-up`). Las apps deben unirse a `edge` para que Caddy y
   Prometheus las alcancen por nombre de contenedor (`edge/app-edge.override.example.yaml`).
 - Nombres de contenedor (proyecto Compose `<proyecto>-<servicio>-1`): panel `appadministration-spa-1:8080` (SPA) y
-  `appadministration-mic-1:8090` (API); libreria el servicio **spa**: `libreria-pro-spa-1:8080`, `libreria-pre-spa-1:8080`; finance servicio **spa**: `finance-pro-spa-1:8080`, `finance-pre-spa-1:8080` (`FINANCE_*_UPSTREAM`).
+  `appadministration-mic-1:8090` (API); libreria el servicio **spa**: `libreria-pro-spa-1:8080`, `libreria-pre-spa-1:8080`.
   Si cambian, ajusta `ADMIN_UPSTREAM`, `ADMIN_API_UPSTREAM`, `LIBRERIA_*_UPSTREAM` en `/etc/platform/platform.env`.
 - El repo de secretos es aparte y privado; nada secreto se versiona aqui.
 
@@ -37,7 +37,7 @@ Runbooks en `docs/runbooks/`.
 - Red `edge` externa en los servicios que Caddy o Prometheus alcanzan (spa de libreria, spa de appadministration, `app` de
   libreria para el scrape). Puertos publicados solo en `127.0.0.1`. Ver advertencia en `host/nftables.conf`.
 - Metricas: libreria `libreria-<env>-app-1:8080/actuator/prometheus`; mic en el puerto de gestion **8092**
-  (`appadministration-mic-1:8092`); finance en su puerto de gestion **8081** (`finance-<env>-app-1:8081`). Plantillas `prometheus-targets.example/` -> `/srv/data/platform/prometheus-targets/app-<id>.yml`
+  (`appadministration-mic-1:8092`). Plantillas `prometheus-targets.example/` -> `/srv/data/platform/prometheus-targets/app-<id>.yml`
   (y `apps/<app>/prometheus-target.example.yml`). PRE no se declara (apagado = `AppTargetDown`).
 - Datos y propietarios: `host/prepare-dirs.sh` (lo llama `bootstrap.sh`).
 

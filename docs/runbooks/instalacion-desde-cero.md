@@ -24,7 +24,7 @@ Comprueba: `docker compose version && tailscale version && systemctl is-active n
 sudo tailscale up --ssh=false --hostname=minipc --advertise-tags=tag:server
 tailscale ip -4            # anota la IP -> TAILSCALE_IP
 ```
-Autoriza el nodo en la consola de Tailscale, desactiva key expiry para el tag del servidor y limita ACLs (`tag:ci` solo a los puertos 443, 8443, 8444, 9443 y 9444).
+Autoriza el nodo en la consola de Tailscale, desactiva key expiry para el tag del servidor y limita ACLs (`tag:ci` solo a los puertos 443, 9443 y 9444).
 
 ## 4. Cerrar SSH y firewall (SIN perder acceso)
 1. Desde OTRO equipo: `ssh <usuario>@<ip-tailscale>` debe funcionar.
@@ -53,7 +53,7 @@ curl -fsS http://127.0.0.1:9090/-/ready ; curl -fsS http://127.0.0.1:3000/api/he
 Caddy necesita el socket de tailscaled (`/var/run/tailscale/tailscaled.sock`) para obtener los certificados: comprueba que existe y que `tailscale cert <TS_HOSTNAME>` funciona.
 
 ## 7. Verificacion final
-- Desde la tailnet abren `https://<TS_HOSTNAME>` (panel), `:3443` (Grafana), `:8443`/`:8444` (finance PRO/PRE) y `:9443`/`:9444` (libreria PRO/PRE).
+- Desde la tailnet abren `https://<TS_HOSTNAME>` (panel), `:3443` (Grafana), y `:9443`/`:9444` (libreria PRO/PRE).
 - Desde fuera de la tailnet no responde nada: la IP publica del router no tiene puertos abiertos (`nmap` externo) y la IP de Tailscale no es alcanzable.
 - `sudo systemctl start platform-backup.service` termina OK y `/srv/data/platform/textfile/backup.prom` existe; en Prometheus `backup_last_success_timestamp`.
 - `sudo systemctl start platform-restore-test.service` termina OK.

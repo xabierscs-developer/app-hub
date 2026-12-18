@@ -30,7 +30,6 @@ docker compose -f platform/monitoring/compose.yaml --env-file /etc/platform/plat
 docker compose -f platform/edge/compose.yaml --env-file /etc/platform/platform.env config -q
 docker run --rm -e TS_HOSTNAME=minipc.tail1234.ts.net -e TAILSCALE_IP=100.64.0.1 \
   -e ADMIN_UPSTREAM=a:1 -e ADMIN_API_UPSTREAM=a:2 -e LIBRERIA_PRO_UPSTREAM=b:1 -e LIBRERIA_PRE_UPSTREAM=c:1 \
-  -e FINANCE_PRO_UPSTREAM=d:1 -e FINANCE_PRE_UPSTREAM=e:1 \
   -v "$PWD/platform/edge:/etc/caddy:ro" \
   app-hub/caddy:2 caddy validate --config /etc/caddy/Caddyfile
 ```
@@ -51,9 +50,8 @@ Comprueba alertas activas, `docker ps --filter health=unhealthy`, `systemctl --f
 Ya no hay dominio propio ni exposicion publica: todo va por la tailnet con `TS_HOSTNAME` y un puerto por app.
 1. En la consola de Tailscale activa MagicDNS y HTTPS Certificates; obten el nombre: `tailscale status --json | jq -r .Self.DNSName` (sin punto final).
 2. `/etc/platform/platform.env`: borra `PUBLIC_DOMAIN`, `INTERNAL_DOMAIN` y `ACME_EMAIL`; anade `TS_HOSTNAME=<nombre>`; actualiza `GRAFANA_ROOT_URL=https://<TS_HOSTNAME>:3443`.
-3. Apps ya desplegadas (`.env.pro` / `.env.pre`): `ADMIN_ORIGIN=https://<TS_HOSTNAME>`; `FINANCE_ORIGIN=https://<TS_HOSTNAME>:8443` (PRO) / `:8444` (PRE); `PAPELERIA_ALLOWED_HOSTS=<TS_HOSTNAME>:9443` (PRO) / `:9444` (PRE). Recrea esas apps.
+3. Apps ya desplegadas (`.env.pro` / `.env.pre`): `ADMIN_ORIGIN=https://<TS_HOSTNAME>`; `PAPELERIA_ALLOWED_HOSTS=<TS_HOSTNAME>:9443` (PRO) / `:9444` (PRE). Recrea esas apps.
 4. Variables y secretos de CI: `ADMIN_API_URL` y `SMOKE_URL` (ver `docs/cicd.md`).
 5. Para el contenedor viejo: `docker compose -f platform/edge/compose.yaml --profile tunnel down --remove-orphans` (con el compose anterior) y construye la imagen nueva (`build --pull`, `up -d`); se llama `app-hub/caddy:2` (borra `app-hub/caddy-cf:2`).
 6. Borra los secretos `cloudflare_api_token` y `cloudflared_tunnel_token` del repo `app-hub-secrets` y de `/srv/secrets/platform`.
 7. En Cloudflare: elimina el tunnel, los registros DNS `*.int.<dominio>` y `libreria.<dominio>`, y revoca el token de API. La libreria deja de ser publica.
-8. Los navegadores deben abrir las URLs nuevas; finance PRE usa la cookie `finance_pre_session`.
