@@ -49,14 +49,14 @@ Valida: `ENV=pro <APP>_IMAGE=x/y@sha256:<64 ceros> docker compose -f compose.yam
 3. Copia `dependabot.yml` y `CODEOWNERS` a `.github/`.
 4. Configura ramas, entornos, secretos y variables según [Configuración de PRE por rama](manual-pre.md#configuración-manual-obligatoria-en-github).
 5. Crea los directorios/secretos en el servidor (`/srv/data/<env>/<id>`, `/srv/secrets/<env>/<id>`), con los propietarios que pida el compose (p. ej. MySQL `999:999`).
-6. Añade el sitio en `platform/edge/sites/` (Caddy) apuntando a `<proyecto>-<servicio>-1:<puerto>` en la red `edge`. Cada app tiene su propio puerto: declara `{$TS_HOSTNAME}:<puerto>` con `bind {$TAILSCALE_IP}` e `import tls_tailnet`, y publica ese puerto en `platform/edge/compose.yaml` (`${TAILSCALE_IP}:<puerto>:<puerto>`). Puertos usados: 443, 3443, 8443, 8444, 9443, 9444.
+6. Añade el sitio en `platform/edge/sites/` (Caddy) apuntando a `<proyecto>-<servicio>-1:<puerto>` en la red `edge`. Cada app tiene su propio puerto: declara `{$TS_HOSTNAME}:<puerto>` con `bind {$TAILSCALE_IP}` e `import tls_tailnet`, y publica ese puerto en `platform/edge/compose.yaml` (`${TAILSCALE_IP}:<puerto>:<puerto>`). Puertos usados: 443, 3443, 9443, 9444.
 7. Crea los tokens CI (`release:pre`, `release:pro`) para el nuevo `deploymentIds`.
 
 ## 4. Primer despliegue
 Una vez instalado el workflow en `develop`, protege esa rama y la rama de prueba. En Actions, ejecuta `ci-cd` desde `develop` con `source-ref=feature/<rama>`. Verifica en el panel y con `SMOKE_URL` que PRE está sirviendo el SHA esperado. Un push a `develop` conserva el despliegue automático de PRE. Un merge a `main` vuelve a probar PRE antes de pedir la aprobación de `production`.
 
 ## Varios componentes (SPA + API)
-Declara una entrada `images[]` por repo/variable. Cada repo usa `app: <id>` y envía solo su imagen; el executor cambia únicamente su variable. Ejemplos: `libreria` y `finance` (api + spa; `finance` es solo tailnet, ver `apps/finance/README.md`).
+Declara una entrada `images[]` por repo/variable. Cada repo usa `app: <id>` y envía solo su imagen; el executor cambia únicamente su variable. Ejemplo: `libreria` (api + spa).
 
 ## Plataforma propia
 Si la app es la propia plataforma de administración, marca `selfManaged: true` (ver `docs/cicd.md`). El `exec-appadministration` tiene plantilla de workflow en `docs/templates/ci-cd-exec-appadministration.yaml` hasta que exista el repo.

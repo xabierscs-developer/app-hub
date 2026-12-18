@@ -8,8 +8,6 @@ SERVICE ?=
 # Variables ficticias solo para validar la sintaxis de Compose
 DUMMY_DIGEST := sha256:0000000000000000000000000000000000000000000000000000000000000000
 VALIDATE_ENV  = LIBRERIA_API_IMAGE=ghcr.io/x/api@$(DUMMY_DIGEST) LIBRERIA_SPA_IMAGE=ghcr.io/x/spa@$(DUMMY_DIGEST) \
-  FINANCE_API_IMAGE=ghcr.io/x/fapi@$(DUMMY_DIGEST) FINANCE_SPA_IMAGE=ghcr.io/x/fspa@$(DUMMY_DIGEST) \
-  FINANCE_ORIGIN=https://finance.example.com FINANCE_ADMIN_EMAIL=admin@example.com \
   ADMIN_MIC_IMAGE=ghcr.io/x/mic@$(DUMMY_DIGEST) ADMIN_SPA_IMAGE=ghcr.io/x/aspa@$(DUMMY_DIGEST) \
   ADMIN_EXECUTOR_IMAGE=ghcr.io/x/exec@$(DUMMY_DIGEST) APPHUB_HOST_PATH=/srv/platform \
   ADMIN_ORIGIN=https://admin.example.com DOCKER_GID=999
@@ -29,8 +27,6 @@ validate-compose: ## docker compose config en PRO y PRE (Python 3 y PyYAML)
 	python3 scripts/validate-compose.py
 	$(VALIDATE_ENV) ENV=pro docker compose -f apps/libreria-punto-aparte/compose.yaml config --quiet
 	$(VALIDATE_ENV) ENV=pre docker compose -f apps/libreria-punto-aparte/compose.yaml -f apps/libreria-punto-aparte/compose.pre.yaml config --quiet
-	$(VALIDATE_ENV) ENV=pro docker compose -f apps/finance/compose.yaml config --quiet
-	$(VALIDATE_ENV) ENV=pre docker compose -f apps/finance/compose.yaml -f apps/finance/compose.pre.yaml config --quiet
 	$(VALIDATE_ENV) docker compose -f apps/appadministration/compose.yaml config --quiet
 
 validate-catalog: ## app.yaml contra apps/app.schema.json

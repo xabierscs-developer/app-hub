@@ -26,7 +26,6 @@ URLs desde Windows (`*.localtest.me` resuelve a `127.0.0.1` por DNS publico; no 
 |---|---|
 | `https://lab.localtest.me:7443/` | Panel (admin / `panel_admin_password`; en un servidor real es el 443) |
 | `https://lab.localtest.me:3443/` | Grafana (admin / `grafana_password`) |
-| `https://lab.localtest.me:8443/` / `:8444` | Finance PRO / PRE |
 | `https://lab.localtest.me:9443/` / `:9444` | Libreria PRO / PRE (503 "PRE apagado" si esta apagado) |
 | `http://127.0.0.1:9090` / `:9093` / `:3000` | Prometheus / Alertmanager / Grafana (diagnostico, solo loopback) |
 | `ssh lab-server` | `<usuario>@127.0.0.1:2222` con `~/.ssh/id_ed25519_lab` |

@@ -45,7 +45,7 @@ flowchart LR
 | `scripts/deploy.sh` | Mismo despliegue desde terminal (emergencia). `deploy.sh rollback <app> <env>` |
 | `scripts/smoke-test.sh`, `scripts/wait-healthy.sh` | Comprobaciones HTTP / salud |
 
-Cada repo de aplicación tiene `.github/workflows/ci-cd.yaml` que llama a los reutilizables de app-hub. Finance y Librería fijan el commit revisado por SHA; AppAdministration mantiene sus referencias actuales `@develop`. Para actualizar los consumidores, cambiar el SHA mediante PR. Las acciones de terceros usan etiqueta de versión mayor; para endurecer más, fíjalas por SHA de commit (Dependabot `github-actions` mantiene ambos formatos).
+Cada repo de aplicación tiene `.github/workflows/ci-cd.yaml` que llama a los reutilizables de app-hub. Librería fijan el commit revisado por SHA; AppAdministration mantiene sus referencias actuales `@develop`. Para actualizar los consumidores, cambiar el SHA mediante PR. Las acciones de terceros usan etiqueta de versión mayor; para endurecer más, fíjalas por SHA de commit (Dependabot `github-actions` mantiene ambos formatos).
 
 ### Componentes de una misma app
 `spa-libreriapuntoaparte` y `libreria-punto-aparte` despliegan sus imágenes a la **misma** app `libreria`. Cada llamada envía solo su imagen: `POST /deployments/libreria:pre/releases {"image":"ghcr.io/…/spa-libreriapuntoaparte@sha256:…"}`; el executor la asigna a la variable correcta comparando el `repo` con `images[]` de `apps/libreria-punto-aparte/app.yaml` y solo cambia esa variable. Las operaciones concurrentes de dos repos reciben `409`; `deploy.sh` reintenta (30 × 10 s).
@@ -62,7 +62,7 @@ El contrato exige formato UUID. `deploy.sh` deriva la clave de SHA, entorno, ima
 | `DEPLOY_TOKEN_PRO` | secreto | entorno `production` | token CI con scope `release:pro` |
 | `HUB_READ_TOKEN` | secreto, opcional | repo | solo si app-hub es privado y el `GITHUB_TOKEN` no lo puede leer (PAT fine-grained, `contents:read` sobre app-hub) |
 | `ADMIN_API_URL` | variable | entorno | `https://<TS_HOSTNAME>/api/administration/v1` (p. ej. `https://minipc.tail1234.ts.net/api/administration/v1`) |
-| `SMOKE_URL` | variable | entorno | URL base del despliegue, host MagicDNS + puerto de la app: finance pre `https://<TS_HOSTNAME>:8444`, pro `https://<TS_HOSTNAME>:8443`; libreria pre `https://<TS_HOSTNAME>:9444`, pro `https://<TS_HOSTNAME>:9443` |
+| `SMOKE_URL` | variable | entorno | URL base del despliegue, host MagicDNS + puerto de la app: libreria pre `https://<TS_HOSTNAME>:9444`, pro `https://<TS_HOSTNAME>:9443` |
 | `SMOKE_PATHS` | variable, opcional | entorno | rutas separadas por espacios (defecto `/`) |
 
 Los secretos de PRO viven **solo** en el entorno `production`: un job de `pre` o de un PR no puede leerlos.
@@ -75,11 +75,11 @@ Los secretos de PRO viven **solo** en el entorno `production`: un job de `pre` o
    {
      "tagOwners": { "tag:ci": ["autogroup:admin"], "tag:server": ["autogroup:admin"] },
      "acls": [
-       { "action": "accept", "src": ["tag:ci"], "dst": ["tag:server:443,8443,8444,9443,9444"] }
+       { "action": "accept", "src": ["tag:ci"], "dst": ["tag:server:443,9443,9444"] }
      ]
    }
    ```
-   `tag:ci` solo llega a los puertos 443 (API admin) y 8443/8444/9443/9444 (smoke test) del servidor (Caddy → admin). Nada de SSH.
+   `tag:ci` solo llega a los puertos 443 (API admin) y 9443/9444 (smoke test) del servidor (Caddy → admin). Nada de SSH.
 2. Settings → OAuth clients → *Generate*: scope **Keys → Auth keys: write**, tag `tag:ci`. Copia ID y secreto a los secretos `TS_OAUTH_CLIENT_ID` / `TS_OAUTH_SECRET` de cada environment; no dejarlos a nivel de repositorio.
 3. El nodo de la acción es **efímero** (desaparece al acabar el job).
 
@@ -88,7 +88,7 @@ Con sesión de admin del panel (`POST /ci-tokens`, el secreto se muestra una sol
 ```json
 { "name": "github-actions-libreria-pre", "scopes": ["release:pre"], "expiresAt": "2027-06-01T00:00:00Z", "deploymentIds": ["libreria:pre"] }
 ```
-Crea **dos tokens separados**: uno `release:pre` limitado a `finance:pre` o `libreria:pre` y otro `release:pro` limitado a `libreria:pro` / `finance:pro` / `appadministration:pro`. Rota antes de `expiresAt`; revoca con `DELETE /ci-tokens/{id}`.
+Crea **dos tokens separados**: uno `release:pre` limitado a `libreria:pre` y otro `release:pro` limitado a `libreria:pro` / `appadministration:pro`. Rota antes de `expiresAt`; revoca con `DELETE /ci-tokens/{id}`.
 
 ### 3. GitHub Environments (en cada repo de aplicación)
 Settings → Environments:

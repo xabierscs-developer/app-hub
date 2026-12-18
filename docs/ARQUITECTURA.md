@@ -1,6 +1,6 @@
 # Plataforma privada sobre Debian: arquitectura
 
-Punto de partida real: `app-hub` (contratos y Compose), `mic-appadministration` (Java 21 / Spring Boot), `spa-appadministration` (React), `libreria-punto-aparte` (backend + SPA + MySQL 8.4), `mic-finance` + `spa-finance` (finanzas personales, solo tailnet), Tailscale Serve para el acceso. El diseño evoluciona eso; no lo reemplaza.
+Punto de partida real: `app-hub` (contratos y Compose), `mic-appadministration` (Java 21 / Spring Boot), `spa-appadministration` (React), `libreria-punto-aparte` (backend + SPA + MySQL 8.4), Tailscale Serve para el acceso. El diseño evoluciona eso; no lo reemplaza.
 
 ## 0. Principios
 
@@ -88,7 +88,7 @@ flowchart TB
 
 Alternativas proxy: Traefik (autodescubrimiento por labels de Docker; útil si el panel crea apps dinámicamente, pero necesita acceso al socket → mayor riesgo; Caddy + ficheros generados por tu executor es más seguro), Nginx (más manual), NPM (GUI, poco auditable).
 
-Nombres y puertos: un solo nombre MagicDNS (`TS_HOSTNAME`) y UN PUERTO POR APP, publicados solo en la IP de Tailscale: 443 panel, 3443 Grafana, 8443/8444 finance PRO/PRE, 9443/9444 libreria PRO/PRE. Ya no hay exposicion publica (se eliminaron el tunel y el DNS externos).
+Nombres y puertos: un solo nombre MagicDNS (`TS_HOSTNAME`) y UN PUERTO POR APP, publicados solo en la IP de Tailscale: 443 panel, 3443 Grafana, 9443/9444 libreria PRO/PRE. Ya no hay exposicion publica (se eliminaron el tunel y el DNS externos).
 
 ### 2.3 Equivalencias AWS
 
@@ -332,7 +332,7 @@ jobs:
       - run: ./scripts/deploy.sh pro "${{ needs.image.outputs.digest }}"   # despliega, espera health, rollback si falla
 ```
 
-Ajustes: `deploy-pro` usa un token **distinto** y con permiso solo de `release` en PRO; el ACL de Tailscale limita `tag:ci` a los puertos 443, 8443, 8444, 9443 y 9444.
+Ajustes: `deploy-pro` usa un token **distinto** y con permiso solo de `release` en PRO; el ACL de Tailscale limita `tag:ci` a los puertos 443, 9443 y 9444.
 
 ### 6.3 Self-hosted runner: cómo hacerlo sin comprometer PRO
 
@@ -611,7 +611,6 @@ Debian real. **Nada de lo siguiente se ha probado todavía en un Debian físico/
 | Catálogo y esquema | `apps/*/app.yaml`, `apps/app.schema.json`, `scripts/validate-catalog.py` | Validado (2 apps) |
 | Panel: spa + mic + executor | `apps/appadministration/compose.yaml`, `README.md` | `docker compose config` OK; healthchecks y secretos alineados con los repos mic/executor/spa (leídos, no arrancados) |
 | Librería (api + spa + MySQL) | `apps/libreria-punto-aparte/compose*.yaml` | `config` OK PRO y PRE (`cgroup_parent: pre.slice`, red `edge`, etiquetas) |
-| Finance (api + spa + MySQL, solo tailnet) | `apps/finance/compose*.yaml`, `platform/edge/sites/finance-*.caddy` | `config` OK PRO y PRE; no arrancado (imagenes pendientes) |
 | Plantillas de targets Prometheus | `platform/monitoring/prometheus-targets.example/`, `apps/*/prometheus-target.example.yml` | YAML válido; no scrapeado |
 | Caddy (edge) | `platform/edge/` (`Caddyfile`, `sites/*.caddy`, `compose.yaml`) | `caddy validate` OK con la imagen xcaddy (`rate_limit`, `get_certificate tailscale`; sin tailscaled no se prueba la emision); SSE sin buffering ni compresión configurado, no probado en vivo |
 | Monitorización | `platform/monitoring/` | `promtool check rules` y `amtool check-config` OK; `compose config` OK |

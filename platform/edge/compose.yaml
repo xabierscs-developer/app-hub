@@ -25,14 +25,10 @@ services:
       ADMIN_API_UPSTREAM: ${ADMIN_API_UPSTREAM:-appadministration-mic-1:8090}
       LIBRERIA_PRO_UPSTREAM: ${LIBRERIA_PRO_UPSTREAM:-libreria-pro-spa-1:8080}
       LIBRERIA_PRE_UPSTREAM: ${LIBRERIA_PRE_UPSTREAM:-libreria-pre-spa-1:8080}
-      FINANCE_PRO_UPSTREAM: ${FINANCE_PRO_UPSTREAM:-finance-pro-spa-1:8080}
-      FINANCE_PRE_UPSTREAM: ${FINANCE_PRE_UPSTREAM:-finance-pre-spa-1:8080}
     ports:
-      # Un puerto por app, solo en la IP de Tailscale: 443 admin, 3443 Grafana, 8443/8444 finance PRO/PRE, 9443/9444 libreria PRO/PRE
+      # Un puerto por app, solo en la IP de Tailscale: 443 admin, 3443 Grafana, 9443/9444 libreria PRO/PRE
       - '${TAILSCALE_IP}:443:443/tcp'
       - '${TAILSCALE_IP}:3443:3443/tcp'
-      - '${TAILSCALE_IP}:8443:8443/tcp'
-      - '${TAILSCALE_IP}:8444:8444/tcp'
       - '${TAILSCALE_IP}:9443:9443/tcp'
       - '${TAILSCALE_IP}:9444:9444/tcp'
     volumes:

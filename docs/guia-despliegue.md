@@ -1,6 +1,6 @@
 # Guía de despliegue de la plataforma y todas las apps
 
-De un equipo sin nada a la plataforma, el panel de administración, la librería y finance funcionando.
+De un equipo sin nada a la plataforma, el panel de administración y la librería funcionando.
 Complementa los runbooks de `docs/runbooks/` y los README de cada app; si algo difiere, mandan esos documentos.
 
 > Esta guía se ha elaborado a partir de la documentación y los ficheros del repositorio. Los comandos no se han
@@ -14,14 +14,13 @@ Complementa los runbooks de `docs/runbooks/` y los README de cada app; si algo d
 3. [Panel de administración](#3-panel-de-administración)
 4. [Tokens CI y GitHub](#4-tokens-ci-y-github)
 5. [Librería](#5-librería)
-6. [Finance](#6-finance)
-7. [Primer despliegue y verificación](#7-primer-despliegue-y-verificación)
-8. [Problemas frecuentes](#8-problemas-frecuentes)
-9. [Probar ramas sin integrarlas](#9-probar-ramas-sin-integrarlas-en-develop)
+6. [Primer despliegue y verificación](#6-primer-despliegue-y-verificación)
+7. [Problemas frecuentes](#7-problemas-frecuentes)
+8. [Probar ramas sin integrarlas](#8-probar-ramas-sin-integrarlas-en-develop)
 
 ## Orden recomendado
 
-`Debian (1)` → `Plataforma (2)` → `Panel (3)` → `Tokens y GitHub (4)` → `Librería (5)` → `Finance (6)` → `Despliegue (7)`.
+`Debian (1)` → `Plataforma (2)` → `Panel (3)` → `Tokens y GitHub (4)` → `Librería (5)` → `Despliegue (6)`.
 Los tokens CI solo se pueden crear cuando el panel ya funciona; por eso GitHub va después.
 
 ## 0. Valores que necesitas antes de empezar
@@ -150,7 +149,7 @@ En la consola de Tailscale: autoriza el nodo, desactiva la caducidad de clave de
 
 ```json
 { "tagOwners": { "tag:ci": ["autogroup:admin"], "tag:server": ["autogroup:admin"] },
-  "acls": [ { "action": "accept", "src": ["tag:ci"], "dst": ["tag:server:443,8443,8444,9443,9444"] } ] }
+  "acls": [ { "action": "accept", "src": ["tag:ci"], "dst": ["tag:server:443,9443,9444"] } ] }
 ```
 
 En *Settings → OAuth clients* crea uno con el permiso **Keys → Auth keys: write** y el tag `tag:ci`. Guarda su ID y
@@ -186,14 +185,11 @@ URLs y puertos (Caddy escucha en la IP de Tailscale):
 |---|---|---|
 | Panel de administración (+ `/api`) | `https://<TS_HOSTNAME>` (443) | `ADMIN_ORIGIN=https://<TS_HOSTNAME>` |
 | Grafana | `https://<TS_HOSTNAME>:3443` | `GRAFANA_ROOT_URL=https://<TS_HOSTNAME>:3443` |
-| Finance PRO | `https://<TS_HOSTNAME>:8443` | `FINANCE_ORIGIN=https://<TS_HOSTNAME>:8443` |
-| Finance PRE | `https://<TS_HOSTNAME>:8444` | `FINANCE_ORIGIN=https://<TS_HOSTNAME>:8444` |
 | Librería PRO | `https://<TS_HOSTNAME>:9443` | `PAPELERIA_ALLOWED_HOSTS=<TS_HOSTNAME>:9443` |
 | Librería PRE | `https://<TS_HOSTNAME>:9444` | `PAPELERIA_ALLOWED_HOSTS=<TS_HOSTNAME>:9444` |
 
 > **Cookies.** Las cookies del navegador no aislan por puerto, y PRO y PRE comparten host. Cada app usa un nombre de
-> cookie distinto en PRE: finance con `FINANCE_COOKIE_NAME` (`finance_session` en PRO, `finance_pre_session` forzado en
-> PRE) y la librería con `PAPELERIA_OPERATOR_COOKIE` (`papeleria_operator` en PRO, `papeleria_operator_pre` forzado en
+> cookie distinto en PRE: la librería con `PAPELERIA_OPERATOR_COOKIE` (`papeleria_operator` en PRO, `papeleria_operator_pre` forzado en
 > PRE). Requiere la versión de la librería que incluye esa variable; con una imagen anterior se ignora y PRO/PRE
 > vuelven a compartir cookie (solo habría que volver a indicar el operario al cambiar de entorno).
 
@@ -216,7 +212,7 @@ GRAFANA_ROOT_URL=https://<TS_HOSTNAME>:3443
 PRO_APPS="appadministration:appadministration"
 ```
 
-Deja `PRO_APPS` solo con el panel por ahora (ver el aviso de §7). Los upstreams (`ADMIN_*`, `LIBRERIA_*`, `FINANCE_*`)
+Deja `PRO_APPS` solo con el panel por ahora (ver el aviso de §6). Los upstreams (`ADMIN_*`, `LIBRERIA_*`)
 no se tocan. Después:
 
 ```bash
@@ -337,12 +333,12 @@ En el panel, *Tokens CI* (el secreto solo se muestra una vez). Crea dos por app:
 { "name": "github-actions-<app>-pro", "scopes": ["release:pro"], "expiresAt": "2027-06-01T00:00:00Z", "deploymentIds": ["<app>:pro"] }
 ```
 
-`<app>` es `libreria` y `finance`. El panel solo tiene PRO: un token `release:pro` con `appadministration:pro`.
+`<app>` es `libreria`. El panel solo tiene PRO: un token `release:pro` con `appadministration:pro`.
 Rota antes de `expiresAt` y revoca desde el panel.
 
 ### 4.2 Secretos, variables y entornos en GitHub
 
-Repos implicados: `mic-finance`, `spa-finance`, `libreria-punto-aparte`, `spa-libreriapuntoaparte`,
+Repos implicados: `libreria-punto-aparte`, `spa-libreriapuntoaparte`,
 `mic-appadministration`, `spa-appadministration` y `exec-appadministration`.
 
 Crea y protege primero los entornos en Settings → Environments según la [lista de configuración](manual-pre.md#configuración-manual-obligatoria-en-github). Conserva los revisores de production. Para AppAdministration configura únicamente production. No guardes credenciales de despliegue en el repositorio.
@@ -350,10 +346,10 @@ Crea y protege primero los entornos en Settings → Environments según la [list
 Ejemplo para configurar un entorno PRE ya protegido. Los secretos se introducen cuando los solicite gh.
 
 ```bash
-repo=xabierscs-developer/spa-finance
+repo=xabierscs-developer/spa-libreriapuntoaparte
 gh variable set ADMIN_API_URL -R "$repo" --env pre --body "https://<TS_HOSTNAME>/api/administration/v1"
-gh variable set SMOKE_URL -R "$repo" --env pre --body "https://<TS_HOSTNAME>:8444"
-gh variable set SMOKE_PATHS -R "$repo" --env pre --body "/ /healthz"
+gh variable set SMOKE_URL -R "$repo" --env pre --body "https://<TS_HOSTNAME>:9444"
+gh variable set SMOKE_PATHS -R "$repo" --env pre --body "/"
 gh secret set TS_OAUTH_CLIENT_ID -R "$repo" --env pre
 gh secret set TS_OAUTH_SECRET -R "$repo" --env pre
 gh secret set DEPLOY_TOKEN_PRE -R "$repo" --env pre
@@ -374,38 +370,18 @@ sudo cp prometheus-target.example.yml /srv/data/platform/prometheus-targets/app-
 
 Si la librería ya funciona en tu servidor con otras variables, no cambies sus `.env`.
 
-## 6. Finance
+## 6. Primer despliegue y verificación
 
-Secretos: `{pro,pre}/finance/{db_password,db_root_password,admin_password}.sops.yaml`, con valores distintos en PRO y PRE.
-`.owner` = `999:10001`, `.mode` = `0440`; para `admin_password`: `.owner.admin_password` = `10001:10001`,
-`.mode.admin_password` = `0400`.
-
-```bash
-sudo /srv/platform/platform/secrets/secrets-sync.sh --src /root/app-hub-secrets
-sudo ls -l /srv/secrets/{pro,pre}/finance                       # 3 ficheros por entorno
-
-cd /srv/platform/apps/finance
-sudo cp .env.pro.example .env.pro && sudo cp .env.pre.example .env.pre
-sudoedit .env.pro     # FINANCE_ORIGIN=https://<TS_HOSTNAME>:8443       FINANCE_ADMIN_EMAIL=<email>
-sudoedit .env.pre     # FINANCE_ORIGIN=https://<TS_HOSTNAME>:8444   FINANCE_ADMIN_EMAIL=<email>
-sudo cp prometheus-target.example.yml /srv/data/platform/prometheus-targets/app-finance.yml
-```
-
-`FINANCE_SEED_DEMO` es `true` solo en PRE (lo fuerza `compose.pre.yaml`) y `false` en PRO. No cargues datos demo en PRO.
-Puertos publicados en loopback: 8083 (PRO) y 8084 (PRE).
-
-## 7. Primer despliegue y verificación
-
-> **Aviso.** No añadas `libreria-punto-aparte:libreria-pro` ni `finance:finance-pro` a `PRO_APPS` hasta que su primer
+> **Aviso.** No añadas `libreria-punto-aparte:libreria-pro` a `PRO_APPS` hasta que su primer
 > release de PRO haya escrito las imágenes en `.env.pro`. Las variables de imagen son obligatorias en el Compose y
 > `platform` fallaría al arrancar. Primero despliega y después añádelas para que arranquen con el sistema.
 
 Despliegue: push a `develop` publica la imagen y despliega a PRE; merge a `main`, aprobación manual y despliegue a PRO.
 
 ```bash
-gh workflow run ci-cd.yaml -R xabierscs-developer/mic-finance --ref develop -f source-ref=develop
+gh workflow run ci-cd.yaml -R xabierscs-developer/libreria-punto-aparte --ref develop -f source-ref=develop
 # Espera el resultado de la API antes de iniciar la SPA.
-gh workflow run ci-cd.yaml -R xabierscs-developer/spa-finance --ref develop -f source-ref=develop
+gh workflow run ci-cd.yaml -R xabierscs-developer/spa-libreriapuntoaparte --ref develop -f source-ref=develop -f backend-ref=develop
 ```
 
 Para coordinar API y SPA espera el smoke de la primera antes de iniciar la segunda. Si coinciden operaciones el servidor responde con HTTP 409 y el script reintenta.
@@ -414,16 +390,16 @@ Tras el primer PRO de cada app:
 
 ```bash
 sudoedit /etc/platform/platform.env
-#  PRO_APPS="appadministration:appadministration libreria-punto-aparte:libreria-pro finance:finance-pro"
+#  PRO_APPS="appadministration:appadministration libreria-punto-aparte:libreria-pro"
 sudo systemctl restart platform
 ```
 
 Verificación:
 
 ```bash
-curl -fsS https://<TS_HOSTNAME>:8444/healthz
-docker ps --filter name=finance-pre
-docker logs finance-pre-app-1 --tail 50
+curl -fsS https://<TS_HOSTNAME>:9444/
+docker ps --filter name=libreria-pre
+docker logs libreria-pre-spa-1 --tail 50
 sudo systemctl start platform-backup.service
 sudo systemctl start platform-restore-test.service
 sudo reboot                           # al volver: plataforma y PRO arriba, PRE apagado
@@ -431,11 +407,10 @@ systemctl list-timers | grep -E 'backup|trivy|prune'
 ```
 
 Desde fuera de la tailnet (p. ej. con Tailscale parado en el portátil) ninguna de las URLs de la secc. 2.4 debe responder:
-no hay exposición pública. El firewall (`nftables.conf`) no necesita cambios para los puertos 3443, 8443, 8444, 9443 y
+no hay exposición pública. El firewall (`nftables.conf`) no necesita cambios para los puertos 3443, 9443 y
 9444: acepta todo lo que entra por `tailscale0` y descarta lo DNATeado de otras interfaces; Docker publica solo en
 `TAILSCALE_IP`.
 
-Finance PRE trae datos de demostración: entra con `FINANCE_ADMIN_EMAIL` y la contraseña de `pre/finance/admin_password`.
 
 ### Primera comprobación en el Debian: certificados de Tailscale
 
@@ -450,16 +425,14 @@ Si Caddy no consigue el certificado (`permission denied` o similar sobre `tailsc
 `sudo tailscale set --operator=root` y reinicia el edge (`docker restart edge-caddy-1`). Confirma también que
 **HTTPS Certificates** está activo en la consola de Tailscale (§2.4).
 
-## 8. Problemas frecuentes
+## 7. Problemas frecuentes
 
 | Síntoma | Causa probable |
 |---|---|
 | El CI falla en `deploy-*` | Falta un secreto o variable, o el token no incluye `<app>:<env>` en `deploymentIds` |
-| `unknown app` o catálogo sin `finance` | El clon de `/srv/platform` no está en `develop` actualizado (`git pull`) |
 | No baja la imagen | Paquete GHCR privado sin `docker login` ni `ghcr_readonly`, o paquete no vinculado al repo |
-| `app` de finance en `unhealthy` | Su healthcheck usa `curl`: comprueba que la imagen de `mic-finance` lo incluya |
 | La web no carga | `TS_HOSTNAME` incorrecto, MagicDNS/HTTPS Certificates desactivados, socket de tailscaled no montado, upstreams de Caddy en `platform.env` o logs del contenedor `spa` |
-| `platform` no arranca | Una app de `PRO_APPS` sin imagen escrita en su `.env.pro` (ver el aviso de §7) |
+| `platform` no arranca | Una app de `PRO_APPS` sin imagen escrita en su `.env.pro` (ver el aviso de §6) |
 | Pérdida de acceso SSH tras el firewall | Consola física y `sudo systemctl stop nftables` |
 
 **Rollback:** `scripts/deploy.sh rollback <app> pro` o desde el panel. No revierte la base de datos: las migraciones deben
@@ -471,14 +444,12 @@ reiniciarlo; para emergencias usa `docker compose` directamente en el host o `DE
 - **Certificados de Tailscale en Caddy:** nunca se ha arrancado el edge con un `tailscaled` real. No está comprobado que
   `get_certificate tailscale` obtenga el certificado desde el contenedor (`user: root`, `cap_drop: [ALL]`, socket montado).
   Puede hacer falta `tailscale set --operator=root` o ajustar permisos del socket. Es lo primero que hay que probar en el
-  Debian (§7, «Primera comprobación»).
-- El healthcheck con `curl` de `app` en finance se copió del patrón de la librería y no se ha probado con la imagen real.
-- No se ha probado el Compose de finance con MySQL, API y SPA arrancados juntos.
-- No se ha comprobado en una instancia real que `PAPELERIA_OPERATOR_COOKIE` y `FINANCE_COOKIE_NAME` lleguen a la app.
+  Debian (§6, «Primera comprobación»).
+- No se ha comprobado en una instancia real que `PAPELERIA_OPERATOR_COOKIE` llegue a la app.
 - La simulación en WSL (`platform/host/wsl-sim`) solo se ha validado en sintaxis, no se ha arrancado.
 - Los comandos de esta guía no se han ejecutado en un Debian real.
 
-## 9. Probar ramas sin integrarlas en develop
+## 8. Probar ramas sin integrarlas en develop
 
 Ver [Desplegar ramas manualmente a PRE](manual-pre.md) para la configuración obligatoria y los pasos de UI/CLI. En Actions se selecciona **Use workflow from: develop** y `source-ref=feature/...`; los workflows privilegiados permanecen en la rama protegida. Se puede desplegar frontend o backend por separado y restaurar cada uno con `source-ref=develop`. Los cambios coordinados se aplican primero al backend compatible y después al frontend.
 
