@@ -2,15 +2,15 @@
 
 ## Estado de implementación
 
-**8 de 10 fases cumplen los criterios de aceptación de la sección 13 en la rama de trabajo.** Las tres PR siguen abiertas hacia `develop`. La demostración de la sección 15 pasó en laboratorio. Quedan la validación en destino de la fase 9 y el rediseño de la fase 10. El recuento de fases no estima el esfuerzo restante.
+**Estado verificado el 18 de diciembre de 2026. Ocho de las diez fases cumplen los criterios de aceptación de la sección 13.** Las fases 1–8 se integraron en develop. La fase 9 es parcial, con PRE real instalado, autenticación del primer ADMIN verificada por API, acceso HTTPS y una entrega por rama de la SPA completada mediante AppAdministration. La fase 10 sigue planificada. El recuento de fases no estima el esfuerzo restante.
 
-| Repositorio y PR | Revisión comprobada | Alcance implementado |
+| Repositorio y PR | Revisión de develop comprobada | Alcance implementado |
 | --- | --- | --- |
-| [mic-gymtrackingai #2](https://github.com/xabierscs-developer/mic-gymtrackingai/pull/2) | `f904906` | API privada, identidad y administración, perfil, catálogo, planificación, sesiones y métricas. IA con reservas y conciliación. PostgreSQL con Flyway V1–V11, trabajos persistentes, exportaciones, avisos, purga, secretos por archivo y entorno E2E de pruebas. |
-| [spa-gymtrackingai #2](https://github.com/xabierscs-developer/spa-gymtrackingai/pull/2) | `768fbb2` | Interfaz Awesomic, entrenamiento y PWA sin conexión, historial, medidas, recuperación y gráficas. Informes, chat, panel ADMIN y gestión de trabajos, privacidad, avisos y recorrido de entrega. Cosmica usa la alternativa del sistema cuando no está instalada. |
-| [app-hub #13](https://github.com/xabierscs-developer/app-hub/pull/13) | `fc07ece` antes de esta revisión documental | Contrato OpenAPI 0.9.0, verificación de copias, Compose de desarrollo y plantillas PRE/PRO, guías y simulacro de recuperación cifrada. |
+| [mic-gymtrackingai #2](https://github.com/xabierscs-developer/mic-gymtrackingai/pull/2), [#3](https://github.com/xabierscs-developer/mic-gymtrackingai/pull/3), [#4](https://github.com/xabierscs-developer/mic-gymtrackingai/pull/4), [#5](https://github.com/xabierscs-developer/mic-gymtrackingai/pull/5) | `2361de5` | API privada, identidad y administración, perfil, catálogo, planificación, sesiones y métricas. IA con reservas y conciliación. PostgreSQL con Flyway V1–V11, trabajos persistentes, exportaciones, avisos, purga, secretos por archivo y entorno E2E. Calidad, parches de dependencias y de Ubuntu, publicación firmada y flujo manual por rama. |
+| [spa-gymtrackingai #2](https://github.com/xabierscs-developer/spa-gymtrackingai/pull/2), [#3](https://github.com/xabierscs-developer/spa-gymtrackingai/pull/3), [#4](https://github.com/xabierscs-developer/spa-gymtrackingai/pull/4), [#5](https://github.com/xabierscs-developer/spa-gymtrackingai/pull/5) | `9496e1a` | Interfaz Awesomic, entrenamiento y PWA sin conexión, historial, medidas, recuperación y gráficas. Informes, chat, panel ADMIN y gestión de trabajos, privacidad y avisos. Cosmica usa la alternativa del sistema cuando no está instalada. Calidad, parches Alpine, publicación firmada y entrega por rama verificada en PRE. |
+| [app-hub #13](https://github.com/xabierscs-developer/app-hub/pull/13) | `9d76db7` en GitHub. Catálogo con `f1e3ab5` aplicado durante la instalación de PRE. | Contrato OpenAPI 0.9.0, verificación de copias, Compose de desarrollo y PRE/PRO, CI transversal, guías, scripts de operación y recuperación. |
 
-Al iniciar la fase 9, las ocho comprobaciones de CI eran correctas en MIC 7c759dd, SPA d09a414 y app-hub a21d201. El [registro de verificaciones](docs/verification.md) distingue la cobertura por fase de la validación en destino pendiente.
+Las PR enlazadas están fusionadas. Ambos repositorios de aplicación usan **develop protegido y predeterminado**. Consultar el [registro de verificaciones](docs/verification.md) y el estado de operación real de la fase 9 más abajo. Las revisiones de develop y los digest activos en el servidor se registran por separado.
 
 | Fase | Estado | Evidencia o siguiente entrega |
 | --- | --- | --- |
@@ -22,16 +22,16 @@ Al iniciar la fase 9, las ocho comprobaciones de CI eran correctas en MIC 7c759d
 | 6. IA y gasto | Completa | [IA y gasto](docs/ai.md), dos adaptadores con fixtures HTTP, consentimiento, reservas, informes y chat. Sin llamadas reales. |
 | 7. Trabajos y correo | Completa | [Trabajos, cierres y correo](docs/jobs.md), recuperación tras reinicio, cambios de hora y reintentos controlados. |
 | 8. Privacidad y experiencia | Completa | [Exportación, avisos, bajas y restauración](docs/privacy.md). Pruebas de aislamiento, limpieza, teclado y móvil. |
-| 9. Producción | Parcial | Recorrido de 12 pasos y restauración en laboratorio. CI transversal preparada. Falta validar la [operación en destino](docs/operations.md). |
+| 9. Producción | Parcial, PRE desplegado | CI transversal y restauración en laboratorio verificadas. PRE privado por HTTPS, ADMIN y entrega de SPA por rama probados. Pendientes estabilidad y entrega del MIC, aceptación funcional en destino, SMTP, copias externas, recuperación real y PRO. |
 | 10. Diseño y experiencia de uso | Planificada | Sistema visual compartido, inicio, navegación móvil y revisión de todas las pantallas antes del despliegue definitivo. |
 
 Consulta la [matriz de requisitos](docs/requirements-matrix.md), el [registro de verificaciones](docs/verification.md), la [guía de identidad](docs/identity-operations.md), la [guía de entrenamiento](docs/training.md) y las [reglas de progreso](docs/progress.md).
 
-### Próxima entrega
+### Próximas entregas
 
-Prioridad de desarrollo: fase 10. Empezar por los componentes compartidos y validar el registro de un entrenamiento en móvil antes de extender los cambios al resto de la SPA. Puede avanzar mientras se prepara la infraestructura.
-
-Fase 9. Pendientes publicación por digest, despliegue limpio autorizado, HTTPS y SMTP en destino, réplica externa de bajas, copias externas y medición de RPO/RTO con volumen representativo.
+1. **Estabilizar PRE.** Persistir y verificar el ajuste de memoria del MIC, investigar la salida 137, comprobar el login desde la SPA HTTPS y probar la entrega por rama del MIC tras resolver la estabilidad. Confirmar las acciones operativas en AppAdministration y la conservación de datos después de reinicios y releases.
+2. **Completar la fase 9.** Activar las opciones operativas aplazadas según decisión del propietario, validar SMTP, recuperación de contraseñas y alta de usuarios en destino, copias externas, réplica de supresiones, alertas, restauración funcional aislada y medición de RPO/RTO. PRO requiere aceptación de PRE y autorización específica.
+3. **Fase 10.** Empezar por los componentes compartidos y validar el registro de un entrenamiento en móvil antes de extender el rediseño al resto de la SPA. Puede avanzar durante el cierre operativo. Completar la revisión prevista antes del despliegue definitivo.
 
 ## 1. Contrato de alcance
 
@@ -1639,25 +1639,64 @@ Aceptación:
 
 ### Fase 9 — Producción y entrega
 
-**Parcial.** Pasó el [simulacro local](docs/verification.md) con base vacía, reinicio del MIC, copia cifrada y restauración sin red. Las guías de [usuario](docs/user-guide.md), [ADMIN](docs/admin-guide.md) y [operación](docs/operations.md) incluyen los pasos de puesta en servicio. Sin despliegue ni publicación de imágenes de release.
+**Parcial, con PRE operativo.** La preparación, CI, primera instalación y primera release por rama de SPA están verificadas. La puesta en servicio definitiva, la aceptación funcional completa en destino y la continuidad externa permanecen pendientes. Ver [operación](docs/operations.md), [verificaciones](docs/verification.md), [usuario](docs/user-guide.md) y [ADMIN](docs/admin-guide.md).
 
-Implementar:
+#### Evidencia de CI/CD y seguridad
 
-- [x] Compose de producción.
-- [x] HTTPS documentado.
-- [ ] Endurecimiento. Controles de configuración probados, falta verificar el edge y la retención de logs en destino.
-- [ ] Backup y restore. Scripts y simulacro local probados, falta almacenamiento independiente y programación real.
-- [x] Guías.
-- [x] Matriz final con las comprobaciones pendientes identificadas.
+- La CI transversal de los tres repositorios fija los SHA compatibles, valida OpenAPI y sus copias y tipos, ejecuta builds MIC/SPA, pruebas con PostgreSQL y Mailpit efímeros y proveedores IA simulados, Playwright y recuperación GPG. La [ejecución 50170782336](https://github.com/xabierscs-developer/app-hub/actions/runs/50170782336) pasó 40 pruebas Surefire, una Failsafe, 15 Vitest, ocho Playwright en escritorio y ocho en móvil, más el recorrido de 12 pasos. La prueba específica de privacidad que requiere fixture Vite se omitió. El intervalo desde la copia cifrada hasta las consultas SQL de restauración aislada fue de cuatro segundos en esa muestra.
+- Se corrigió Bouncy Castle 1.83 actualizando a 1.85 tras detectar cuatro avisos altos o críticos. Trivy volvió a pasar. Se sustituyó la comparación de dependencias de GitHub, que devolvía 403, por escaneo directo. CodeQL, Gitleaks y compilaciones pasaron.
+- La primera publicación de los contenedores detectó paquetes de Ubuntu y Alpine con parches disponibles. Las PR #3 de MIC y SPA aplican esas actualizaciones en la imagen de ejecución e incluyen Trivy de la imagen en PR. Se mantuvieron los usuarios 10001:10001 y 101:101. [Publicación inicial MIC](https://github.com/xabierscs-developer/mic-gymtrackingai/actions/runs/50176212784), [publicación inicial SPA](https://github.com/xabierscs-developer/spa-gymtrackingai/actions/runs/50175749745).
+- MIC y SPA usan el workflow oficial de app-hub para resolver ramas protegidas desde develop, comprobar el SHA, construir y escanear un OCI sin permisos de despliegue, publicar y firmar en un job aislado y entregar por digest. Las ramas manuales admitidas son develop, feature/*, fix/* y bugfix/*. Las pruebas se ejecutaron con source-ref=develop en [MIC](https://github.com/xabierscs-developer/mic-gymtrackingai/actions/runs/50190618210) y [SPA](https://github.com/xabierscs-developer/spa-gymtrackingai/actions/runs/50190571143).
+- Se crearon los environments pre y production con revisores obligatorios y referencias protegidas. Los secretos de Tailscale y el token limitado a gymtrackingai:pre se guardaron en el environment pre de ambos repositorios. El primer intento detectó valores vacíos al llamar al reutilizable. Las PR #5 declararon las asignaciones explícitas de secretos siguiendo el patrón de Finance, y la ejecución posterior llegó a la API de AppAdministration con autenticación válida.
+- En ambos repositorios GYMTRACKINGAI_PUBLISH=true. Al cierre de esta revisión, GYMTRACKINGAI_DEPLOY_PRE=true en SPA y false en MIC por la incidencia de memoria. El flujo automático queda disponible en referencias protegidas cuando la variable está activa, sujeto a revisión del environment. PRO está desactivado y exige autorización independiente.
 
-Aceptación:
+#### PRE en destino
 
-- [ ] Despliegue limpio de prueba. Requiere autorización para desplegar y entorno de destino.
-- [x] Reinicio conservando datos en laboratorio.
-- [x] Restauración probada en PostgreSQL aislado.
-- [x] Flujo E2E completo en laboratorio con proveedor HTTP y SMTP locales.
+| Elemento | Estado comprobado |
+| --- | --- |
+| Infraestructura | Debian 13.8 sobre i5-8300H, 8 CPU lógicas, 15 GiB de RAM, 11 GiB disponibles y 92 GiB libres en raíz durante la auditoría. Docker 29.10.2, Compose 5.8.1. PRE comparte pre.slice (1,5 CPU y 4 GiB) con otras aplicaciones. |
+| App | [GymTrackingAI PRE](https://debian-pc.tailb13047.ts.net:10444) con PostgreSQL 17.7, MIC y SPA saludables. [AppAdministration](https://debian-pc.tailb13047.ts.net/) sirve el catálogo, gestiona la release y devuelve HTTP 200. |
+| Persistencia | Proyecto gymtrackingai-pre. PostgreSQL en /srv/data/pre/gymtrackingai/postgres. Secretos restrictivos por archivo en /srv/secrets/pre/gymtrackingai. El ADMIN se creó por bootstrap y se conservó durante la adopción del catálogo. |
+| MIC activo | ghcr.io/xabierscs-developer/mic-gymtrackingai@sha256:eadc64f57635d8e1cc819c875ed609ecca03aa6cf2092304285d545320ef2a44 (imagen inicial firmada). |
+| SPA activa | ghcr.io/xabierscs-developer/spa-gymtrackingai@sha256:7792cd39cf89b139e1e75585650e23e18b489c4b68e57afb4c993bafaebd4dfa (release de la rama develop, SHA 9496e1a). |
+| Identidad | Primer ADMIN creado con correo verificado, roles USER y ADMIN. Login, sesión, rol y logout probados contra el MIC desde Debian. Registro cerrado e IA apagada. Queda validar la sesión interactiva en el navegador HTTPS y los flujos de correo. |
+| HTTPS y red | Proxy Caddy exclusivo de PRE en el proyecto gymtrackingai-pre-edge para evitar recrear el edge compartido de Finance y Librería. Solo se publica TCP 10444 en la IP Tailscale de Debian. La política de tailnet concede ese puerto exclusivamente al equipo autorizado y a tag:ci hacia Debian. PostgreSQL, MIC y Actuator permanecen internos. Smoke completo HTTPS correcto, incluido HSTS, CSP, no-referrer, nosniff, CSRF y rutas privadas. |
+| Administración y release | El catálogo define gymtrackingai:pre y gymtrackingai:pro. Executor actualizado y release real de SPA mediante AppAdministration en PRE, operación b3082a83-aa32-455b-b89b-9d1cb97e5c14 con estado succeeded. El segundo intento del [workflow 50194557126](https://github.com/xabierscs-developer/spa-gymtrackingai/actions/runs/50194557126/attempts/2) pasó la aprobación, Tailscale, entrega por digest y smoke de /, /healthz y /api/v1/system/info. Un smoke HTTPS independiente volvió a pasar el 18 de diciembre. |
+| Estado PRO | Configuración y catálogo disponibles. Despliegue desactivado y pendiente de autorización independiente posterior a la aceptación de PRE. |
 
-La entrega en destino sigue pendiente. Los objetivos de RPO de 24 h y RTO de 4 h no se han acreditado en producción.
+##### Incidencias de puesta en servicio y resolución
+
+- Se instaló PRE inicialmente en modo loopback y se verificó la autenticación real del ADMIN por API. Después se migró el mismo proyecto al catálogo de AppAdministration, conservando el almacenamiento existente y retirando la publicación loopback.
+- El proxy exclusivo necesitaba NET_BIND_SERVICE para arrancar Caddy. Se corrigió su configuración. La ACL de Tailscale omitía 10444, por lo que se añadió el permiso limitado autorizado. El smoke detectó Referrer-Policy strict-origin-when-cross-origin y se corrigió únicamente el snippet de ese proxy a no-referrer.
+- El entorno de GitHub entregó inicialmente los secretos vacíos al reutilizable. Se corrigió la asignación explícita de las PR #5. La siguiente petición llegó al servidor pero devolvió HTTP 404 porque el directorio del catálogo se había creado con permisos 0700. Se alineó con Finance (directorio 0755, ficheros app.yaml y Compose 0644, .env.pre root:10002 y 0640), se recargó el catálogo y la release pasó.
+- El MIC dejó de responder una vez con HTTP 502 desde la SPA. Docker informó salida 137 con OOMKilled=false y pre.slice tenía un evento oom_kill. Se recuperó con un aumento temporal a 768 MiB y el reinicio del MIC. La causa exacta de la terminación sigue sin confirmar. La release posterior de SPA recreó el MIC y Compose restauró su límite declarado de 512 MiB. El 18 de diciembre se comprobó el proceso Java en marcha con memory.max=536870912 y memory.current cercano a 344 MiB. Persistir el ajuste adecuado tras revisar los logs del kernel y del contenedor y probar estabilidad bajo carga.
+
+##### Ajustes operativos
+
+- El Compose gestionado reside en /srv/platform/apps/gymtrackingai y .env.pre contiene imágenes por digest, origen HTTPS y parámetros SMTP. El proxy dedicado reside en /srv/gymtrackingai-pre/https.
+- Los scripts de operador preparados en Debian son ~/start-gymtrackingai-pre-internal.sh (arranque interno inicial), ~/activate-gymtrackingai-pre-https.sh (adopción del catálogo y proxy HTTPS), ~/fix-gymtrackingai-pre-referrer.sh y ~/fix-gymtrackingai-pre-catalog.sh. El arranque interno y sus herramientas de login corresponden al modo loopback anterior. Para el PRE actual usar el catálogo y la URL HTTPS; revisar los scripts antes de nuevas operaciones.
+- El SMTP real, las claves de IA y la recuperación externa se dejaron como opciones de configuración para su activación posterior por el propietario. El SMTP de PRE requiere credenciales de prueba propias. Los archivos de claves IA permanecen vacíos y la aplicación permite entrenar con IA apagada.
+- La plataforma tiene Prometheus, Alertmanager, Restic, backup diario y simulacro programado. Se observó éxito de los servicios existentes y /srv/backups pertenece a un disco local. El alcance del destino remoto de Restic y la protección de los datos de GymTrackingAI quedan por comprobar. Se prepararon scripts y timers dedicados que excluyen sesiones y exportaciones, cifran con GPG, retienen 30 días de copias y realizan checkpoints de bajas cada minuto con métricas de éxito y antigüedad. La réplica duradera por evento sigue pendiente.
+
+#### Implementación y aceptación
+
+- [x] Compose de producción y PRE con redes, recursos, migraciones y persistencia.
+- [x] CI/CD transversal, publicaciones GHCR con SBOM, procedencia y firma, escaneo de paquetes y despliegue por rama protegida.
+- [x] HTTPS real de PRE con acceso limitado al tailnet y smoke de seguridad.
+- [x] Despliegue limpio de PRE y creación segura del primer ADMIN.
+- [x] Primera release real por rama de la SPA desde develop mediante AppAdministration, con smoke posterior verificado.
+- [x] Reinicio conservando datos y restauración GPG aislada en laboratorio.
+- [x] Recorrido E2E de 12 pasos en laboratorio con proveedor HTTP y SMTP locales.
+- [x] Guías y matriz final con los pendientes identificados.
+- [ ] Persistir el límite apropiado de RAM de PRE, diagnosticar salida 137, medir estabilidad y reactivar la entrega automática del MIC. Probar release del MIC por rama y verificar Flyway, salud y persistencia tras reinicios.
+- [ ] Validar en el navegador HTTPS el ADMIN, sesión, CSRF y cierre de sesión. Ejecutar recorrido funcional representativo en PRE de entrenamientos, offline, historial, métricas, aislamiento entre cuentas, exportación y borrado. Completar la prueba de privacidad con su fixture Vite que se omitió en CI. Probar acciones AppAdministration de gestión, pausa/reanudación y rollback compatible en PRE.
+- [ ] Configurar SMTP de prueba, verificar entrega real con registro/verificación/reset e invalidación de sesiones. Configurar IA solo con autorización expresa y comprobar informes/chat con el proveedor permitido. Mantener el entrenamiento disponible durante su desactivación.
+- [ ] Completar endurecimiento en destino, confirmar rotación/retención de logs operativos de 14 días y monitorización de GymTrackingAI, alertas de salud, consumo de recursos y fallos de backup. Decidir si integrar el proxy exclusivo en el Caddy compartido durante una ventana autorizada y revisar la consistencia de las instrucciones operativas.
+- [ ] Elegir destinos externos independientes, activar y verificar copias diarias comprimidas/cifradas con retención de 30 días, comprobar integridad y alertas reales. Custodiar fuera del servidor las claves privadas y las de recuperación de correo. Completar la réplica de supresiones por evento y probar la cobertura hasta el incidente.
+- [ ] Simulacro en infraestructura real con datos representativos, descifrado y restauración aislados, reaplicación de bajas, invalidación de sesiones, migraciones, reservas inciertas, conciliación de colas sin duplicados externos, recuperación funcional MIC/SPA y medición de RPO ≤ 24 h y RTO ≤ 4 h.
+- [ ] Completar fase 10, obtener aceptación de PRE y autorización explícita de PRO, verificar la pareja de digest, recursos, secretos, migraciones, backups y rollback. Desplegar y comprobar PRO sin incorporar datos ficticios.
+
+Los resultados de laboratorio y las pruebas reales de PRE se registran como evidencia distinta. El tiempo de cuatro segundos mide el tramo de copia y restauración de una muestra sintética hasta las comprobaciones SQL. Los objetivos de RPO/RTO del servicio real permanecen sin acreditar.
 
 ### Fase 10 — Rediseño visual y experiencia de uso
 
@@ -1766,12 +1805,18 @@ El proyecto estará terminado cuando:
 11. ADMIN envía un reset sin acceder a datos fitness.
 12. Se restaura un backup en un entorno aislado.
 
-### Datos que aportará el propietario
+### Datos y decisiones del propietario
 
-- Dominio y DNS.
-- SMTP.
-- Secretos de base de datos.
-- Claves de IA.
-- Destino y configuración de backups.
+Ya disponibles en PRE:
 
-Estar preparado para desplegar no equivale a haber desplegado en el servidor del propietario.
+- Nombre privado y DNS de Tailscale, HTTPS del proxy de PRE y ACL aprobada para el equipo autorizado y CI.
+- Secretos de PostgreSQL y cifrado de correo generados en el servidor, cuenta ADMIN creada por el operador.
+- Credenciales del environment pre de GitHub configuradas y utilizadas en una entrega autorizada.
+
+Pendientes de aportar o decidir al retomar las opciones operativas y PRO:
+
+- SMTP de prueba y de producción, remitentes y credenciales separadas.
+- Claves de IA, proveedor, tarifas y presupuesto, cuando se autorice su activación.
+- Destino y configuración de backups externos, custodia independiente de claves privadas y réplica de bajas.
+- Ventana de mantenimiento si se integra el proxy de PRE en el Caddy compartido, y configuración definitiva de acceso a PRO.
+- Aceptación final de PRE y autorización explícita del despliegue de PRO.
