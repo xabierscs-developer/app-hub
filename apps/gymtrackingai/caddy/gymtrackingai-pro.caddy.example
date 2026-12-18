@@ -1,0 +1,19 @@
+{$TS_HOSTNAME}:10443 {
+    bind {$TAILSCALE_IP}
+    import tls_tailnet
+    import security_headers
+    header >Referrer-Policy no-referrer
+    import compress
+    import tailnet_only
+    # Do not log request URIs or recovery tokens.
+    log {
+        output discard
+    }
+    reverse_proxy {$GYM_PRO_UPSTREAM:gymtrackingai-pro-spa-1:8080} {
+        health_uri /healthz
+        health_interval 30s
+    }
+    handle_errors {
+        respond "GymTrackingAI no disponible" 503
+    }
+}

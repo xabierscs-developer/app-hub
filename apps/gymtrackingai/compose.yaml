@@ -1,0 +1,120 @@
+name: gymtrackingai-${ENV:?Define ENV (pro|pre)}
+
+x-logging: &logging
+  driver: json-file
+  options: {max-size: 10m, max-file: '3'}
+x-labels: &labels
+  platform.app: gymtrackingai
+  platform.env: ${ENV}
+x-app-security: &app-security
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  pids_limit: 256
+  logging: *logging
+
+services:
+  postgres:
+    image: postgres:17.7-alpine@sha256:bb377b7239d2774ac8cc76f481596ce96c5a6b5e9d141f6d0a0ee371a6e7c0f2
+    restart: unless-stopped
+    user: '70:70'
+    group_add: ['${SECRETS_GID:-20000}']
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 256
+    environment:
+      POSTGRES_DB: gymtrackingai
+      POSTGRES_USER: gymtrackingai
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets: [db_password]
+    volumes:
+      - ${DATA_DIR:-/srv/data}/${ENV}/gymtrackingai/postgres:/var/lib/postgresql/data
+    networks: [back]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U gymtrackingai -d gymtrackingai']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    logging: *logging
+    labels:
+      <<: *labels
+      platform.component: postgres
+      # Copia dedicada: excluye sesiones y exportaciones temporales.
+
+  app:
+    <<: *app-security
+    image: ${GYM_API_IMAGE:?Define GYM_API_IMAGE por digest}
+    restart: unless-stopped
+    user: '10001:10001'
+    group_add: ['${SECRETS_GID:-20000}']
+    mem_limit: 768m
+    cpus: 1.5
+    tmpfs: ['/tmp:size=128m,mode=1777']
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/gymtrackingai
+      DB_USER: gymtrackingai
+      # Spring configtree lee DB_PASSWORD desde el archivo, sin valor en docker inspect.
+      SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME:-gymtrackingai_pro_session}
+      COOKIE_SECURE: 'true'
+      APP_PUBLIC_URL: ${APP_PUBLIC_URL:?Define APP_PUBLIC_URL como origen HTTPS}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_AUTH: ${SMTP_AUTH:-true}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
+    secrets:
+      - source: db_password
+        target: DB_PASSWORD
+      - source: openai_api_key
+        target: OPENAI_API_KEY
+      - source: deepseek_api_key
+        target: DEEPSEEK_API_KEY
+      - source: outbox_encryption_key
+        target: OUTBOX_ENCRYPTION_KEY
+      - source: smtp_password
+        target: SMTP_PASSWORD
+    depends_on:
+      postgres: {condition: service_healthy}
+    networks:
+      front:
+        aliases: ['gymtrackingai-api-${ENV}']
+      back: {}
+    labels:
+      <<: *labels
+      platform.component: api
+
+  spa:
+    <<: *app-security
+    image: ${GYM_SPA_IMAGE:?Define GYM_SPA_IMAGE por digest}
+    restart: unless-stopped
+    user: '101:101'
+    mem_limit: 96m
+    cpus: 0.5
+    tmpfs: ['/tmp:size=32m,mode=1777']
+    environment:
+      API_UPSTREAM: http://gymtrackingai-api-${ENV}:8080
+    depends_on:
+      app: {condition: service_healthy}
+    networks: [front, edge]
+    labels:
+      <<: *labels
+      platform.component: spa
+
+networks:
+  front: {name: 'gymtrackingai-${ENV}-front'}
+  back: {name: 'gymtrackingai-${ENV}-back', internal: true}
+  edge: {external: true}
+secrets:
+  db_password:
+    file: ${SECRETS_DIR:-/srv/secrets}/${ENV}/gymtrackingai/db_password
+  outbox_encryption_key:
+    file: ${SECRETS_DIR:-/srv/secrets}/${ENV}/gymtrackingai/outbox_encryption_key
+  smtp_password:
+    file: ${SECRETS_DIR:-/srv/secrets}/${ENV}/gymtrackingai/smtp_password
+  openai_api_key:
+    file: ${SECRETS_DIR:-/srv/secrets}/${ENV}/gymtrackingai/openai_api_key
+  deepseek_api_key:
+    file: ${SECRETS_DIR:-/srv/secrets}/${ENV}/gymtrackingai/deepseek_api_key
