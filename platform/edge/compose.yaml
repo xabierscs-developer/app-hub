@@ -31,6 +31,8 @@ services:
       - '${TAILSCALE_IP}:3443:3443/tcp'
       - '${TAILSCALE_IP}:9443:9443/tcp'
       - '${TAILSCALE_IP}:9444:9444/tcp'
+      - '${TAILSCALE_IP}:10443:10443/tcp'
+      - '${TAILSCALE_IP}:10444:10444/tcp'
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - ./snippets:/etc/caddy/snippets:ro

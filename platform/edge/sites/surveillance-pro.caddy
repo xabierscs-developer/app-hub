@@ -1,0 +1,13 @@
+{$TS_HOSTNAME}:10443 {
+	bind {$TAILSCALE_IP}
+	import tls_tailnet
+	import security_headers
+	import log_json
+	import tailnet_only
+	reverse_proxy surveillance-pro-spa-1:8080 {
+		flush_interval -1
+	}
+	handle_errors {
+		respond "Vigía no está disponible" 503
+	}
+}
