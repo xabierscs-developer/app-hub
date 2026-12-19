@@ -6,7 +6,7 @@ on:
         type: string
         default: ''
       backend-ref:
-        description: Rama del backend asociado para las pruebas E2E
+        description: Rama del backend para el E2E de Librería
         type: string
         default: ''
     outputs:
@@ -37,11 +37,7 @@ jobs:
           script: |
             const owner = 'xabierscs-developer';
             const ids = new Map([
-              ['libreria-punto-aparte', 1494161466], ['spa-libreriapuntoaparte', 1494209414],
-              ['mic-surveillance', 1502705114], ['spa-surveillance', 1502705349]
-            ]);
-            const backends = new Map([
-              ['spa-libreriapuntoaparte', 'libreria-punto-aparte'], ['spa-surveillance', 'mic-surveillance']
+              ['libreria-punto-aparte', 1494161466], ['spa-libreriapuntoaparte', 1494209414]
             ]);
             async function resolve(repo, branch) {
               if (!/^(develop|(?:feature|fix|bugfix)\/[A-Za-z0-9][A-Za-z0-9._/-]*)$/.test(branch)
@@ -67,8 +63,8 @@ jobs:
               const branch = process.env.SOURCE_REF;
               if (branch !== 'develop') sha = await resolve(repo, branch);
               ref = 'refs/heads/' + branch;
-              const backend = backends.get(repo);
-              if (backend) {
+              if (repo === 'spa-libreriapuntoaparte') {
+                const backend = 'libreria-punto-aparte';
                 const {data} = await github.rest.repos.get({owner, repo: backend});
                 if (data.id !== ids.get(backend)) throw new Error('Backend desconocido');
                 core.setOutput('backend-sha', await resolve(backend, process.env.BACKEND_REF));
