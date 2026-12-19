@@ -1,0 +1,8 @@
+{$TS_HOSTNAME}:10444 {
+	bind {$TAILSCALE_IP}
+	import tls_tailnet
+	import security_headers
+	import log_json
+	import tailnet_only
+	reverse_proxy surveillance-pre-spa-1:8080
+}

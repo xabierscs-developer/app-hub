@@ -1,0 +1,6 @@
+# Instalar en /srv/data/platform/prometheus-targets/app-surveillance.yml
+- targets: ['surveillance-pro-app-1:8080']
+  labels: {app: surveillance, env: pro, component: api}
+# Activar durante las verificaciones en PRE:
+# - targets: ['surveillance-pre-app-1:8080']
+#   labels: {app: surveillance, env: pre, component: api}
