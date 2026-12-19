@@ -1,0 +1,121 @@
+openapi: 3.0.3
+info:
+  title: Vigía
+  version: 0.1.0
+paths:
+  /api/surveillance/v1/health:
+    get:
+      operationId: getHealth
+      tags: [Health]
+      responses:
+        '200':
+          description: Servicio listo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+        '503':
+          description: Servicio no disponible
+  /api/surveillance/v1/session:
+    post:
+      operationId: login
+      tags: [Session]
+      description: Requiere el Origin HTTPS del entorno. Crea una cookie persistente de 24 horas.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Login'
+      responses:
+        '200':
+          $ref: '#/components/responses/Session'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          description: Demasiados intentos
+          headers:
+            Retry-After:
+              schema: {type: integer}
+    get:
+      operationId: getSession
+      tags: [Session]
+      security:
+        - sessionPre: []
+        - sessionPro: []
+      responses:
+        '200':
+          $ref: '#/components/responses/Session'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    delete:
+      operationId: logout
+      tags: [Session]
+      security:
+        - sessionPre: []
+          csrf: []
+        - sessionPro: []
+          csrf: []
+      responses:
+        '204':
+          description: Sesión invalidada
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+components:
+  securitySchemes:
+    sessionPre:
+      type: apiKey
+      in: cookie
+      name: __Host-vigia-pre
+    sessionPro:
+      type: apiKey
+      in: cookie
+      name: __Host-vigia-pro
+    csrf:
+      type: apiKey
+      in: header
+      name: X-CSRF-Token
+  responses:
+    Session:
+      description: Sesión vigente
+      headers:
+        Cache-Control:
+          schema: {type: string, example: no-store}
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Session'
+    Unauthorized:
+      description: Credenciales inválidas o sesión ausente, expirada o revocada
+    Forbidden:
+      description: Origen o token CSRF inválido
+  schemas:
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [UP]
+    Login:
+      type: object
+      required: [password]
+      properties:
+        password:
+          type: string
+          format: password
+          minLength: 1
+          maxLength: 1024
+    Session:
+      type: object
+      required: [expiresAt, csrfToken]
+      properties:
+        expiresAt:
+          type: string
+          format: date-time
+        csrfToken:
+          type: string

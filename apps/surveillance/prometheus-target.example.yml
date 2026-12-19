@@ -1,0 +1,2 @@
+- targets: ['surveillance-pro-app-1:8080']
+  labels: {app: surveillance, env: pro, component: api}

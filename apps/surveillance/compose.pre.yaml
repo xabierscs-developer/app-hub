@@ -1,0 +1,16 @@
+services:
+  postgres:
+    restart: 'no'
+    cgroup_parent: pre.slice
+    mem_limit: 256m
+    cpus: 0.5
+  app:
+    restart: 'no'
+    cgroup_parent: pre.slice
+    mem_limit: 384m
+    cpus: 0.5
+  spa:
+    restart: 'no'
+    cgroup_parent: pre.slice
+    mem_limit: 128m
+    cpus: 0.5
