@@ -19,6 +19,7 @@ services:
     <<: *base
     image: ${POSTGRES_IMAGE:-postgres:17-bookworm}
     user: '999:999'
+    group_add: ['10001']
     tmpfs:
       - /tmp:size=32m,mode=1777
       - /var/run/postgresql:size=16m,mode=3777
@@ -57,8 +58,9 @@ services:
       DB_HOST: postgres
       DB_PASSWORD_FILE: /run/secrets/db_password
       VIGIA_CAMERA_URL: ${VIGIA_CAMERA_URL:-}
+      VIGIA_SOURCES_FILE: /run/secrets/camera_sources
       VIGIA_MEDIA_DIR: /media
-    secrets: [db_password, password_hash]
+    secrets: [db_password, password_hash, camera_sources]
     volumes:
       - '${DATA_DIR:-/srv/data}/${ENV}/surveillance/media:/media'
     networks:
@@ -107,3 +109,5 @@ secrets:
     file: ${SECRETS_DIR:-/srv/secrets}/${ENV}/surveillance/db_password
   password_hash:
     file: ${SECRETS_DIR:-/srv/secrets}/${ENV}/surveillance/password_hash
+  camera_sources:
+    file: ${SECRETS_DIR:-/srv/secrets}/${ENV}/surveillance/camera_sources.json
